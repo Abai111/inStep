@@ -1,0 +1,43 @@
+package com.aba1.component;
+
+import com.aba1.entity.constants.Constants;
+import com.aba1.entity.dto.TokenUserInfoDto;
+import com.aba1.redis.RedisUtils;
+import org.springframework.stereotype.Component;
+
+import javax.annotation.Resource;
+import java.util.UUID;
+
+@Component
+public class RedisComponent {
+    @Resource
+    private RedisUtils redisUtils;
+
+    /**
+     * 保存短信验证码
+     */
+    public void saveMessageCode(String phone, String code) {
+        redisUtils.setex(Constants.REDIS_KEY_SMS_CODE + phone, code, Constants.REDIS_KEY_EXPIRES_MINUTE * 5);
+    }
+
+    public String getMessageCode(String phone) {
+        return (String) redisUtils.get(Constants.REDIS_KEY_SMS_CODE + phone);
+    }
+
+    /**
+     * 保存用户token信息
+     */
+    public void saveTokenInfo(TokenUserInfoDto tokenUserInfoDto) {
+        String token = UUID.randomUUID().toString();
+        tokenUserInfoDto.setExpireAt(System.currentTimeMillis() + Constants.REDIS_KEY_EXPIRES_DAY * 7);
+        tokenUserInfoDto.setToken(token);
+        redisUtils.setex(Constants.REDIS_KEY_TOKEN_WEB + token, tokenUserInfoDto, Constants.REDIS_KEY_EXPIRES_DAY * 7);
+    }
+
+    /**
+     * 清除用户token信息
+     */
+    public void clearUserTokenInfo(String token) {
+        redisUtils.delete(Constants.REDIS_KEY_TOKEN_WEB + token);
+    }
+}

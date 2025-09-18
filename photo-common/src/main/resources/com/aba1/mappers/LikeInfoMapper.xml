@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.aba1.photocommon.mappers.LikeInfoMapper">
+<mapper namespace="com.aba1.mappers.LikeInfoMapper">
 
     <!--实体映射-->
-    <resultMap id="base_result_map" type="com.aba1.photocommon.entity.po.LikeInfo">
+	<resultMap id="base_result_map" type="com.aba1.entity.po.LikeInfo">
         <!--点赞id-->
         <id column="like_id" property="likeId"/>
         <!--用户id-->
@@ -73,7 +73,7 @@
     </select>
 
     <!-- 插入 （匹配有值的字段）-->
-    <insert id="insert" parameterType="com.aba1.photocommon.entity.po.LikeInfo">
+	<insert id="insert" parameterType="com.aba1.entity.po.LikeInfo">
         <selectKey keyProperty="bean.likeId" resultType="Integer" order="AFTER">
             SELECT LAST_INSERT_ID()
         </selectKey>
@@ -103,7 +103,7 @@
     </insert>
 
     <!-- 插入或者更新 （匹配有值的字段）-->
-    <insert id="insertOrUpdate" parameterType="com.aba1.photocommon.entity.po.LikeInfo">
+	<insert id="insertOrUpdate" parameterType="com.aba1.entity.po.LikeInfo">
         INSERT INTO like_info
         <trim prefix="(" suffix=")" suffixOverrides=",">
             <if test="bean.likeId != null">
@@ -148,8 +148,8 @@
     </insert>
 
     <!-- 添加 （批量插入）-->
-    <insert id="insertBatch" parameterType="com.aba1.photocommon.entity.po.LikeInfo" useGeneratedKeys="true"
-            keyProperty="likeId">
+	<insert id="insertBatch" parameterType="com.aba1.entity.po.LikeInfo" useGeneratedKeys="true"
+			keyProperty="likeId">
         INSERT INTO like_info(
         user_id,
         post_id,
@@ -165,7 +165,7 @@
     </insert>
 
     <!-- 批量新增修改 （批量插入）-->
-    <insert id="insertOrUpdateBatch" parameterType="com.aba1.photocommon.entity.po.LikeInfo">
+	<insert id="insertOrUpdateBatch" parameterType="com.aba1.entity.po.LikeInfo">
         INSERT INTO like_info(
         user_id,
         post_id,
@@ -185,7 +185,7 @@
     </insert>
 
     <!--多条件修改-->
-    <update id="updateByParam" parameterType="com.aba1.photocommon.entity.query.LikeInfoQuery">
+	<update id="updateByParam" parameterType="com.aba1.entity.query.LikeInfoQuery">
         UPDATE like_info l
         <set>
             <if test="bean.userId != null">
@@ -208,7 +208,7 @@
     </delete>
 
     <!-- 根据LikeId修改-->
-    <update id="updateByLikeId" parameterType="com.aba1.photocommon.entity.po.LikeInfo">
+	<update id="updateByLikeId" parameterType="com.aba1.entity.po.LikeInfo">
         UPDATE like_info
         <set>
             <if test="bean.userId != null">

@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.aba1.photocommon.mappers.PostInfoMapper">
+<mapper namespace="com.aba1.mappers.PostInfoMapper">
 
     <!--实体映射-->
-    <resultMap id="base_result_map" type="com.aba1.photocommon.entity.po.PostInfo">
+	<resultMap id="base_result_map" type="com.aba1.entity.po.PostInfo">
         <!--帖子id-->
         <id column="post_id" property="postId"/>
         <!--用户id-->
@@ -123,7 +123,7 @@
     </select>
 
     <!-- 插入 （匹配有值的字段）-->
-    <insert id="insert" parameterType="com.aba1.photocommon.entity.po.PostInfo">
+	<insert id="insert" parameterType="com.aba1.entity.po.PostInfo">
         <selectKey keyProperty="bean.postId" resultType="Integer" order="AFTER">
             SELECT LAST_INSERT_ID()
         </selectKey>
@@ -189,7 +189,7 @@
     </insert>
 
     <!-- 插入或者更新 （匹配有值的字段）-->
-    <insert id="insertOrUpdate" parameterType="com.aba1.photocommon.entity.po.PostInfo">
+	<insert id="insertOrUpdate" parameterType="com.aba1.entity.po.PostInfo">
         INSERT INTO post_info
         <trim prefix="(" suffix=")" suffixOverrides=",">
             <if test="bean.postId != null">
@@ -288,8 +288,8 @@
     </insert>
 
     <!-- 添加 （批量插入）-->
-    <insert id="insertBatch" parameterType="com.aba1.photocommon.entity.po.PostInfo" useGeneratedKeys="true"
-            keyProperty="postId">
+	<insert id="insertBatch" parameterType="com.aba1.entity.po.PostInfo" useGeneratedKeys="true"
+			keyProperty="postId">
         INSERT INTO post_info(
         user_id,
         title,
@@ -317,7 +317,7 @@
     </insert>
 
     <!-- 批量新增修改 （批量插入）-->
-    <insert id="insertOrUpdateBatch" parameterType="com.aba1.photocommon.entity.po.PostInfo">
+	<insert id="insertOrUpdateBatch" parameterType="com.aba1.entity.po.PostInfo">
         INSERT INTO post_info(
         user_id,
         title,
@@ -355,7 +355,7 @@
     </insert>
 
     <!--多条件修改-->
-    <update id="updateByParam" parameterType="com.aba1.photocommon.entity.query.PostInfoQuery">
+	<update id="updateByParam" parameterType="com.aba1.entity.query.PostInfoQuery">
         UPDATE post_info p
         <set>
             <if test="bean.userId != null">
@@ -396,7 +396,7 @@
     </delete>
 
     <!-- 根据PostId修改-->
-    <update id="updateByPostId" parameterType="com.aba1.photocommon.entity.po.PostInfo">
+	<update id="updateByPostId" parameterType="com.aba1.entity.po.PostInfo">
         UPDATE post_info
         <set>
             <if test="bean.userId != null">

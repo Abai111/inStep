@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.aba1.photocommon.mappers.CollectInfoMapper">
+<mapper namespace="com.aba1.mappers.CollectInfoMapper">
 
     <!--实体映射-->
-    <resultMap id="base_result_map" type="com.aba1.photocommon.entity.po.CollectInfo">
+    <resultMap id="base_result_map" type="com.aba1.entity.po.CollectInfo">
         <!--收藏id-->
         <id column="collect_id" property="collectId"/>
         <!--用户id-->
@@ -68,7 +68,7 @@
     </select>
 
     <!-- 插入 （匹配有值的字段）-->
-    <insert id="insert" parameterType="com.aba1.photocommon.entity.po.CollectInfo">
+    <insert id="insert" parameterType="com.aba1.entity.po.CollectInfo">
         <selectKey keyProperty="bean.collectId" resultType="Integer" order="AFTER">
             SELECT LAST_INSERT_ID()
         </selectKey>
@@ -92,7 +92,7 @@
     </insert>
 
     <!-- 插入或者更新 （匹配有值的字段）-->
-    <insert id="insertOrUpdate" parameterType="com.aba1.photocommon.entity.po.CollectInfo">
+    <insert id="insertOrUpdate" parameterType="com.aba1.entity.po.CollectInfo">
         INSERT INTO collect_info
         <trim prefix="(" suffix=")" suffixOverrides=",">
             <if test="bean.collectId != null">
@@ -128,7 +128,7 @@
     </insert>
 
     <!-- 添加 （批量插入）-->
-    <insert id="insertBatch" parameterType="com.aba1.photocommon.entity.po.CollectInfo" useGeneratedKeys="true"
+    <insert id="insertBatch" parameterType="com.aba1.entity.po.CollectInfo" useGeneratedKeys="true"
             keyProperty="collectId">
         INSERT INTO collect_info(
         user_id,
@@ -143,7 +143,7 @@
     </insert>
 
     <!-- 批量新增修改 （批量插入）-->
-    <insert id="insertOrUpdateBatch" parameterType="com.aba1.photocommon.entity.po.CollectInfo">
+    <insert id="insertOrUpdateBatch" parameterType="com.aba1.entity.po.CollectInfo">
         INSERT INTO collect_info(
         user_id,
         post_id
@@ -160,7 +160,7 @@
     </insert>
 
     <!--多条件修改-->
-    <update id="updateByParam" parameterType="com.aba1.photocommon.entity.query.CollectInfoQuery">
+    <update id="updateByParam" parameterType="com.aba1.entity.query.CollectInfoQuery">
         UPDATE collect_info c
         <set>
             <if test="bean.userId != null">
@@ -180,7 +180,7 @@
     </delete>
 
     <!-- 根据CollectId修改-->
-    <update id="updateByCollectId" parameterType="com.aba1.photocommon.entity.po.CollectInfo">
+    <update id="updateByCollectId" parameterType="com.aba1.entity.po.CollectInfo">
         UPDATE collect_info
         <set>
             <if test="bean.userId != null">

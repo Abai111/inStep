@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.aba1.photocommon.mappers.CommentInfoMapper">
+<mapper namespace="com.aba1.mappers.CommentInfoMapper">
 
     <!--实体映射-->
-    <resultMap id="base_result_map" type="com.aba1.photocommon.entity.po.CommentInfo">
+    <resultMap id="base_result_map" type="com.aba1.entity.po.CommentInfo">
         <!--评论id-->
         <id column="comment_id" property="commentId"/>
         <!--父评论id-->
@@ -100,7 +100,7 @@
     </select>
 
     <!-- 插入 （匹配有值的字段）-->
-    <insert id="insert" parameterType="com.aba1.photocommon.entity.po.CommentInfo">
+    <insert id="insert" parameterType="com.aba1.entity.po.CommentInfo">
         <selectKey keyProperty="bean.commentId" resultType="Integer" order="AFTER">
             SELECT LAST_INSERT_ID()
         </selectKey>
@@ -154,7 +154,7 @@
     </insert>
 
     <!-- 插入或者更新 （匹配有值的字段）-->
-    <insert id="insertOrUpdate" parameterType="com.aba1.photocommon.entity.po.CommentInfo">
+    <insert id="insertOrUpdate" parameterType="com.aba1.entity.po.CommentInfo">
         INSERT INTO comment_info
         <trim prefix="(" suffix=")" suffixOverrides=",">
             <if test="bean.commentId != null">
@@ -235,7 +235,7 @@
     </insert>
 
     <!-- 添加 （批量插入）-->
-    <insert id="insertBatch" parameterType="com.aba1.photocommon.entity.po.CommentInfo" useGeneratedKeys="true"
+    <insert id="insertBatch" parameterType="com.aba1.entity.po.CommentInfo" useGeneratedKeys="true"
             keyProperty="commentId">
         INSERT INTO comment_info(
         parent_id,
@@ -260,7 +260,7 @@
     </insert>
 
     <!-- 批量新增修改 （批量插入）-->
-    <insert id="insertOrUpdateBatch" parameterType="com.aba1.photocommon.entity.po.CommentInfo">
+    <insert id="insertOrUpdateBatch" parameterType="com.aba1.entity.po.CommentInfo">
         INSERT INTO comment_info(
         parent_id,
         user_id,
@@ -292,7 +292,7 @@
     </insert>
 
     <!--多条件修改-->
-    <update id="updateByParam" parameterType="com.aba1.photocommon.entity.query.CommentInfoQuery">
+    <update id="updateByParam" parameterType="com.aba1.entity.query.CommentInfoQuery">
         UPDATE comment_info c
         <set>
             <if test="bean.parentId != null">
@@ -327,7 +327,7 @@
     </delete>
 
     <!-- 根据CommentId修改-->
-    <update id="updateByCommentId" parameterType="com.aba1.photocommon.entity.po.CommentInfo">
+    <update id="updateByCommentId" parameterType="com.aba1.entity.po.CommentInfo">
         UPDATE comment_info
         <set>
             <if test="bean.parentId != null">

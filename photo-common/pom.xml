@@ -101,6 +101,12 @@
             <artifactId>easy-captcha</artifactId>
         </dependency>
 
+        <dependency>
+            <groupId>cn.hutool</groupId>
+            <artifactId>hutool-http</artifactId>
+            <version>5.8.38</version>
+        </dependency>
+
     </dependencies>
 
 </project>

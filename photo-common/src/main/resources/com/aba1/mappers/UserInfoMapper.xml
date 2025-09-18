@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.aba1.photocommon.mappers.UserInfoMapper">
+<mapper namespace="com.aba1.mappers.UserInfoMapper">
 
     <!--实体映射-->
-    <resultMap id="base_result_map" type="com.aba1.photocommon.entity.po.UserInfo">
+    <resultMap id="base_result_map" type="com.aba1.entity.po.UserInfo">
         <!--用户id-->
         <id column="user_id" property="userId"/>
         <!--昵称-->
@@ -123,7 +123,7 @@
     </select>
 
     <!-- 插入 （匹配有值的字段）-->
-    <insert id="insert" parameterType="com.aba1.photocommon.entity.po.UserInfo">
+    <insert id="insert" parameterType="com.aba1.entity.po.UserInfo">
         <selectKey keyProperty="bean.userId" resultType="Integer" order="AFTER">
             SELECT LAST_INSERT_ID()
         </selectKey>
@@ -183,7 +183,7 @@
     </insert>
 
     <!-- 插入或者更新 （匹配有值的字段）-->
-    <insert id="insertOrUpdate" parameterType="com.aba1.photocommon.entity.po.UserInfo">
+    <insert id="insertOrUpdate" parameterType="com.aba1.entity.po.UserInfo">
         INSERT INTO user_info
         <trim prefix="(" suffix=")" suffixOverrides=",">
             <if test="bean.userId != null">
@@ -273,7 +273,7 @@
     </insert>
 
     <!-- 添加 （批量插入）-->
-    <insert id="insertBatch" parameterType="com.aba1.photocommon.entity.po.UserInfo" useGeneratedKeys="true"
+    <insert id="insertBatch" parameterType="com.aba1.entity.po.UserInfo" useGeneratedKeys="true"
             keyProperty="userId">
         INSERT INTO user_info(
         nick_name,
@@ -300,7 +300,7 @@
     </insert>
 
     <!-- 批量新增修改 （批量插入）-->
-    <insert id="insertOrUpdateBatch" parameterType="com.aba1.photocommon.entity.po.UserInfo">
+    <insert id="insertOrUpdateBatch" parameterType="com.aba1.entity.po.UserInfo">
         INSERT INTO user_info(
         nick_name,
         avatar,
@@ -335,7 +335,7 @@
     </insert>
 
     <!--多条件修改-->
-    <update id="updateByParam" parameterType="com.aba1.photocommon.entity.query.UserInfoQuery">
+    <update id="updateByParam" parameterType="com.aba1.entity.query.UserInfoQuery">
         UPDATE user_info u
         <set>
             <if test="bean.nickName != null">
@@ -373,7 +373,7 @@
     </delete>
 
     <!-- 根据UserId修改-->
-    <update id="updateByUserId" parameterType="com.aba1.photocommon.entity.po.UserInfo">
+    <update id="updateByUserId" parameterType="com.aba1.entity.po.UserInfo">
         UPDATE user_info
         <set>
             <if test="bean.nickName != null">
@@ -419,7 +419,7 @@
     </select>
 
     <!-- 根据Phone修改-->
-    <update id="updateByPhone" parameterType="com.aba1.photocommon.entity.po.UserInfo">
+    <update id="updateByPhone" parameterType="com.aba1.entity.po.UserInfo">
         UPDATE user_info
         <set>
             <if test="bean.nickName != null">

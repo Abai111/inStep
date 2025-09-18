@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.aba1.photocommon.mappers.MessageInfoMapper">
+<mapper namespace="com.aba1.mappers.MessageInfoMapper">
 
     <!--实体映射-->
-    <resultMap id="base_result_map" type="com.aba1.photocommon.entity.po.MessageInfo">
+	<resultMap id="base_result_map" type="com.aba1.entity.po.MessageInfo">
         <!--消息id-->
         <id column="message_id" property="messageId"/>
         <!--发送者id-->
@@ -93,7 +93,7 @@
     </select>
 
     <!-- 插入 （匹配有值的字段）-->
-    <insert id="insert" parameterType="com.aba1.photocommon.entity.po.MessageInfo">
+	<insert id="insert" parameterType="com.aba1.entity.po.MessageInfo">
         <selectKey keyProperty="bean.messageId" resultType="Integer" order="AFTER">
             SELECT LAST_INSERT_ID()
         </selectKey>
@@ -135,7 +135,7 @@
     </insert>
 
     <!-- 插入或者更新 （匹配有值的字段）-->
-    <insert id="insertOrUpdate" parameterType="com.aba1.photocommon.entity.po.MessageInfo">
+	<insert id="insertOrUpdate" parameterType="com.aba1.entity.po.MessageInfo">
         INSERT INTO message_info
         <trim prefix="(" suffix=")" suffixOverrides=",">
             <if test="bean.messageId != null">
@@ -198,8 +198,8 @@
     </insert>
 
     <!-- 添加 （批量插入）-->
-    <insert id="insertBatch" parameterType="com.aba1.photocommon.entity.po.MessageInfo" useGeneratedKeys="true"
-            keyProperty="messageId">
+	<insert id="insertBatch" parameterType="com.aba1.entity.po.MessageInfo" useGeneratedKeys="true"
+			keyProperty="messageId">
         INSERT INTO message_info(
         sender_id,
         receiver_id,
@@ -219,7 +219,7 @@
     </insert>
 
     <!-- 批量新增修改 （批量插入）-->
-    <insert id="insertOrUpdateBatch" parameterType="com.aba1.photocommon.entity.po.MessageInfo">
+	<insert id="insertOrUpdateBatch" parameterType="com.aba1.entity.po.MessageInfo">
         INSERT INTO message_info(
         sender_id,
         receiver_id,
@@ -245,7 +245,7 @@
     </insert>
 
     <!--多条件修改-->
-    <update id="updateByParam" parameterType="com.aba1.photocommon.entity.query.MessageInfoQuery">
+	<update id="updateByParam" parameterType="com.aba1.entity.query.MessageInfoQuery">
         UPDATE message_info m
         <set>
             <if test="bean.senderId != null">
@@ -274,7 +274,7 @@
     </delete>
 
     <!-- 根据MessageId修改-->
-    <update id="updateByMessageId" parameterType="com.aba1.photocommon.entity.po.MessageInfo">
+	<update id="updateByMessageId" parameterType="com.aba1.entity.po.MessageInfo">
         UPDATE message_info
         <set>
             <if test="bean.senderId != null">
