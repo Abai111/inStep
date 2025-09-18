@@ -1,9 +1,11 @@
 package com.aba1.photoadmin;
 
+import org.mybatis.spring.annotation.MapperScan;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
-@SpringBootApplication
+@SpringBootApplication(scanBasePackages = "com.aba1")
+@MapperScan(basePackages = {"com.aba1.mappers"})
 public class PhotoAdminApplication {
 
     public static void main(String[] args) {

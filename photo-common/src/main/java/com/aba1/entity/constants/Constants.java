@@ -11,8 +11,15 @@ public class Constants {
 
     public static final Long REDIS_KEY_EXPIRES_DAY = REDIS_KEY_EXPIRES_HOUR * 12;
 
-    public static final String REDIS_KEY_TOKEN_WEB = "token:web:";
+    public static final String TOKEN_ADMIN = "adminToken";
 
-    public static final String REDIS_KEY_SMS_CODE = "sms:code:";
+    public static final String REDIS_KEY_PREFIX = "photo:";
 
+    public static final String REDIS_KEY_TOKEN_WEB = REDIS_KEY_PREFIX + "token:web:";
+
+    public static final String REDIS_KEY_SMS_CODE = REDIS_KEY_PREFIX + "sms:code:";
+
+    public static final String REDIS_KEY_IMG_CODE = REDIS_KEY_PREFIX + "img:code:";
+
+    public static final String REDIS_KEY_TOKEN_ADMIN = REDIS_KEY_PREFIX + "token:admin:";
 }

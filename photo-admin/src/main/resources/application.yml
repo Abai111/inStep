@@ -41,3 +41,6 @@ spring:
 log:
   root:
     level: debug
+admin:
+  account: admin
+  password: admin123

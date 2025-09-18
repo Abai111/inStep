@@ -3,6 +3,7 @@ package com.aba1.component;
 import com.aba1.entity.constants.Constants;
 import com.aba1.entity.dto.TokenUserInfoDto;
 import com.aba1.redis.RedisUtils;
+import com.aba1.utils.StringTools;
 import org.springframework.stereotype.Component;
 
 import javax.annotation.Resource;
@@ -39,5 +40,17 @@ public class RedisComponent {
      */
     public void clearUserTokenInfo(String token) {
         redisUtils.delete(Constants.REDIS_KEY_TOKEN_WEB + token);
+    }
+
+    public String saveTokenInfo4Admin(String account) {
+        String token = UUID.randomUUID().toString();
+        redisUtils.setex(Constants.REDIS_KEY_TOKEN_ADMIN + token, account, Constants.REDIS_KEY_EXPIRES_DAY);
+        return token;
+    }
+
+    public void cleanAdminTokenInfo(String token) {
+        if (!StringTools.isEmpty(token)) {
+            redisUtils.delete(Constants.REDIS_KEY_TOKEN_ADMIN + token);
+        }
     }
 }
