@@ -1,0 +1,241 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aba1.photocommon.mappers.LikeInfoMapper">
+
+    <!--实体映射-->
+    <resultMap id="base_result_map" type="com.aba1.photocommon.entity.po.LikeInfo">
+        <!--点赞id-->
+        <id column="like_id" property="likeId"/>
+        <!--用户id-->
+        <result column="user_id" property="userId"/>
+        <!--帖子id-->
+        <result column="post_id" property="postId"/>
+        <!--评论id-->
+        <result column="comment_id" property="commentId"/>
+    </resultMap>
+
+
+    <!-- 通用查询结果列-->
+    <sql id="base_column_list">
+        l
+        .
+        like_id
+        ,l.user_id,l.post_id,l.comment_id
+    </sql>
+
+    <sql id="base_condition_filed">
+        <if test="query.likeId != null">
+            and l.like_id = #{query.likeId}
+        </if>
+        <if test="query.userId != null">
+            and l.user_id = #{query.userId}
+        </if>
+        <if test="query.postId != null">
+            and l.post_id = #{query.postId}
+        </if>
+        <if test="query.commentId != null">
+            and l.comment_id = #{query.commentId}
+        </if>
+    </sql>
+    <!-- 通用条件列-->
+    <sql id="base_condition">
+        <where>
+            <include refid="base_condition_filed"/>
+        </where>
+    </sql>
+
+    <!-- 通用查询条件列-->
+    <sql id="query_condition">
+        <where>
+            <include refid="base_condition_filed"/>
+        </where>
+    </sql>
+
+    <!-- 查询集合-->
+    <select id="selectList" resultMap="base_result_map">
+        SELECT
+        <include refid="base_column_list"/>
+        FROM like_info l
+        <include refid="query_condition"/>
+        <if test="query.orderBy!=null">
+            order by ${query.orderBy}
+        </if>
+        <if test="query.simplePage!=null">
+            limit #{query.simplePage.start},#{query.simplePage.end}
+        </if>
+    </select>
+
+    <!-- 查询数量-->
+    <select id="selectCount" resultType="java.lang.Integer">
+        SELECT count(1) FROM like_info l
+        <include refid="query_condition"/>
+    </select>
+
+    <!-- 插入 （匹配有值的字段）-->
+    <insert id="insert" parameterType="com.aba1.photocommon.entity.po.LikeInfo">
+        <selectKey keyProperty="bean.likeId" resultType="Integer" order="AFTER">
+            SELECT LAST_INSERT_ID()
+        </selectKey>
+        INSERT INTO like_info
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="bean.userId != null">
+                user_id,
+            </if>
+            <if test="bean.postId != null">
+                post_id,
+            </if>
+            <if test="bean.commentId != null">
+                comment_id,
+            </if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="bean.userId!=null">
+                #{bean.userId},
+            </if>
+            <if test="bean.postId!=null">
+                #{bean.postId},
+            </if>
+            <if test="bean.commentId!=null">
+                #{bean.commentId},
+            </if>
+        </trim>
+    </insert>
+
+    <!-- 插入或者更新 （匹配有值的字段）-->
+    <insert id="insertOrUpdate" parameterType="com.aba1.photocommon.entity.po.LikeInfo">
+        INSERT INTO like_info
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="bean.likeId != null">
+                like_id,
+            </if>
+            <if test="bean.userId != null">
+                user_id,
+            </if>
+            <if test="bean.postId != null">
+                post_id,
+            </if>
+            <if test="bean.commentId != null">
+                comment_id,
+            </if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="bean.likeId!=null">
+                #{bean.likeId},
+            </if>
+            <if test="bean.userId!=null">
+                #{bean.userId},
+            </if>
+            <if test="bean.postId!=null">
+                #{bean.postId},
+            </if>
+            <if test="bean.commentId!=null">
+                #{bean.commentId},
+            </if>
+        </trim>
+        on DUPLICATE key update
+        <trim prefix="" suffix="" suffixOverrides=",">
+            <if test="bean.userId!=null">
+                user_id = VALUES(user_id),
+            </if>
+            <if test="bean.postId!=null">
+                post_id = VALUES(post_id),
+            </if>
+            <if test="bean.commentId!=null">
+                comment_id = VALUES(comment_id),
+            </if>
+        </trim>
+    </insert>
+
+    <!-- 添加 （批量插入）-->
+    <insert id="insertBatch" parameterType="com.aba1.photocommon.entity.po.LikeInfo" useGeneratedKeys="true"
+            keyProperty="likeId">
+        INSERT INTO like_info(
+        user_id,
+        post_id,
+        comment_id
+        )values
+        <foreach collection="list" item="item" separator=",">
+            (
+            #{item.userId},
+            #{item.postId},
+            #{item.commentId}
+            )
+        </foreach>
+    </insert>
+
+    <!-- 批量新增修改 （批量插入）-->
+    <insert id="insertOrUpdateBatch" parameterType="com.aba1.photocommon.entity.po.LikeInfo">
+        INSERT INTO like_info(
+        user_id,
+        post_id,
+        comment_id
+        )values
+        <foreach collection="list" item="item" separator=",">
+            (
+            #{item.userId},
+            #{item.postId},
+            #{item.commentId}
+            )
+        </foreach>
+        on DUPLICATE key update
+        user_id = VALUES(user_id),
+        post_id = VALUES(post_id),
+        comment_id = VALUES(comment_id)
+    </insert>
+
+    <!--多条件修改-->
+    <update id="updateByParam" parameterType="com.aba1.photocommon.entity.query.LikeInfoQuery">
+        UPDATE like_info l
+        <set>
+            <if test="bean.userId != null">
+                user_id = #{bean.userId},
+            </if>
+            <if test="bean.postId != null">
+                post_id = #{bean.postId},
+            </if>
+            <if test="bean.commentId != null">
+                comment_id = #{bean.commentId},
+            </if>
+        </set>
+        <include refid="query_condition"/>
+    </update>
+
+    <!--多条件删除-->
+    <delete id="deleteByParam">
+        delete l from like_info l
+        <include refid="query_condition"/>
+    </delete>
+
+    <!-- 根据LikeId修改-->
+    <update id="updateByLikeId" parameterType="com.aba1.photocommon.entity.po.LikeInfo">
+        UPDATE like_info
+        <set>
+            <if test="bean.userId != null">
+                user_id = #{bean.userId},
+            </if>
+            <if test="bean.postId != null">
+                post_id = #{bean.postId},
+            </if>
+            <if test="bean.commentId != null">
+                comment_id = #{bean.commentId},
+            </if>
+        </set>
+        where like_id=#{likeId}
+    </update>
+
+    <!-- 根据LikeId删除-->
+    <delete id="deleteByLikeId">
+        delete
+        from like_info
+        where like_id = #{likeId}
+    </delete>
+
+    <!-- 根据PrimaryKey获取对象-->
+    <select id="selectByLikeId" resultMap="base_result_map">
+        select
+        <include refid="base_column_list"/>
+        from like_info l where like_id=#{likeId}
+    </select>
+
+</mapper>

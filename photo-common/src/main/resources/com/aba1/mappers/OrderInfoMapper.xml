@@ -1,0 +1,279 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aba1.photocommon.mappers.OrderInfoMapper">
+
+    <!--实体映射-->
+    <resultMap id="base_result_map" type="com.aba1.photocommon.entity.po.OrderInfo">
+        <!--订单id-->
+        <id column="order_id" property="orderId"/>
+        <!--用户id-->
+        <result column="user_id" property="userId"/>
+        <!--需求id-->
+        <result column="wanted_id" property="wantedId"/>
+        <!--订单状态 0：待付款 1：待接单 2：待评价 3：已完成 4：已取消-->
+        <result column="order_status" property="orderStatus"/>
+        <!--创建时间-->
+        <result column="create_time" property="createTime"/>
+    </resultMap>
+
+
+    <!-- 通用查询结果列-->
+    <sql id="base_column_list">
+        o
+        .
+        order_id
+        ,o.user_id,o.wanted_id,o.order_status,o.create_time
+
+    </sql>
+
+    <sql id="base_condition_filed">
+        <if test="query.orderId != null">
+            and o.order_id = #{query.orderId}
+        </if>
+        <if test="query.userId != null">
+            and o.user_id = #{query.userId}
+        </if>
+        <if test="query.wantedId != null">
+            and o.wanted_id = #{query.wantedId}
+        </if>
+        <if test="query.orderStatus != null">
+            and o.order_status = #{query.orderStatus}
+        </if>
+        <if test="query.createTime != null and query.createTime!=''">
+            <![CDATA[ and  o.create_time=str_to_date(#{query.createTime}, '%Y-%m-%d') ]]>
+        </if>
+    </sql>
+    <!-- 通用条件列-->
+    <sql id="base_condition">
+        <where>
+            <include refid="base_condition_filed"/>
+        </where>
+    </sql>
+
+    <!-- 通用查询条件列-->
+    <sql id="query_condition">
+        <where>
+            <include refid="base_condition_filed"/>
+            <if test="query.createTimeStart!= null and query.createTimeStart!=''">
+                <![CDATA[ and  o.create_time>=str_to_date(#{query.createTimeStart}, '%Y-%m-%d') ]]>
+            </if>
+            <if test="query.createTimeEnd!= null and query.createTimeEnd!=''">
+                <![CDATA[ and  o.create_time< date_sub(str_to_date(#{query.createTimeEnd},'%Y-%m-%d'),interval -1 day) ]]>
+            </if>
+        </where>
+    </sql>
+
+    <!-- 查询集合-->
+    <select id="selectList" resultMap="base_result_map">
+        SELECT
+        <include refid="base_column_list"/>
+        FROM order_info o
+        <include refid="query_condition"/>
+        <if test="query.orderBy!=null">
+            order by ${query.orderBy}
+        </if>
+        <if test="query.simplePage!=null">
+            limit #{query.simplePage.start},#{query.simplePage.end}
+        </if>
+    </select>
+
+    <!-- 查询数量-->
+    <select id="selectCount" resultType="java.lang.Integer">
+        SELECT count(1) FROM order_info o
+        <include refid="query_condition"/>
+    </select>
+
+    <!-- 插入 （匹配有值的字段）-->
+    <insert id="insert" parameterType="com.aba1.photocommon.entity.po.OrderInfo">
+        <selectKey keyProperty="bean.orderId" resultType="Integer" order="AFTER">
+            SELECT LAST_INSERT_ID()
+        </selectKey>
+        INSERT INTO order_info
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="bean.userId != null">
+                user_id,
+            </if>
+            <if test="bean.wantedId != null">
+                wanted_id,
+            </if>
+            <if test="bean.orderStatus != null">
+                order_status,
+            </if>
+            <if test="bean.createTime != null">
+                create_time,
+            </if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="bean.userId!=null">
+                #{bean.userId},
+            </if>
+            <if test="bean.wantedId!=null">
+                #{bean.wantedId},
+            </if>
+            <if test="bean.orderStatus!=null">
+                #{bean.orderStatus},
+            </if>
+            <if test="bean.createTime!=null">
+                #{bean.createTime},
+            </if>
+        </trim>
+    </insert>
+
+    <!-- 插入或者更新 （匹配有值的字段）-->
+    <insert id="insertOrUpdate" parameterType="com.aba1.photocommon.entity.po.OrderInfo">
+        INSERT INTO order_info
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="bean.orderId != null">
+                order_id,
+            </if>
+            <if test="bean.userId != null">
+                user_id,
+            </if>
+            <if test="bean.wantedId != null">
+                wanted_id,
+            </if>
+            <if test="bean.orderStatus != null">
+                order_status,
+            </if>
+            <if test="bean.createTime != null">
+                create_time,
+            </if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="bean.orderId!=null">
+                #{bean.orderId},
+            </if>
+            <if test="bean.userId!=null">
+                #{bean.userId},
+            </if>
+            <if test="bean.wantedId!=null">
+                #{bean.wantedId},
+            </if>
+            <if test="bean.orderStatus!=null">
+                #{bean.orderStatus},
+            </if>
+            <if test="bean.createTime!=null">
+                #{bean.createTime},
+            </if>
+        </trim>
+        on DUPLICATE key update
+        <trim prefix="" suffix="" suffixOverrides=",">
+            <if test="bean.userId!=null">
+                user_id = VALUES(user_id),
+            </if>
+            <if test="bean.wantedId!=null">
+                wanted_id = VALUES(wanted_id),
+            </if>
+            <if test="bean.orderStatus!=null">
+                order_status = VALUES(order_status),
+            </if>
+            <if test="bean.createTime!=null">
+                create_time = VALUES(create_time),
+            </if>
+        </trim>
+    </insert>
+
+    <!-- 添加 （批量插入）-->
+    <insert id="insertBatch" parameterType="com.aba1.photocommon.entity.po.OrderInfo" useGeneratedKeys="true"
+            keyProperty="orderId">
+        INSERT INTO order_info(
+        user_id,
+        wanted_id,
+        order_status,
+        create_time
+        )values
+        <foreach collection="list" item="item" separator=",">
+            (
+            #{item.userId},
+            #{item.wantedId},
+            #{item.orderStatus},
+            #{item.createTime}
+            )
+        </foreach>
+    </insert>
+
+    <!-- 批量新增修改 （批量插入）-->
+    <insert id="insertOrUpdateBatch" parameterType="com.aba1.photocommon.entity.po.OrderInfo">
+        INSERT INTO order_info(
+        user_id,
+        wanted_id,
+        order_status,
+        create_time
+        )values
+        <foreach collection="list" item="item" separator=",">
+            (
+            #{item.userId},
+            #{item.wantedId},
+            #{item.orderStatus},
+            #{item.createTime}
+            )
+        </foreach>
+        on DUPLICATE key update
+        user_id = VALUES(user_id),
+        wanted_id = VALUES(wanted_id),
+        order_status = VALUES(order_status),
+        create_time = VALUES(create_time)
+    </insert>
+
+    <!--多条件修改-->
+    <update id="updateByParam" parameterType="com.aba1.photocommon.entity.query.OrderInfoQuery">
+        UPDATE order_info o
+        <set>
+            <if test="bean.userId != null">
+                user_id = #{bean.userId},
+            </if>
+            <if test="bean.wantedId != null">
+                wanted_id = #{bean.wantedId},
+            </if>
+            <if test="bean.orderStatus != null">
+                order_status = #{bean.orderStatus},
+            </if>
+            <if test="bean.createTime != null">
+                create_time = #{bean.createTime},
+            </if>
+        </set>
+        <include refid="query_condition"/>
+    </update>
+
+    <!--多条件删除-->
+    <delete id="deleteByParam">
+        delete o from order_info o
+        <include refid="query_condition"/>
+    </delete>
+
+    <!-- 根据OrderId修改-->
+    <update id="updateByOrderId" parameterType="com.aba1.photocommon.entity.po.OrderInfo">
+        UPDATE order_info
+        <set>
+            <if test="bean.userId != null">
+                user_id = #{bean.userId},
+            </if>
+            <if test="bean.wantedId != null">
+                wanted_id = #{bean.wantedId},
+            </if>
+            <if test="bean.orderStatus != null">
+                order_status = #{bean.orderStatus},
+            </if>
+            <if test="bean.createTime != null">
+                create_time = #{bean.createTime},
+            </if>
+        </set>
+        where order_id=#{orderId}
+    </update>
+
+    <!-- 根据OrderId删除-->
+    <delete id="deleteByOrderId">
+        delete
+        from order_info
+        where order_id = #{orderId}
+    </delete>
+
+    <!-- 根据PrimaryKey获取对象-->
+    <select id="selectByOrderId" resultMap="base_result_map">
+        select
+        <include refid="base_column_list"/>
+        from order_info o where order_id=#{orderId}
+    </select>
+
+</mapper>

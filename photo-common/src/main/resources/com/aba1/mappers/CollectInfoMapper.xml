@@ -1,0 +1,210 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aba1.photocommon.mappers.CollectInfoMapper">
+
+    <!--实体映射-->
+    <resultMap id="base_result_map" type="com.aba1.photocommon.entity.po.CollectInfo">
+        <!--收藏id-->
+        <id column="collect_id" property="collectId"/>
+        <!--用户id-->
+        <result column="user_id" property="userId"/>
+        <!--帖子id-->
+        <result column="post_id" property="postId"/>
+    </resultMap>
+
+
+    <!-- 通用查询结果列-->
+    <sql id="base_column_list">
+        c
+        .
+        collect_id
+        ,c.user_id,c.post_id
+    </sql>
+
+    <sql id="base_condition_filed">
+        <if test="query.collectId != null">
+            and c.collect_id = #{query.collectId}
+        </if>
+        <if test="query.userId != null">
+            and c.user_id = #{query.userId}
+        </if>
+        <if test="query.postId != null">
+            and c.post_id = #{query.postId}
+        </if>
+    </sql>
+    <!-- 通用条件列-->
+    <sql id="base_condition">
+        <where>
+            <include refid="base_condition_filed"/>
+        </where>
+    </sql>
+
+    <!-- 通用查询条件列-->
+    <sql id="query_condition">
+        <where>
+            <include refid="base_condition_filed"/>
+        </where>
+    </sql>
+
+    <!-- 查询集合-->
+    <select id="selectList" resultMap="base_result_map">
+        SELECT
+        <include refid="base_column_list"/>
+        FROM collect_info c
+        <include refid="query_condition"/>
+        <if test="query.orderBy!=null">
+            order by ${query.orderBy}
+        </if>
+        <if test="query.simplePage!=null">
+            limit #{query.simplePage.start},#{query.simplePage.end}
+        </if>
+    </select>
+
+    <!-- 查询数量-->
+    <select id="selectCount" resultType="java.lang.Integer">
+        SELECT count(1) FROM collect_info c
+        <include refid="query_condition"/>
+    </select>
+
+    <!-- 插入 （匹配有值的字段）-->
+    <insert id="insert" parameterType="com.aba1.photocommon.entity.po.CollectInfo">
+        <selectKey keyProperty="bean.collectId" resultType="Integer" order="AFTER">
+            SELECT LAST_INSERT_ID()
+        </selectKey>
+        INSERT INTO collect_info
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="bean.userId != null">
+                user_id,
+            </if>
+            <if test="bean.postId != null">
+                post_id,
+            </if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="bean.userId!=null">
+                #{bean.userId},
+            </if>
+            <if test="bean.postId!=null">
+                #{bean.postId},
+            </if>
+        </trim>
+    </insert>
+
+    <!-- 插入或者更新 （匹配有值的字段）-->
+    <insert id="insertOrUpdate" parameterType="com.aba1.photocommon.entity.po.CollectInfo">
+        INSERT INTO collect_info
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="bean.collectId != null">
+                collect_id,
+            </if>
+            <if test="bean.userId != null">
+                user_id,
+            </if>
+            <if test="bean.postId != null">
+                post_id,
+            </if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="bean.collectId!=null">
+                #{bean.collectId},
+            </if>
+            <if test="bean.userId!=null">
+                #{bean.userId},
+            </if>
+            <if test="bean.postId!=null">
+                #{bean.postId},
+            </if>
+        </trim>
+        on DUPLICATE key update
+        <trim prefix="" suffix="" suffixOverrides=",">
+            <if test="bean.userId!=null">
+                user_id = VALUES(user_id),
+            </if>
+            <if test="bean.postId!=null">
+                post_id = VALUES(post_id),
+            </if>
+        </trim>
+    </insert>
+
+    <!-- 添加 （批量插入）-->
+    <insert id="insertBatch" parameterType="com.aba1.photocommon.entity.po.CollectInfo" useGeneratedKeys="true"
+            keyProperty="collectId">
+        INSERT INTO collect_info(
+        user_id,
+        post_id
+        )values
+        <foreach collection="list" item="item" separator=",">
+            (
+            #{item.userId},
+            #{item.postId}
+            )
+        </foreach>
+    </insert>
+
+    <!-- 批量新增修改 （批量插入）-->
+    <insert id="insertOrUpdateBatch" parameterType="com.aba1.photocommon.entity.po.CollectInfo">
+        INSERT INTO collect_info(
+        user_id,
+        post_id
+        )values
+        <foreach collection="list" item="item" separator=",">
+            (
+            #{item.userId},
+            #{item.postId}
+            )
+        </foreach>
+        on DUPLICATE key update
+        user_id = VALUES(user_id),
+        post_id = VALUES(post_id)
+    </insert>
+
+    <!--多条件修改-->
+    <update id="updateByParam" parameterType="com.aba1.photocommon.entity.query.CollectInfoQuery">
+        UPDATE collect_info c
+        <set>
+            <if test="bean.userId != null">
+                user_id = #{bean.userId},
+            </if>
+            <if test="bean.postId != null">
+                post_id = #{bean.postId},
+            </if>
+        </set>
+        <include refid="query_condition"/>
+    </update>
+
+    <!--多条件删除-->
+    <delete id="deleteByParam">
+        delete c from collect_info c
+        <include refid="query_condition"/>
+    </delete>
+
+    <!-- 根据CollectId修改-->
+    <update id="updateByCollectId" parameterType="com.aba1.photocommon.entity.po.CollectInfo">
+        UPDATE collect_info
+        <set>
+            <if test="bean.userId != null">
+                user_id = #{bean.userId},
+            </if>
+            <if test="bean.postId != null">
+                post_id = #{bean.postId},
+            </if>
+        </set>
+        where collect_id=#{collectId}
+    </update>
+
+    <!-- 根据CollectId删除-->
+    <delete id="deleteByCollectId">
+        delete
+        from collect_info
+        where collect_id = #{collectId}
+    </delete>
+
+    <!-- 根据PrimaryKey获取对象-->
+    <select id="selectByCollectId" resultMap="base_result_map">
+        select
+        <include refid="base_column_list"/>
+        from collect_info c where collect_id=#{collectId}
+    </select>
+
+</mapper>

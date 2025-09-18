@@ -1,0 +1,375 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aba1.photocommon.mappers.WantedInfoMapper">
+
+    <!--实体映射-->
+    <resultMap id="base_result_map" type="com.aba1.photocommon.entity.po.WantedInfo">
+        <!--需求id-->
+        <id column="wanted_id" property="wantedId"/>
+        <!--用户id-->
+        <result column="user_id" property="userId"/>
+        <!--标题-->
+        <result column="title" property="title"/>
+        <!--内容-->
+        <result column="content" property="content"/>
+        <!--分类id-->
+        <result column="category_id" property="categoryId"/>
+        <!--示例照片，接单必须，互勉可空-->
+        <result column="image" property="image"/>
+        <!--需求对象 0：模特 1：摄影-->
+        <result column="need_type" property="needType"/>
+        <!--招募类型 0：互勉 1：接单-->
+        <result column="want_type" property="wantType"/>
+    </resultMap>
+
+
+    <!-- 通用查询结果列-->
+    <sql id="base_column_list">
+        w
+        .
+        wanted_id
+        ,w.user_id,w.title,w.content,w.category_id,
+		 w.image,w.need_type,w.want_type
+    </sql>
+
+    <sql id="base_condition_filed">
+        <if test="query.wantedId != null">
+            and w.wanted_id = #{query.wantedId}
+        </if>
+        <if test="query.userId != null">
+            and w.user_id = #{query.userId}
+        </if>
+        <if test="query.title != null and query.title!=''">
+            and w.title = #{query.title}
+        </if>
+        <if test="query.content != null and query.content!=''">
+            and w.content = #{query.content}
+        </if>
+        <if test="query.categoryId != null">
+            and w.category_id = #{query.categoryId}
+        </if>
+        <if test="query.image != null and query.image!=''">
+            and w.image = #{query.image}
+        </if>
+        <if test="query.needType != null">
+            and w.need_type = #{query.needType}
+        </if>
+        <if test="query.wantType != null">
+            and w.want_type = #{query.wantType}
+        </if>
+    </sql>
+    <!-- 通用条件列-->
+    <sql id="base_condition">
+        <where>
+            <include refid="base_condition_filed"/>
+        </where>
+    </sql>
+
+    <!-- 通用查询条件列-->
+    <sql id="query_condition">
+        <where>
+            <include refid="base_condition_filed"/>
+            <if test="query.titleFuzzy!= null  and query.titleFuzzy!=''">
+                and w.title like concat('%', #{query.titleFuzzy}, '%')
+            </if>
+            <if test="query.contentFuzzy!= null  and query.contentFuzzy!=''">
+                and w.content like concat('%', #{query.contentFuzzy}, '%')
+            </if>
+            <if test="query.imageFuzzy!= null  and query.imageFuzzy!=''">
+                and w.image like concat('%', #{query.imageFuzzy}, '%')
+            </if>
+        </where>
+    </sql>
+
+    <!-- 查询集合-->
+    <select id="selectList" resultMap="base_result_map">
+        SELECT
+        <include refid="base_column_list"/>
+        FROM wanted_info w
+        <include refid="query_condition"/>
+        <if test="query.orderBy!=null">
+            order by ${query.orderBy}
+        </if>
+        <if test="query.simplePage!=null">
+            limit #{query.simplePage.start},#{query.simplePage.end}
+        </if>
+    </select>
+
+    <!-- 查询数量-->
+    <select id="selectCount" resultType="java.lang.Integer">
+        SELECT count(1) FROM wanted_info w
+        <include refid="query_condition"/>
+    </select>
+
+    <!-- 插入 （匹配有值的字段）-->
+    <insert id="insert" parameterType="com.aba1.photocommon.entity.po.WantedInfo">
+        <selectKey keyProperty="bean.wantedId" resultType="Integer" order="AFTER">
+            SELECT LAST_INSERT_ID()
+        </selectKey>
+        INSERT INTO wanted_info
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="bean.userId != null">
+                user_id,
+            </if>
+            <if test="bean.title != null">
+                title,
+            </if>
+            <if test="bean.content != null">
+                content,
+            </if>
+            <if test="bean.categoryId != null">
+                category_id,
+            </if>
+            <if test="bean.image != null">
+                image,
+            </if>
+            <if test="bean.needType != null">
+                need_type,
+            </if>
+            <if test="bean.wantType != null">
+                want_type,
+            </if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="bean.userId!=null">
+                #{bean.userId},
+            </if>
+            <if test="bean.title!=null">
+                #{bean.title},
+            </if>
+            <if test="bean.content!=null">
+                #{bean.content},
+            </if>
+            <if test="bean.categoryId!=null">
+                #{bean.categoryId},
+            </if>
+            <if test="bean.image!=null">
+                #{bean.image},
+            </if>
+            <if test="bean.needType!=null">
+                #{bean.needType},
+            </if>
+            <if test="bean.wantType!=null">
+                #{bean.wantType},
+            </if>
+        </trim>
+    </insert>
+
+    <!-- 插入或者更新 （匹配有值的字段）-->
+    <insert id="insertOrUpdate" parameterType="com.aba1.photocommon.entity.po.WantedInfo">
+        INSERT INTO wanted_info
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="bean.wantedId != null">
+                wanted_id,
+            </if>
+            <if test="bean.userId != null">
+                user_id,
+            </if>
+            <if test="bean.title != null">
+                title,
+            </if>
+            <if test="bean.content != null">
+                content,
+            </if>
+            <if test="bean.categoryId != null">
+                category_id,
+            </if>
+            <if test="bean.image != null">
+                image,
+            </if>
+            <if test="bean.needType != null">
+                need_type,
+            </if>
+            <if test="bean.wantType != null">
+                want_type,
+            </if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="bean.wantedId!=null">
+                #{bean.wantedId},
+            </if>
+            <if test="bean.userId!=null">
+                #{bean.userId},
+            </if>
+            <if test="bean.title!=null">
+                #{bean.title},
+            </if>
+            <if test="bean.content!=null">
+                #{bean.content},
+            </if>
+            <if test="bean.categoryId!=null">
+                #{bean.categoryId},
+            </if>
+            <if test="bean.image!=null">
+                #{bean.image},
+            </if>
+            <if test="bean.needType!=null">
+                #{bean.needType},
+            </if>
+            <if test="bean.wantType!=null">
+                #{bean.wantType},
+            </if>
+        </trim>
+        on DUPLICATE key update
+        <trim prefix="" suffix="" suffixOverrides=",">
+            <if test="bean.userId!=null">
+                user_id = VALUES(user_id),
+            </if>
+            <if test="bean.title!=null">
+                title = VALUES(title),
+            </if>
+            <if test="bean.content!=null">
+                content = VALUES(content),
+            </if>
+            <if test="bean.categoryId!=null">
+                category_id = VALUES(category_id),
+            </if>
+            <if test="bean.image!=null">
+                image = VALUES(image),
+            </if>
+            <if test="bean.needType!=null">
+                need_type = VALUES(need_type),
+            </if>
+            <if test="bean.wantType!=null">
+                want_type = VALUES(want_type),
+            </if>
+        </trim>
+    </insert>
+
+    <!-- 添加 （批量插入）-->
+    <insert id="insertBatch" parameterType="com.aba1.photocommon.entity.po.WantedInfo" useGeneratedKeys="true"
+            keyProperty="wantedId">
+        INSERT INTO wanted_info(
+        user_id,
+        title,
+        content,
+        category_id,
+        image,
+        need_type,
+        want_type
+        )values
+        <foreach collection="list" item="item" separator=",">
+            (
+            #{item.userId},
+            #{item.title},
+            #{item.content},
+            #{item.categoryId},
+            #{item.image},
+            #{item.needType},
+            #{item.wantType}
+            )
+        </foreach>
+    </insert>
+
+    <!-- 批量新增修改 （批量插入）-->
+    <insert id="insertOrUpdateBatch" parameterType="com.aba1.photocommon.entity.po.WantedInfo">
+        INSERT INTO wanted_info(
+        user_id,
+        title,
+        content,
+        category_id,
+        image,
+        need_type,
+        want_type
+        )values
+        <foreach collection="list" item="item" separator=",">
+            (
+            #{item.userId},
+            #{item.title},
+            #{item.content},
+            #{item.categoryId},
+            #{item.image},
+            #{item.needType},
+            #{item.wantType}
+            )
+        </foreach>
+        on DUPLICATE key update
+        user_id = VALUES(user_id),
+        title = VALUES(title),
+        content = VALUES(content),
+        category_id = VALUES(category_id),
+        image = VALUES(image),
+        need_type = VALUES(need_type),
+        want_type = VALUES(want_type)
+    </insert>
+
+    <!--多条件修改-->
+    <update id="updateByParam" parameterType="com.aba1.photocommon.entity.query.WantedInfoQuery">
+        UPDATE wanted_info w
+        <set>
+            <if test="bean.userId != null">
+                user_id = #{bean.userId},
+            </if>
+            <if test="bean.title != null">
+                title = #{bean.title},
+            </if>
+            <if test="bean.content != null">
+                content = #{bean.content},
+            </if>
+            <if test="bean.categoryId != null">
+                category_id = #{bean.categoryId},
+            </if>
+            <if test="bean.image != null">
+                image = #{bean.image},
+            </if>
+            <if test="bean.needType != null">
+                need_type = #{bean.needType},
+            </if>
+            <if test="bean.wantType != null">
+                want_type = #{bean.wantType},
+            </if>
+        </set>
+        <include refid="query_condition"/>
+    </update>
+
+    <!--多条件删除-->
+    <delete id="deleteByParam">
+        delete w from wanted_info w
+        <include refid="query_condition"/>
+    </delete>
+
+    <!-- 根据WantedId修改-->
+    <update id="updateByWantedId" parameterType="com.aba1.photocommon.entity.po.WantedInfo">
+        UPDATE wanted_info
+        <set>
+            <if test="bean.userId != null">
+                user_id = #{bean.userId},
+            </if>
+            <if test="bean.title != null">
+                title = #{bean.title},
+            </if>
+            <if test="bean.content != null">
+                content = #{bean.content},
+            </if>
+            <if test="bean.categoryId != null">
+                category_id = #{bean.categoryId},
+            </if>
+            <if test="bean.image != null">
+                image = #{bean.image},
+            </if>
+            <if test="bean.needType != null">
+                need_type = #{bean.needType},
+            </if>
+            <if test="bean.wantType != null">
+                want_type = #{bean.wantType},
+            </if>
+        </set>
+        where wanted_id=#{wantedId}
+    </update>
+
+    <!-- 根据WantedId删除-->
+    <delete id="deleteByWantedId">
+        delete
+        from wanted_info
+        where wanted_id = #{wantedId}
+    </delete>
+
+    <!-- 根据PrimaryKey获取对象-->
+    <select id="selectByWantedId" resultMap="base_result_map">
+        select
+        <include refid="base_column_list"/>
+        from wanted_info w where wanted_id=#{wantedId}
+    </select>
+
+</mapper>
