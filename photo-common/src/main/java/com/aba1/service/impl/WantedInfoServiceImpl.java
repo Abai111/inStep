@@ -1,16 +1,20 @@
 package com.aba1.service.impl;
 
 import com.aba1.entity.enums.PageSize;
+import com.aba1.entity.po.WantedImage;
 import com.aba1.entity.po.WantedInfo;
 import com.aba1.entity.query.SimplePage;
+import com.aba1.entity.query.WantedImageQuery;
 import com.aba1.entity.query.WantedInfoQuery;
 import com.aba1.entity.vo.PaginationResultVO;
+import com.aba1.mappers.WantedImageMapper;
 import com.aba1.mappers.WantedInfoMapper;
 import com.aba1.service.WantedInfoService;
 import com.aba1.utils.StringTools;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
+import java.util.ArrayList;
 import java.util.List;
 
 
@@ -19,6 +23,9 @@ import java.util.List;
  */
 @Service("wantedInfoService")
 public class WantedInfoServiceImpl implements WantedInfoService {
+
+    @Resource
+    private WantedImageMapper<WantedImage, WantedImageQuery> wantedImageMapper;
 
     @Resource
     private WantedInfoMapper<WantedInfo, WantedInfoQuery> wantedInfoMapper;
@@ -124,5 +131,20 @@ public class WantedInfoServiceImpl implements WantedInfoService {
     @Override
     public Integer deleteWantedInfoByWantedId(Integer wantedId) {
         return this.wantedInfoMapper.deleteByWantedId(wantedId);
+    }
+
+    @Override
+    public void addWantedImages(Integer newWantedId, List<String> imagePaths) {
+        if (imagePaths == null || imagePaths.isEmpty()) {
+            return;
+        }
+        List<com.aba1.entity.po.WantedImage> wantedInfoImages = new ArrayList<>();
+        for (String imagePath : imagePaths) {
+            WantedImage wantedInfoImage = new WantedImage();
+            wantedInfoImage.setWantedId(newWantedId);
+            wantedInfoImage.setImagePath(imagePath);
+            wantedInfoImages.add(wantedInfoImage);
+        }
+        this.wantedImageMapper.insertBatch(wantedInfoImages);
     }
 }

@@ -23,6 +23,7 @@ public class WantedInfo implements Serializable {
      * 标题
      */
     private String title;
+    //todo tags
 
     /**
      * 内容
@@ -43,6 +44,16 @@ public class WantedInfo implements Serializable {
      * 招募类型 0：互勉 1：接单
      */
     private Integer wantType;
+
+    private String ipAddress;
+
+    public String getIpAddress() {
+        return ipAddress;
+    }
+
+    public void setIpAddress(String ipAddress) {
+        this.ipAddress = ipAddress;
+    }
 
     public Integer getWantedId() {
         return this.wantedId;

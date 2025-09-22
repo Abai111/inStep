@@ -23,8 +23,14 @@ public class Constants {
     public static final String REDIS_KEY_IMG_CODE = REDIS_KEY_PREFIX + "img:code:";
 
     public static final String REDIS_KEY_TOKEN_ADMIN = REDIS_KEY_PREFIX + "token:admin:";
+
     public static final String FILE_FOLDER = "file/";
+
     public static final String FILE_IMAGE = "image/";
+
+    public static final String FILE_IMAGE_POST = FILE_IMAGE + "post/";
+
+    public static final String FILE_IMAGE_WANTED = FILE_IMAGE + "wanted/";
 
     public static final String TOKEN_WEB = "token";
 }

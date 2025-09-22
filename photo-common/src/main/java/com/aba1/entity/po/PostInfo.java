@@ -29,6 +29,7 @@ public class PostInfo implements Serializable {
      * 标题
      */
     private String title;
+    //todo tags
 
     /**
      * 内容

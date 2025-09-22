@@ -69,4 +69,5 @@ public interface WantedInfoService {
      */
     Integer deleteWantedInfoByWantedId(Integer wantedId);
 
+    void addWantedImages(Integer newWantedId, List<String> imagePaths);
 }

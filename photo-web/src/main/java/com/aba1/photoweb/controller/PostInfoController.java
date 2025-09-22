@@ -175,7 +175,7 @@ public class PostInfoController extends ABaseController {
      */
     private String saveUploadFile(MultipartFile file) throws IOException {
         String month = DateUtil.format(new Date(), DateTimePatternEnum.YYYYMM.getPattern());
-        String folder = appConfig.getProjectFolder() + Constants.FILE_FOLDER + Constants.FILE_IMAGE + month;
+        String folder = appConfig.getProjectFolder() + Constants.FILE_FOLDER + Constants.FILE_IMAGE_POST + month;
         File folderFile = new File(folder);
         if (!folderFile.exists()) {
             folderFile.mkdirs();
@@ -185,7 +185,7 @@ public class PostInfoController extends ABaseController {
         String realFileName = StringTools.getRandomString(Constants.LENGTH_30) + fileSuffix;
         String filePath = folder + "/" + realFileName;
         file.transferTo(new File(filePath));
-        return Constants.FILE_IMAGE + month + "/" + realFileName;
+        return Constants.FILE_IMAGE_POST + month + "/" + realFileName;
     }
 
     /**
