@@ -15,8 +15,6 @@
         <result column="content" property="content"/>
         <!--分类id-->
         <result column="category_id" property="categoryId"/>
-        <!--示例照片，接单必须，互勉可空-->
-        <result column="image" property="image"/>
         <!--需求对象 0：模特 1：摄影-->
         <result column="need_type" property="needType"/>
         <!--招募类型 0：互勉 1：接单-->
@@ -30,7 +28,7 @@
         .
         wanted_id
         ,w.user_id,w.title,w.content,w.category_id,
-		 w.image,w.need_type,w.want_type
+		 w.need_type,w.want_type
     </sql>
 
     <sql id="base_condition_filed">
@@ -48,9 +46,6 @@
         </if>
         <if test="query.categoryId != null">
             and w.category_id = #{query.categoryId}
-        </if>
-        <if test="query.image != null and query.image!=''">
-            and w.image = #{query.image}
         </if>
         <if test="query.needType != null">
             and w.need_type = #{query.needType}
@@ -75,9 +70,6 @@
             </if>
             <if test="query.contentFuzzy!= null  and query.contentFuzzy!=''">
                 and w.content like concat('%', #{query.contentFuzzy}, '%')
-            </if>
-            <if test="query.imageFuzzy!= null  and query.imageFuzzy!=''">
-                and w.image like concat('%', #{query.imageFuzzy}, '%')
             </if>
         </where>
     </sql>
@@ -121,9 +113,6 @@
             <if test="bean.categoryId != null">
                 category_id,
             </if>
-            <if test="bean.image != null">
-                image,
-            </if>
             <if test="bean.needType != null">
                 need_type,
             </if>
@@ -143,9 +132,6 @@
             </if>
             <if test="bean.categoryId!=null">
                 #{bean.categoryId},
-            </if>
-            <if test="bean.image!=null">
-                #{bean.image},
             </if>
             <if test="bean.needType!=null">
                 #{bean.needType},
@@ -175,9 +161,6 @@
             <if test="bean.categoryId != null">
                 category_id,
             </if>
-            <if test="bean.image != null">
-                image,
-            </if>
             <if test="bean.needType != null">
                 need_type,
             </if>
@@ -201,9 +184,6 @@
             <if test="bean.categoryId!=null">
                 #{bean.categoryId},
             </if>
-            <if test="bean.image!=null">
-                #{bean.image},
-            </if>
             <if test="bean.needType!=null">
                 #{bean.needType},
             </if>
@@ -225,9 +205,6 @@
             <if test="bean.categoryId!=null">
                 category_id = VALUES(category_id),
             </if>
-            <if test="bean.image!=null">
-                image = VALUES(image),
-            </if>
             <if test="bean.needType!=null">
                 need_type = VALUES(need_type),
             </if>
@@ -245,7 +222,6 @@
         title,
         content,
         category_id,
-        image,
         need_type,
         want_type
         )values
@@ -255,7 +231,6 @@
             #{item.title},
             #{item.content},
             #{item.categoryId},
-            #{item.image},
             #{item.needType},
             #{item.wantType}
             )
@@ -269,7 +244,6 @@
         title,
         content,
         category_id,
-        image,
         need_type,
         want_type
         )values
@@ -279,7 +253,6 @@
             #{item.title},
             #{item.content},
             #{item.categoryId},
-            #{item.image},
             #{item.needType},
             #{item.wantType}
             )
@@ -289,7 +262,6 @@
         title = VALUES(title),
         content = VALUES(content),
         category_id = VALUES(category_id),
-        image = VALUES(image),
         need_type = VALUES(need_type),
         want_type = VALUES(want_type)
     </insert>
@@ -309,9 +281,6 @@
             </if>
             <if test="bean.categoryId != null">
                 category_id = #{bean.categoryId},
-            </if>
-            <if test="bean.image != null">
-                image = #{bean.image},
             </if>
             <if test="bean.needType != null">
                 need_type = #{bean.needType},
@@ -344,9 +313,6 @@
             </if>
             <if test="bean.categoryId != null">
                 category_id = #{bean.categoryId},
-            </if>
-            <if test="bean.image != null">
-                image = #{bean.image},
             </if>
             <if test="bean.needType != null">
                 need_type = #{bean.needType},

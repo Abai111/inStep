@@ -1,0 +1,128 @@
+package com.aba1.service.impl;
+
+import com.aba1.entity.enums.PageSize;
+import com.aba1.entity.po.WantedInfo;
+import com.aba1.entity.query.SimplePage;
+import com.aba1.entity.query.WantedInfoQuery;
+import com.aba1.entity.vo.PaginationResultVO;
+import com.aba1.mappers.WantedInfoMapper;
+import com.aba1.service.WantedInfoService;
+import com.aba1.utils.StringTools;
+import org.springframework.stereotype.Service;
+
+import javax.annotation.Resource;
+import java.util.List;
+
+
+/**
+ * 需求招募表 业务接口实现
+ */
+@Service("wantedInfoService")
+public class WantedInfoServiceImpl implements WantedInfoService {
+
+    @Resource
+    private WantedInfoMapper<WantedInfo, WantedInfoQuery> wantedInfoMapper;
+
+    /**
+     * 根据条件查询列表
+     */
+    @Override
+    public List<WantedInfo> findListByParam(WantedInfoQuery param) {
+        return this.wantedInfoMapper.selectList(param);
+    }
+
+    /**
+     * 根据条件查询列表
+     */
+    @Override
+    public Integer findCountByParam(WantedInfoQuery param) {
+        return this.wantedInfoMapper.selectCount(param);
+    }
+
+    /**
+     * 分页查询方法
+     */
+    @Override
+    public PaginationResultVO<WantedInfo> findListByPage(WantedInfoQuery param) {
+        int count = this.findCountByParam(param);
+        int pageSize = param.getPageSize() == null ? PageSize.SIZE15.getSize() : param.getPageSize();
+
+        SimplePage page = new SimplePage(param.getPageNo(), count, pageSize);
+        param.setSimplePage(page);
+        List<WantedInfo> list = this.findListByParam(param);
+        PaginationResultVO<WantedInfo> result = new PaginationResultVO(count, page.getPageSize(), page.getPageNo(), page.getPageTotal(), list);
+        return result;
+    }
+
+    /**
+     * 新增
+     */
+    @Override
+    public Integer add(WantedInfo bean) {
+        return this.wantedInfoMapper.insert(bean);
+    }
+
+    /**
+     * 批量新增
+     */
+    @Override
+    public Integer addBatch(List<WantedInfo> listBean) {
+        if (listBean == null || listBean.isEmpty()) {
+            return 0;
+        }
+        return this.wantedInfoMapper.insertBatch(listBean);
+    }
+
+    /**
+     * 批量新增或者修改
+     */
+    @Override
+    public Integer addOrUpdateBatch(List<WantedInfo> listBean) {
+        if (listBean == null || listBean.isEmpty()) {
+            return 0;
+        }
+        return this.wantedInfoMapper.insertOrUpdateBatch(listBean);
+    }
+
+    /**
+     * 多条件更新
+     */
+    @Override
+    public Integer updateByParam(WantedInfo bean, WantedInfoQuery param) {
+        StringTools.checkParam(param);
+        return this.wantedInfoMapper.updateByParam(bean, param);
+    }
+
+    /**
+     * 多条件删除
+     */
+    @Override
+    public Integer deleteByParam(WantedInfoQuery param) {
+        StringTools.checkParam(param);
+        return this.wantedInfoMapper.deleteByParam(param);
+    }
+
+    /**
+     * 根据WantedId获取对象
+     */
+    @Override
+    public WantedInfo getWantedInfoByWantedId(Integer wantedId) {
+        return this.wantedInfoMapper.selectByWantedId(wantedId);
+    }
+
+    /**
+     * 根据WantedId修改
+     */
+    @Override
+    public Integer updateWantedInfoByWantedId(WantedInfo bean, Integer wantedId) {
+        return this.wantedInfoMapper.updateByWantedId(bean, wantedId);
+    }
+
+    /**
+     * 根据WantedId删除
+     */
+    @Override
+    public Integer deleteWantedInfoByWantedId(Integer wantedId) {
+        return this.wantedInfoMapper.deleteByWantedId(wantedId);
+    }
+}

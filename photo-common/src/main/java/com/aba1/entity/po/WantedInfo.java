@@ -35,11 +35,6 @@ public class WantedInfo implements Serializable {
     private Integer categoryId;
 
     /**
-     * 示例照片，接单必须，互勉可空
-     */
-    private String image;
-
-    /**
      * 需求对象 0：模特 1：摄影
      */
     private Integer needType;
