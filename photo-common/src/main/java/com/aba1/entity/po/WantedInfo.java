@@ -84,13 +84,6 @@ public class WantedInfo implements Serializable {
         this.categoryId = categoryId;
     }
 
-    public String getImage() {
-        return this.image;
-    }
-
-    public void setImage(String image) {
-        this.image = image;
-    }
 
     public Integer getNeedType() {
         return this.needType;
@@ -110,6 +103,6 @@ public class WantedInfo implements Serializable {
 
     @Override
     public String toString() {
-        return "需求id:" + (wantedId == null ? "空" : wantedId) + "，用户id:" + (userId == null ? "空" : userId) + "，标题:" + (title == null ? "空" : title) + "，内容:" + (content == null ? "空" : content) + "，分类id:" + (categoryId == null ? "空" : categoryId) + "，示例照片，接单必须，互勉可空:" + (image == null ? "空" : image) + "，需求对象 0：模特 1：摄影:" + (needType == null ? "空" : needType) + "，招募类型 0：互勉 1：接单:" + (wantType == null ? "空" : wantType);
+        return "需求id:" + (wantedId == null ? "空" : wantedId) + "，用户id:" + (userId == null ? "空" : userId) + "，标题:" + (title == null ? "空" : title) + "，内容:" + (content == null ? "空" : content) + "，分类id:" + (categoryId == null ? "空" : categoryId) + "，示例照片，接单必须，互勉可空:" + "，需求对象 0：模特 1：摄影:" + (needType == null ? "空" : needType) + "，招募类型 0：互勉 1：接单:" + (wantType == null ? "空" : wantType);
     }
 }
