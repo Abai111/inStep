@@ -170,6 +170,7 @@ public class UserInfoServiceImpl implements UserInfoService {
         updateUserInfo.setLastLoginTime(new Date());
         this.userInfoMapper.updateByUserId(updateUserInfo, userInfo.getUserId());
         TokenUserInfoDto tokenUserInfoDto = CopyTools.copy(userInfo, TokenUserInfoDto.class);
+        tokenUserInfoDto.setIpAddress(ip);
         redisComponent.saveTokenInfo(tokenUserInfoDto);
         return tokenUserInfoDto;
     }

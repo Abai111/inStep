@@ -1,15 +1,21 @@
 package com.aba1.photoweb.controller;
 
+import com.aba1.component.RedisComponent;
+import com.aba1.entity.constants.Constants;
+import com.aba1.entity.dto.TokenUserInfoDto;
 import com.aba1.entity.enums.ResponseCodeEnum;
 import com.aba1.entity.vo.ResponseVO;
 import com.aba1.exception.BusinessException;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
+import javax.annotation.Resource;
 import javax.servlet.http.HttpServletRequest;
 
 
 public class ABaseController {
+    @Resource
+    private RedisComponent redisComponent;
 
     protected static final String STATUC_SUCCESS = "success";
 
@@ -74,5 +80,11 @@ public class ABaseController {
             ip = request.getRemoteAddr();
         }
         return ip;
+    }
+
+    public TokenUserInfoDto getTokenUserInfoDto() {
+        HttpServletRequest request = ((ServletRequestAttributes) RequestContextHolder.getRequestAttributes()).getRequest();
+        String token = request.getHeader(Constants.TOKEN_WEB);
+        return redisComponent.getTokenInfo(token);
     }
 }

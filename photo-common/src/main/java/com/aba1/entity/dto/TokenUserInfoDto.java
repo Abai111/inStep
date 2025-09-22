@@ -15,6 +15,8 @@ public class TokenUserInfoDto implements Serializable {
 
     private String token;
 
+    private String ipAddress;
+
     public Long getExpireAt() {
         return expireAt;
     }
@@ -49,6 +51,14 @@ public class TokenUserInfoDto implements Serializable {
 
     public String getToken() {
         return token;
+    }
+
+    public String getIpAddress() {
+        return ipAddress;
+    }
+
+    public void setIpAddress(String ipAddress) {
+        this.ipAddress = ipAddress;
     }
 
     public void setToken(String token) {

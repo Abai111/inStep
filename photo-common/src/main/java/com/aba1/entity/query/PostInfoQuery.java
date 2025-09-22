@@ -30,12 +30,6 @@ public class PostInfoQuery extends BaseParam {
 
     private String contentFuzzy;
 
-    /**
-     * 照片
-     */
-    private String image;
-
-    private String imageFuzzy;
 
     /**
      * 分类id
@@ -114,22 +108,6 @@ public class PostInfoQuery extends BaseParam {
 
     public void setContentFuzzy(String contentFuzzy) {
         this.contentFuzzy = contentFuzzy;
-    }
-
-    public String getImage() {
-        return this.image;
-    }
-
-    public void setImage(String image) {
-        this.image = image;
-    }
-
-    public String getImageFuzzy() {
-        return this.imageFuzzy;
-    }
-
-    public void setImageFuzzy(String imageFuzzy) {
-        this.imageFuzzy = imageFuzzy;
     }
 
     public Integer getCategoryId() {

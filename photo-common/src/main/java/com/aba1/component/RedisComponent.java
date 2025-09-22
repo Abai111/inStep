@@ -53,4 +53,8 @@ public class RedisComponent {
             redisUtils.delete(Constants.REDIS_KEY_TOKEN_ADMIN + token);
         }
     }
+
+    public TokenUserInfoDto getTokenInfo(String token) {
+        return (TokenUserInfoDto) redisUtils.get(Constants.REDIS_KEY_TOKEN_WEB + token);
+    }
 }

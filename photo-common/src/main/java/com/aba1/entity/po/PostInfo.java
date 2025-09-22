@@ -36,11 +36,6 @@ public class PostInfo implements Serializable {
     private String content;
 
     /**
-     * 照片
-     */
-    private String image;
-
-    /**
      * 分类id
      */
     private Integer categoryId;
@@ -99,13 +94,6 @@ public class PostInfo implements Serializable {
         this.content = content;
     }
 
-    public String getImage() {
-        return this.image;
-    }
-
-    public void setImage(String image) {
-        this.image = image;
-    }
 
     public Integer getCategoryId() {
         return this.categoryId;
@@ -149,6 +137,6 @@ public class PostInfo implements Serializable {
 
     @Override
     public String toString() {
-        return "帖子id:" + (postId == null ? "空" : postId) + "，用户id:" + (userId == null ? "空" : userId) + "，标题:" + (title == null ? "空" : title) + "，内容:" + (content == null ? "空" : content) + "，照片:" + (image == null ? "空" : image) + "，分类id:" + (categoryId == null ? "空" : categoryId) + "，发布时间:" + (postTime == null ? "空" : DateUtil.format(postTime, DateTimePatternEnum.YYYY_MM_DD_HH_MM_SS.getPattern())) + "，发布ip:" + (ipAddress == null ? "空" : ipAddress) + "，点赞数:" + (likeCount == null ? "空" : likeCount) + "，评论数:" + (commentCount == null ? "空" : commentCount);
+        return "帖子id:" + (postId == null ? "空" : postId) + "，用户id:" + (userId == null ? "空" : userId) + "，标题:" + (title == null ? "空" : title) + "，内容:" + (content == null ? "空" : content) + "，照片:" + "，分类id:" + (categoryId == null ? "空" : categoryId) + "，发布时间:" + (postTime == null ? "空" : DateUtil.format(postTime, DateTimePatternEnum.YYYY_MM_DD_HH_MM_SS.getPattern())) + "，发布ip:" + (ipAddress == null ? "空" : ipAddress) + "，点赞数:" + (likeCount == null ? "空" : likeCount) + "，评论数:" + (commentCount == null ? "空" : commentCount);
     }
 }

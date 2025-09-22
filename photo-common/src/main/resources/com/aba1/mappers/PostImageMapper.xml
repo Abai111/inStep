@@ -1,0 +1,225 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aba1.mappers.PostImageMapper">
+
+    <!--实体映射-->
+    <resultMap id="base_result_map" type="com.aba1.entity.po.PostImage">
+        <!---->
+        <id column="image_id" property="imageId"/>
+        <!---->
+        <result column="post_id" property="postId"/>
+        <!---->
+        <result column="image_path" property="imagePath"/>
+    </resultMap>
+
+
+    <!-- 通用查询结果列-->
+    <sql id="base_column_list">
+        p
+        .
+        image_id
+        ,p.post_id,p.image_path
+    </sql>
+
+    <sql id="base_condition_filed">
+        <if test="query.imageId != null">
+            and p.image_id = #{query.imageId}
+        </if>
+        <if test="query.postId != null">
+            and p.post_id = #{query.postId}
+        </if>
+        <if test="query.imagePath != null and query.imagePath!=''">
+            and p.image_path = #{query.imagePath}
+        </if>
+    </sql>
+    <!-- 通用条件列-->
+    <sql id="base_condition">
+        <where>
+            <include refid="base_condition_filed"/>
+        </where>
+    </sql>
+
+    <!-- 通用查询条件列-->
+    <sql id="query_condition">
+        <where>
+            <include refid="base_condition_filed"/>
+            <if test="query.imagePathFuzzy!= null  and query.imagePathFuzzy!=''">
+                and p.image_path like concat('%', #{query.imagePathFuzzy}, '%')
+            </if>
+        </where>
+    </sql>
+
+    <!-- 查询集合-->
+    <select id="selectList" resultMap="base_result_map">
+        SELECT
+        <include refid="base_column_list"/>
+        FROM post_image p
+        <include refid="query_condition"/>
+        <if test="query.orderBy!=null">
+            order by ${query.orderBy}
+        </if>
+        <if test="query.simplePage!=null">
+            limit #{query.simplePage.start},#{query.simplePage.end}
+        </if>
+    </select>
+
+    <!-- 查询数量-->
+    <select id="selectCount" resultType="java.lang.Integer">
+        SELECT count(1) FROM post_image p
+        <include refid="query_condition"/>
+    </select>
+
+    <!-- 插入 （匹配有值的字段）-->
+    <insert id="insert" parameterType="com.aba1.entity.po.PostImage">
+        <selectKey keyProperty="bean.imageId" resultType="Integer" order="AFTER">
+            SELECT LAST_INSERT_ID()
+        </selectKey>
+        INSERT INTO post_image
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="bean.postId != null">
+                post_id,
+            </if>
+            <if test="bean.imagePath != null">
+                image_path,
+            </if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="bean.postId!=null">
+                #{bean.postId},
+            </if>
+            <if test="bean.imagePath!=null">
+                #{bean.imagePath},
+            </if>
+        </trim>
+    </insert>
+
+    <!-- 插入或者更新 （匹配有值的字段）-->
+    <insert id="insertOrUpdate" parameterType="com.aba1.entity.po.PostImage">
+        INSERT INTO post_image
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="bean.imageId != null">
+                image_id,
+            </if>
+            <if test="bean.postId != null">
+                post_id,
+            </if>
+            <if test="bean.imagePath != null">
+                image_path,
+            </if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="bean.imageId!=null">
+                #{bean.imageId},
+            </if>
+            <if test="bean.postId!=null">
+                #{bean.postId},
+            </if>
+            <if test="bean.imagePath!=null">
+                #{bean.imagePath},
+            </if>
+        </trim>
+        on DUPLICATE key update
+        <trim prefix="" suffix="" suffixOverrides=",">
+            <if test="bean.postId!=null">
+                post_id = VALUES(post_id),
+            </if>
+            <if test="bean.imagePath!=null">
+                image_path = VALUES(image_path),
+            </if>
+        </trim>
+    </insert>
+
+    <!-- 添加 （批量插入）-->
+    <insert id="insertBatch" parameterType="com.aba1.entity.po.PostImage" useGeneratedKeys="true" keyProperty="imageId">
+        INSERT INTO post_image(
+        post_id,
+        image_path
+        )values
+        <foreach collection="list" item="item" separator=",">
+            (
+            #{item.postId},
+            #{item.imagePath}
+            )
+        </foreach>
+    </insert>
+
+    <!-- 批量新增修改 （批量插入）-->
+    <insert id="insertOrUpdateBatch" parameterType="com.aba1.entity.po.PostImage">
+        INSERT INTO post_image(
+        post_id,
+        image_path
+        )values
+        <foreach collection="list" item="item" separator=",">
+            (
+            #{item.postId},
+            #{item.imagePath}
+            )
+        </foreach>
+        on DUPLICATE key update
+        post_id = VALUES(post_id),
+        image_path = VALUES(image_path)
+    </insert>
+
+    <!--多条件修改-->
+    <update id="updateByParam" parameterType="com.aba1.entity.query.PostImageQuery">
+        UPDATE post_image p
+        <set>
+            <if test="bean.postId != null">
+                post_id = #{bean.postId},
+            </if>
+            <if test="bean.imagePath != null">
+                image_path = #{bean.imagePath},
+            </if>
+        </set>
+        <include refid="query_condition"/>
+    </update>
+
+    <!--多条件删除-->
+    <delete id="deleteByParam">
+        delete p from post_image p
+        <include refid="query_condition"/>
+    </delete>
+
+    <!-- 根据ImageId修改-->
+    <update id="updateByImageId" parameterType="com.aba1.entity.po.PostImage">
+        UPDATE post_image
+        <set>
+            <if test="bean.postId != null">
+                post_id = #{bean.postId},
+            </if>
+            <if test="bean.imagePath != null">
+                image_path = #{bean.imagePath},
+            </if>
+        </set>
+        where image_id=#{imageId}
+    </update>
+
+    <!-- 根据ImageId删除-->
+    <delete id="deleteByImageId">
+        delete
+        from post_image
+        where image_id = #{imageId}
+    </delete>
+    <!-- 根据PostId删除-->
+    <delete id="deletePostImageByPostId">
+        delete
+        from post_image
+        where post_id = #{postId}
+    </delete>
+
+    <!-- 根据PrimaryKey获取对象-->
+    <select id="selectByImageId" resultMap="base_result_map">
+        select
+        <include refid="base_column_list"/>
+        from post_image p where image_id=#{imageId}
+    </select>
+
+    <!-- 根据PostId获取列表-->
+    <select id="selectPostImageListByPostId" resultMap="base_result_map">
+        select
+        <include refid="base_column_list"/>
+        from post_image p where post_id=#{postId}
+    </select>
+
+</mapper>

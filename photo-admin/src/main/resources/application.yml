@@ -10,7 +10,7 @@ spring:
   application:
     name: easylive-admin
   datasource:
-    url: jdbc:mysql://127.0.0.1:3306/photo_shop?serverTimezone=GMT%2B8&useUnicode=true&characterEncoding=utf8&autoReconnect=true&allowMultiQueries=true&useSSL=false
+    url: jdbc:mysql://127.0.0.1:3306/photo_shop
     username: root
     password: root
     driver-class-name: com.mysql.cj.jdbc.Driver
@@ -44,3 +44,5 @@ log:
 admin:
   account: admin
   password: admin123
+project:
+  folder: f:/webser/photo_shop/

@@ -1,0 +1,155 @@
+package com.aba1.service.impl;
+
+import com.aba1.entity.enums.PageSize;
+import com.aba1.entity.po.PostImage;
+import com.aba1.entity.po.PostInfo;
+import com.aba1.entity.query.PostImageQuery;
+import com.aba1.entity.query.PostInfoQuery;
+import com.aba1.entity.query.SimplePage;
+import com.aba1.entity.vo.PaginationResultVO;
+import com.aba1.mappers.PostImageMapper;
+import com.aba1.mappers.PostInfoMapper;
+import com.aba1.service.PostInfoService;
+import com.aba1.utils.StringTools;
+import org.springframework.stereotype.Service;
+
+import javax.annotation.Resource;
+import java.util.ArrayList;
+import java.util.List;
+
+
+/**
+ * 帖子表 业务接口实现
+ */
+@Service("postInfoService")
+public class PostInfoServiceImpl implements PostInfoService {
+
+    @Resource
+    private PostInfoMapper<PostInfo, PostInfoQuery> postInfoMapper;
+
+    @Resource
+    private PostImageMapper<PostImage, PostImageQuery> postImageMapper;
+
+    /**
+     * 根据条件查询列表
+     */
+    @Override
+    public List<PostInfo> findListByParam(PostInfoQuery param) {
+        return this.postInfoMapper.selectList(param);
+    }
+
+    /**
+     * 根据条件查询列表
+     */
+    @Override
+    public Integer findCountByParam(PostInfoQuery param) {
+        return this.postInfoMapper.selectCount(param);
+    }
+
+    /**
+     * 分页查询方法
+     */
+    @Override
+    public PaginationResultVO<PostInfo> findListByPage(PostInfoQuery param) {
+        int count = this.findCountByParam(param);
+        int pageSize = param.getPageSize() == null ? PageSize.SIZE15.getSize() : param.getPageSize();
+
+        SimplePage page = new SimplePage(param.getPageNo(), count, pageSize);
+        param.setSimplePage(page);
+        List<PostInfo> list = this.findListByParam(param);
+        PaginationResultVO<PostInfo> result = new PaginationResultVO(count, page.getPageSize(), page.getPageNo(), page.getPageTotal(), list);
+        return result;
+    }
+
+    /**
+     * 新增
+     */
+    @Override
+    public Integer add(PostInfo bean) {
+        return this.postInfoMapper.insert(bean);
+    }
+
+    /**
+     * 批量新增
+     */
+    @Override
+    public Integer addBatch(List<PostInfo> listBean) {
+        if (listBean == null || listBean.isEmpty()) {
+            return 0;
+        }
+        return this.postInfoMapper.insertBatch(listBean);
+    }
+
+    /**
+     * 批量新增或者修改
+     */
+    @Override
+    public Integer addOrUpdateBatch(List<PostInfo> listBean) {
+        if (listBean == null || listBean.isEmpty()) {
+            return 0;
+        }
+        return this.postInfoMapper.insertOrUpdateBatch(listBean);
+    }
+
+    /**
+     * 多条件更新
+     */
+    @Override
+    public Integer updateByParam(PostInfo bean, PostInfoQuery param) {
+        StringTools.checkParam(param);
+        return this.postInfoMapper.updateByParam(bean, param);
+    }
+
+    /**
+     * 多条件删除
+     */
+    @Override
+    public Integer deleteByParam(PostInfoQuery param) {
+        StringTools.checkParam(param);
+        return this.postInfoMapper.deleteByParam(param);
+    }
+
+    /**
+     * 根据PostId获取对象
+     */
+    @Override
+    public PostInfo getPostInfoByPostId(Integer postId) {
+        return this.postInfoMapper.selectByPostId(postId);
+    }
+
+    /**
+     * 根据PostId修改
+     */
+    @Override
+    public Integer updatePostInfoByPostId(PostInfo bean, Integer postId) {
+        return this.postInfoMapper.updateByPostId(bean, postId);
+    }
+
+    /**
+     * 根据PostId删除
+     */
+    @Override
+    public Integer deletePostInfoByPostId(Integer postId) {
+        return this.postInfoMapper.deleteByPostId(postId);
+    }
+
+    @Override
+    public void addPostImages(Integer newPostId, List<String> imagePaths) {
+        if (imagePaths == null || imagePaths.isEmpty()) {
+            return;
+        }
+        List<PostImage> postInfoImages = new ArrayList<>();
+        for (String imagePath : imagePaths) {
+            PostImage postInfoImage = new PostImage();
+            postInfoImage.setPostId(newPostId);
+            postInfoImage.setImagePath(imagePath);
+            postInfoImages.add(postInfoImage);
+        }
+        this.postImageMapper.insertBatch(postInfoImages);
+    }
+
+    @Override
+    public PostInfo findOneByPostInfoId(Integer postId) {
+        return this.postInfoMapper.selectByPostId(postId);
+    }
+}

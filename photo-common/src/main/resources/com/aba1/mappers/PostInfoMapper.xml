@@ -13,8 +13,6 @@
         <result column="title" property="title"/>
         <!--内容-->
         <result column="content" property="content"/>
-        <!--照片-->
-        <result column="image" property="image"/>
         <!--分类id-->
         <result column="category_id" property="categoryId"/>
         <!--发布时间-->
@@ -33,7 +31,7 @@
         p
         .
         post_id
-        ,p.user_id,p.title,p.content,p.image,
+        ,p.user_id,p.title,p.content,
 		 p.category_id,p.post_time,p.ip_address,p.like_count,p.comment_count
 
     </sql>
@@ -50,9 +48,6 @@
         </if>
         <if test="query.content != null and query.content!=''">
             and p.content = #{query.content}
-        </if>
-        <if test="query.image != null and query.image!=''">
-            and p.image = #{query.image}
         </if>
         <if test="query.categoryId != null">
             and p.category_id = #{query.categoryId}
@@ -86,9 +81,6 @@
             </if>
             <if test="query.contentFuzzy!= null  and query.contentFuzzy!=''">
                 and p.content like concat('%', #{query.contentFuzzy}, '%')
-            </if>
-            <if test="query.imageFuzzy!= null  and query.imageFuzzy!=''">
-                and p.image like concat('%', #{query.imageFuzzy}, '%')
             </if>
             <if test="query.postTimeStart!= null and query.postTimeStart!=''">
                 <![CDATA[ and  p.post_time>=str_to_date(#{query.postTimeStart}, '%Y-%m-%d') ]]>
@@ -138,9 +130,6 @@
             <if test="bean.content != null">
                 content,
             </if>
-            <if test="bean.image != null">
-                image,
-            </if>
             <if test="bean.categoryId != null">
                 category_id,
             </if>
@@ -166,9 +155,6 @@
             </if>
             <if test="bean.content!=null">
                 #{bean.content},
-            </if>
-            <if test="bean.image!=null">
-                #{bean.image},
             </if>
             <if test="bean.categoryId!=null">
                 #{bean.categoryId},
@@ -204,9 +190,6 @@
             <if test="bean.content != null">
                 content,
             </if>
-            <if test="bean.image != null">
-                image,
-            </if>
             <if test="bean.categoryId != null">
                 category_id,
             </if>
@@ -236,9 +219,6 @@
             <if test="bean.content!=null">
                 #{bean.content},
             </if>
-            <if test="bean.image!=null">
-                #{bean.image},
-            </if>
             <if test="bean.categoryId!=null">
                 #{bean.categoryId},
             </if>
@@ -266,9 +246,6 @@
             <if test="bean.content!=null">
                 content = VALUES(content),
             </if>
-            <if test="bean.image!=null">
-                image = VALUES(image),
-            </if>
             <if test="bean.categoryId!=null">
                 category_id = VALUES(category_id),
             </if>
@@ -294,7 +271,6 @@
         user_id,
         title,
         content,
-        image,
         category_id,
         post_time,
         ip_address,
@@ -306,7 +282,6 @@
             #{item.userId},
             #{item.title},
             #{item.content},
-            #{item.image},
             #{item.categoryId},
             #{item.postTime},
             #{item.ipAddress},
@@ -322,7 +297,6 @@
         user_id,
         title,
         content,
-        image,
         category_id,
         post_time,
         ip_address,
@@ -334,7 +308,6 @@
             #{item.userId},
             #{item.title},
             #{item.content},
-            #{item.image},
             #{item.categoryId},
             #{item.postTime},
             #{item.ipAddress},
@@ -346,7 +319,6 @@
         user_id = VALUES(user_id),
         title = VALUES(title),
         content = VALUES(content),
-        image = VALUES(image),
         category_id = VALUES(category_id),
         post_time = VALUES(post_time),
         ip_address = VALUES(ip_address),
@@ -366,9 +338,6 @@
             </if>
             <if test="bean.content != null">
                 content = #{bean.content},
-            </if>
-            <if test="bean.image != null">
-                image = #{bean.image},
             </if>
             <if test="bean.categoryId != null">
                 category_id = #{bean.categoryId},
@@ -407,9 +376,6 @@
             </if>
             <if test="bean.content != null">
                 content = #{bean.content},
-            </if>
-            <if test="bean.image != null">
-                image = #{bean.image},
             </if>
             <if test="bean.categoryId != null">
                 category_id = #{bean.categoryId},
