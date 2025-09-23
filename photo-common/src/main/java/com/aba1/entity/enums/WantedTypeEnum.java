@@ -8,7 +8,7 @@ public enum WantedTypeEnum {
     /**
      * 接单
      */
-    WANTED(1);
+    MONEY(1);
 
     private final int value;
 

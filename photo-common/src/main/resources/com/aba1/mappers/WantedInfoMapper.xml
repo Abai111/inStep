@@ -19,6 +19,10 @@
         <result column="need_type" property="needType"/>
         <!--招募类型 0：互勉 1：接单-->
         <result column="want_type" property="wantType"/>
+        <!-- ip地址 -->
+        <result column="ip_address" property="ipAddress"/>
+        <!-- 金额 -->
+        <result column="money" property="money"/>
     </resultMap>
 
 
@@ -28,7 +32,7 @@
         .
         wanted_id
         ,w.user_id,w.title,w.content,w.category_id,
-		 w.need_type,w.want_type
+		 w.need_type,w.want_type,w.ip_address,w.money
     </sql>
 
     <sql id="base_condition_filed">
@@ -53,6 +57,13 @@
         <if test="query.wantType != null">
             and w.want_type = #{query.wantType}
         </if>
+        <if test="query.ipAddress != null and query.ipAddress!=''">
+            and w.ip_address = #{query.ipAddress}
+        </if>
+        <if test="query.money != null and query.money!=''">
+            and w.money = #{query.money}
+        </if>
+
     </sql>
     <!-- 通用条件列-->
     <sql id="base_condition">
@@ -119,6 +130,12 @@
             <if test="bean.wantType != null">
                 want_type,
             </if>
+            <if test="bean.ipAddress != null">
+                ip_address,
+            </if>
+            <if test="bean.money != null">
+                money,
+            </if>
         </trim>
         <trim prefix="values (" suffix=")" suffixOverrides=",">
             <if test="bean.userId!=null">
@@ -138,6 +155,12 @@
             </if>
             <if test="bean.wantType!=null">
                 #{bean.wantType},
+            </if>
+            <if test="bean.ipAddress != null">
+                #{bean.ipAddress},
+            </if>
+            <if test="bean.money != null">
+                #{bean.money},
             </if>
         </trim>
     </insert>
@@ -167,6 +190,12 @@
             <if test="bean.wantType != null">
                 want_type,
             </if>
+            <if test="bean.ipAddress != null">
+                ip_address,
+            </if>
+            <if test="bean.money != null">
+                money,
+            </if>
         </trim>
         <trim prefix="values (" suffix=")" suffixOverrides=",">
             <if test="bean.wantedId!=null">
@@ -190,6 +219,12 @@
             <if test="bean.wantType!=null">
                 #{bean.wantType},
             </if>
+            <if test="bean.ipAddress != null">
+                #{bean.ipAddress},
+            </if>
+            <if test="bean.money != null">
+                #{bean.money},
+            </if>
         </trim>
         on DUPLICATE key update
         <trim prefix="" suffix="" suffixOverrides=",">
@@ -211,6 +246,12 @@
             <if test="bean.wantType!=null">
                 want_type = VALUES(want_type),
             </if>
+            <if test="bean.ipAddress != null">
+                ip_address = VALUES(ip_address),
+            </if>
+            <if test="bean.money != null">
+                money = VALUES(money),
+            </if>
         </trim>
     </insert>
 
@@ -223,7 +264,9 @@
         content,
         category_id,
         need_type,
-        want_type
+        want_type,
+        ip_address,
+        money
         )values
         <foreach collection="list" item="item" separator=",">
             (
@@ -232,7 +275,9 @@
             #{item.content},
             #{item.categoryId},
             #{item.needType},
-            #{item.wantType}
+            #{item.wantType},
+            #{item.ipAddress},
+            #{item.money}
             )
         </foreach>
     </insert>
@@ -245,7 +290,9 @@
         content,
         category_id,
         need_type,
-        want_type
+        want_type,
+        ip_address,
+        money
         )values
         <foreach collection="list" item="item" separator=",">
             (
@@ -254,7 +301,9 @@
             #{item.content},
             #{item.categoryId},
             #{item.needType},
-            #{item.wantType}
+            #{item.wantType},
+            #{item.ipAddress},
+            #{item.money}
             )
         </foreach>
         on DUPLICATE key update
@@ -263,7 +312,9 @@
         content = VALUES(content),
         category_id = VALUES(category_id),
         need_type = VALUES(need_type),
-        want_type = VALUES(want_type)
+        want_type = VALUES(want_type),
+        ip_address = VALUES(ip_address),
+        money = VALUES(money)
     </insert>
 
     <!--多条件修改-->
@@ -287,6 +338,12 @@
             </if>
             <if test="bean.wantType != null">
                 want_type = #{bean.wantType},
+            </if>
+            <if test="bean.ipAddress != null">
+                ip_address = #{bean.ipAddress},
+            </if>
+            <if test="bean.money != null">
+                money = #{bean.money},
             </if>
         </set>
         <include refid="query_condition"/>
@@ -319,6 +376,12 @@
             </if>
             <if test="bean.wantType != null">
                 want_type = #{bean.wantType},
+            </if>
+            <if test="bean.ipAddress != null">
+                ip_address = #{bean.ipAddress},
+            </if>
+            <if test="bean.money != null">
+                money = #{bean.money},
             </if>
         </set>
         where wanted_id=#{wantedId}

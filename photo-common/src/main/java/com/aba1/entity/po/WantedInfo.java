@@ -47,6 +47,16 @@ public class WantedInfo implements Serializable {
 
     private String ipAddress;
 
+    private String money;
+
+    public String getMoney() {
+        return money;
+    }
+
+    public void setMoney(String money) {
+        this.money = money;
+    }
+
     public String getIpAddress() {
         return ipAddress;
     }

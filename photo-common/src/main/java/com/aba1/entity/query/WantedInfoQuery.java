@@ -53,6 +53,25 @@ public class WantedInfoQuery extends BaseParam {
      */
     private Integer wantType;
 
+    private String ipAddress;
+    private String money;
+
+    public String getIpAddress() {
+        return ipAddress;
+    }
+
+    public void setIpAddress(String ipAddress) {
+        this.ipAddress = ipAddress;
+    }
+
+    public String getMoney() {
+        return money;
+    }
+
+    public void setMoney(String money) {
+        this.money = money;
+    }
+
     public Integer getWantedId() {
         return this.wantedId;
     }
