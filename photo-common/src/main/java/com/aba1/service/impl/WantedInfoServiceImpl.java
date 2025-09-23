@@ -1,17 +1,20 @@
 package com.aba1.service.impl;
 
 import com.aba1.entity.enums.PageSize;
+import com.aba1.entity.enums.WantedTypeEnum;
 import com.aba1.entity.po.WantedImage;
 import com.aba1.entity.po.WantedInfo;
 import com.aba1.entity.query.SimplePage;
 import com.aba1.entity.query.WantedImageQuery;
 import com.aba1.entity.query.WantedInfoQuery;
 import com.aba1.entity.vo.PaginationResultVO;
+import com.aba1.exception.BusinessException;
 import com.aba1.mappers.WantedImageMapper;
 import com.aba1.mappers.WantedInfoMapper;
 import com.aba1.service.WantedInfoService;
 import com.aba1.utils.StringTools;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
 import javax.annotation.Resource;
 import java.util.ArrayList;
@@ -146,5 +149,19 @@ public class WantedInfoServiceImpl implements WantedInfoService {
             wantedInfoImages.add(wantedInfoImage);
         }
         this.wantedImageMapper.insertBatch(wantedInfoImages);
+    }
+
+    @Override
+    public void check(WantedInfo wanted, MultipartFile[] files) {
+        if (wanted.getWantedType().equals(WantedTypeEnum.MONEY.getValue())) {
+            //接单金额校验
+            if (StringTools.isEmpty(wanted.getMoney())) {
+                throw new BusinessException("请输入金额");
+            }
+            //接单图片校验
+            if (files == null || files.length == 0) {
+                throw new BusinessException("发布接单类型的招募时例图不能为空");
+            }
+        }
     }
 }

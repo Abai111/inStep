@@ -44,15 +44,18 @@ public class WantedController extends ABaseController {
             @RequestParam("content") String content,
             @RequestParam("categoryId") Integer categoryId,
             @RequestParam("needType") Integer needType,
-            @RequestParam("wantType") Integer wantType,
+            @RequestParam("wantType") Integer wantedType,
             MultipartFile[] files) throws IOException {
 
         WantedInfo wanted = new WantedInfo();
         wanted.setTitle(title);
         wanted.setContent(content);
         wanted.setCategoryId(categoryId);
+        wanted.setNeedType(needType);
+        wanted.setWantedType(wantedType);
         wanted.setUserId(getTokenUserInfoDto().getUserId());
         wanted.setIpAddress(getTokenUserInfoDto().getIpAddress());
+        wantedService.check(wanted, files);
         wantedService.add(wanted);
         Integer newWantedId = wanted.getWantedId();
 

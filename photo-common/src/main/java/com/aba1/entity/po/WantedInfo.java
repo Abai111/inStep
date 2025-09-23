@@ -43,7 +43,15 @@ public class WantedInfo implements Serializable {
     /**
      * 招募类型 0：互勉 1：接单
      */
-    private Integer wantType;
+    private Integer wantedType;
+
+    public Integer getWantedType() {
+        return wantedType;
+    }
+
+    public void setWantedType(Integer wantedType) {
+        this.wantedType = wantedType;
+    }
 
     private String ipAddress;
 
@@ -114,16 +122,9 @@ public class WantedInfo implements Serializable {
         this.needType = needType;
     }
 
-    public Integer getWantType() {
-        return this.wantType;
-    }
-
-    public void setWantType(Integer wantType) {
-        this.wantType = wantType;
-    }
 
     @Override
     public String toString() {
-        return "需求id:" + (wantedId == null ? "空" : wantedId) + "，用户id:" + (userId == null ? "空" : userId) + "，标题:" + (title == null ? "空" : title) + "，内容:" + (content == null ? "空" : content) + "，分类id:" + (categoryId == null ? "空" : categoryId) + "，示例照片，接单必须，互勉可空:" + "，需求对象 0：模特 1：摄影:" + (needType == null ? "空" : needType) + "，招募类型 0：互勉 1：接单:" + (wantType == null ? "空" : wantType);
+        return "需求id:" + (wantedId == null ? "空" : wantedId) + "，用户id:" + (userId == null ? "空" : userId) + "，标题:" + (title == null ? "空" : title) + "，内容:" + (content == null ? "空" : content) + "，分类id:" + (categoryId == null ? "空" : categoryId) + "，示例照片，接单必须，互勉可空:" + "，需求对象 0：模特 1：摄影:" + (needType == null ? "空" : needType) + "，招募类型 0：互勉 1：接单:" + (wantedType == null ? "空" : wantedType);
     }
 }

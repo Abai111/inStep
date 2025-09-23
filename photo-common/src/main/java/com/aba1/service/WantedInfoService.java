@@ -3,6 +3,7 @@ package com.aba1.service;
 import com.aba1.entity.po.WantedInfo;
 import com.aba1.entity.query.WantedInfoQuery;
 import com.aba1.entity.vo.PaginationResultVO;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -70,4 +71,6 @@ public interface WantedInfoService {
     Integer deleteWantedInfoByWantedId(Integer wantedId);
 
     void addWantedImages(Integer newWantedId, List<String> imagePaths);
+
+    void check(WantedInfo wanted, MultipartFile[] files);
 }
