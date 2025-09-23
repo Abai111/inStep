@@ -18,7 +18,7 @@
         <!--需求对象 0：模特 1：摄影-->
         <result column="need_type" property="needType"/>
         <!--招募类型 0：互勉 1：接单-->
-        <result column="want_type" property="wantType"/>
+        <result column="want_type" property="wantedType"/>
         <!-- ip地址 -->
         <result column="ip_address" property="ipAddress"/>
         <!-- 金额 -->
@@ -54,8 +54,8 @@
         <if test="query.needType != null">
             and w.need_type = #{query.needType}
         </if>
-        <if test="query.wantType != null">
-            and w.want_type = #{query.wantType}
+        <if test="query.wantedType != null">
+            and w.want_type = #{query.wantedType}
         </if>
         <if test="query.ipAddress != null and query.ipAddress!=''">
             and w.ip_address = #{query.ipAddress}
@@ -127,7 +127,7 @@
             <if test="bean.needType != null">
                 need_type,
             </if>
-            <if test="bean.wantType != null">
+            <if test="bean.wantedType != null">
                 want_type,
             </if>
             <if test="bean.ipAddress != null">
@@ -153,8 +153,8 @@
             <if test="bean.needType!=null">
                 #{bean.needType},
             </if>
-            <if test="bean.wantType!=null">
-                #{bean.wantType},
+            <if test="bean.wantedType!=null">
+                #{bean.wantedType},
             </if>
             <if test="bean.ipAddress != null">
                 #{bean.ipAddress},
@@ -187,7 +187,7 @@
             <if test="bean.needType != null">
                 need_type,
             </if>
-            <if test="bean.wantType != null">
+            <if test="bean.wantedType != null">
                 want_type,
             </if>
             <if test="bean.ipAddress != null">
@@ -216,8 +216,8 @@
             <if test="bean.needType!=null">
                 #{bean.needType},
             </if>
-            <if test="bean.wantType!=null">
-                #{bean.wantType},
+            <if test="bean.wantedType!=null">
+                #{bean.wantedType},
             </if>
             <if test="bean.ipAddress != null">
                 #{bean.ipAddress},
@@ -243,7 +243,7 @@
             <if test="bean.needType!=null">
                 need_type = VALUES(need_type),
             </if>
-            <if test="bean.wantType!=null">
+            <if test="bean.wantedType!=null">
                 want_type = VALUES(want_type),
             </if>
             <if test="bean.ipAddress != null">
@@ -275,7 +275,7 @@
             #{item.content},
             #{item.categoryId},
             #{item.needType},
-            #{item.wantType},
+            #{item.wantedType},
             #{item.ipAddress},
             #{item.money}
             )
@@ -301,7 +301,7 @@
             #{item.content},
             #{item.categoryId},
             #{item.needType},
-            #{item.wantType},
+            #{item.wantedType},
             #{item.ipAddress},
             #{item.money}
             )
@@ -336,8 +336,8 @@
             <if test="bean.needType != null">
                 need_type = #{bean.needType},
             </if>
-            <if test="bean.wantType != null">
-                want_type = #{bean.wantType},
+            <if test="bean.wantedType != null">
+                want_type = #{bean.wantedType},
             </if>
             <if test="bean.ipAddress != null">
                 ip_address = #{bean.ipAddress},
@@ -374,8 +374,8 @@
             <if test="bean.needType != null">
                 need_type = #{bean.needType},
             </if>
-            <if test="bean.wantType != null">
-                want_type = #{bean.wantType},
+            <if test="bean.wantedType != null">
+                want_type = #{bean.wantedType},
             </if>
             <if test="bean.ipAddress != null">
                 ip_address = #{bean.ipAddress},
