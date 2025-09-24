@@ -4,13 +4,13 @@ import com.aba1.component.RedisComponent;
 import com.aba1.entity.dto.TokenUserInfoDto;
 import com.aba1.entity.vo.ResponseVO;
 import com.aba1.service.UserInfoService;
+import com.aba1.utils.CheckUtils;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import javax.annotation.Resource;
 import javax.validation.constraints.NotEmpty;
-import javax.validation.constraints.Pattern;
 
 @RestController("accountController")
 @RequestMapping("/account")
@@ -27,7 +27,8 @@ public class AccountController extends ABaseController {
      * 获取手机验证码
      */
     @RequestMapping("/getCode")
-    public ResponseVO getCode(@NotEmpty @Pattern(regexp = "^1[3-9]\\d{9}$") String phone) {
+    public ResponseVO getCode(@NotEmpty String phone) {
+        CheckUtils.checkPhone(phone);
         redisComponent.saveMessageCode(
                 phone,
                 //SendSms.getMessageCode(phone)
@@ -41,7 +42,10 @@ public class AccountController extends ABaseController {
      * 登录
      */
     @RequestMapping("/login")
-    public ResponseVO login(@NotEmpty @Pattern(regexp = "^1[3-9]\\d{9}$") String phone, @NotEmpty @Pattern(regexp = "^[A-Za-z0-9]{6,18}$") String password) {
+    public ResponseVO login(@NotEmpty String phone,
+                            @NotEmpty String password) {
+        CheckUtils.checkPhone(phone);
+        CheckUtils.checkPassword(password);
         String ip = getIpAddr();
         TokenUserInfoDto tokenUserInfoDto = userInfoService.login(phone, password, ip);
         return getSuccessResponseVO(tokenUserInfoDto);
@@ -60,7 +64,9 @@ public class AccountController extends ABaseController {
      * 注册
      */
     @RequestMapping("/register")
-    public ResponseVO register(@NotEmpty @Pattern(regexp = "^1[3-9]\\d{9}$") String phone, @NotEmpty @Pattern(regexp = "^[A-Za-z0-9]{6,18}$") String password, String checkCode) {
+    public ResponseVO register(@NotEmpty String phone, @NotEmpty String password, String checkCode) {
+        CheckUtils.checkPhone(phone);
+        CheckUtils.checkPassword(password);
         userInfoService.register(phone, password, checkCode);
         return getSuccessResponseVO(null);
     }
