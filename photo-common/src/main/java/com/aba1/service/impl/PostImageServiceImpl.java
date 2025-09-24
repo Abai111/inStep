@@ -139,6 +139,8 @@ public class PostImageServiceImpl implements PostImageService {
      */
     @Override
     public List<PostImage> getPostImageListByPostId(Integer postId) {
-        return this.postImageMapper.selectPostImageListByPostId(postId);
+        PostImageQuery query = new PostImageQuery();
+        query.setPostId(postId);
+        return this.findListByParam(query);
     }
 }

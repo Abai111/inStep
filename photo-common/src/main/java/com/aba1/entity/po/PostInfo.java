@@ -62,6 +62,7 @@ public class PostInfo implements Serializable {
      * 评论数
      */
     private Integer commentCount;
+    //todo heat 热度
 
     public Integer getPostId() {
         return this.postId;
