@@ -18,7 +18,7 @@
         <!--需求对象 0：模特 1：摄影-->
         <result column="need_type" property="needType"/>
         <!--招募类型 0：互勉 1：接单-->
-        <result column="want_type" property="wantedType"/>
+        <result column="wanted_type" property="wantedType"/>
         <!-- ip地址 -->
         <result column="ip_address" property="ipAddress"/>
         <!-- 金额 -->
@@ -32,7 +32,7 @@
         .
         wanted_id
         ,w.user_id,w.title,w.content,w.category_id,
-		 w.need_type,w.want_type,w.ip_address,w.money
+		 w.need_type,w.wanted_type,w.ip_address,w.money
     </sql>
 
     <sql id="base_condition_filed">
@@ -55,7 +55,7 @@
             and w.need_type = #{query.needType}
         </if>
         <if test="query.wantedType != null">
-            and w.want_type = #{query.wantedType}
+            and w.wanted_type = #{query.wantedType}
         </if>
         <if test="query.ipAddress != null and query.ipAddress!=''">
             and w.ip_address = #{query.ipAddress}
@@ -128,7 +128,7 @@
                 need_type,
             </if>
             <if test="bean.wantedType != null">
-                want_type,
+                wanted_type,
             </if>
             <if test="bean.ipAddress != null">
                 ip_address,
@@ -188,7 +188,7 @@
                 need_type,
             </if>
             <if test="bean.wantedType != null">
-                want_type,
+                wanted_type,
             </if>
             <if test="bean.ipAddress != null">
                 ip_address,
@@ -244,7 +244,7 @@
                 need_type = VALUES(need_type),
             </if>
             <if test="bean.wantedType!=null">
-                want_type = VALUES(want_type),
+                wanted_type = VALUES(wanted_type),
             </if>
             <if test="bean.ipAddress != null">
                 ip_address = VALUES(ip_address),
@@ -264,7 +264,7 @@
         content,
         category_id,
         need_type,
-        want_type,
+        wanted_type,
         ip_address,
         money
         )values
@@ -290,7 +290,7 @@
         content,
         category_id,
         need_type,
-        want_type,
+        wanted_type,
         ip_address,
         money
         )values
@@ -312,7 +312,7 @@
         content = VALUES(content),
         category_id = VALUES(category_id),
         need_type = VALUES(need_type),
-        want_type = VALUES(want_type),
+        wanted_type = VALUES(wanted_type),
         ip_address = VALUES(ip_address),
         money = VALUES(money)
     </insert>
@@ -337,7 +337,7 @@
                 need_type = #{bean.needType},
             </if>
             <if test="bean.wantedType != null">
-                want_type = #{bean.wantedType},
+                wanted_type = #{bean.wantedType},
             </if>
             <if test="bean.ipAddress != null">
                 ip_address = #{bean.ipAddress},
@@ -375,7 +375,7 @@
                 need_type = #{bean.needType},
             </if>
             <if test="bean.wantedType != null">
-                want_type = #{bean.wantedType},
+                wanted_type = #{bean.wantedType},
             </if>
             <if test="bean.ipAddress != null">
                 ip_address = #{bean.ipAddress},

@@ -153,9 +153,10 @@ public class WantedInfoServiceImpl implements WantedInfoService {
 
     @Override
     public void check(WantedInfo wanted, MultipartFile[] files) {
+        //当招募是金额类型时
         if (wanted.getWantedType().equals(WantedTypeEnum.MONEY.getValue())) {
             //接单金额校验
-            if (StringTools.isEmpty(wanted.getMoney())) {
+            if (wanted.getMoney() <= 0) {
                 throw new BusinessException("请输入金额");
             }
             //接单图片校验

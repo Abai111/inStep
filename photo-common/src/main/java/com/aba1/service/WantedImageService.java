@@ -69,4 +69,9 @@ public interface WantedImageService {
      */
     Integer deleteWantedImageByImageId(Integer imageId);
 
+    /**
+     * 根据WantedId查询图片列表
+     */
+    List<WantedImage> getWantedImageListByWantedId(Integer wantedId);
+
 }

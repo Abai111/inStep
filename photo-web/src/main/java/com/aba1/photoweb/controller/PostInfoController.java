@@ -47,10 +47,8 @@ public class PostInfoController extends ABaseController {
     /**
      * 条件查询帖子列表，无需分页
      */
-    @RequestMapping("/loadPost")
-    public ResponseVO findListByParam(Integer categoryId) {
-        PostInfoQuery query = new PostInfoQuery();
-        query.setCategoryId(categoryId);
+    @RequestMapping("/findListByParam")
+    public ResponseVO findListByParam(PostInfoQuery query) {
         List<PostInfo> postInfoList = postInfoService.findListByParam(query);
         // 转换为VO对象
         List<PostInfoVO> postInfoVOList = CopyTools.copyList(postInfoList, PostInfoVO.class);

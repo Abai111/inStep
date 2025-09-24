@@ -45,6 +45,10 @@ public class WantedInfo implements Serializable {
      */
     private Integer wantedType;
 
+    private String ipAddress;
+
+    private double money;
+
     public Integer getWantedType() {
         return wantedType;
     }
@@ -53,15 +57,11 @@ public class WantedInfo implements Serializable {
         this.wantedType = wantedType;
     }
 
-    private String ipAddress;
-
-    private String money;
-
-    public String getMoney() {
+    public double getMoney() {
         return money;
     }
 
-    public void setMoney(String money) {
+    public void setMoney(double money) {
         this.money = money;
     }
 

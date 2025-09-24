@@ -51,7 +51,7 @@ public class WantedInfoQuery extends BaseParam {
     /**
      * 招募类型 0：互勉 1：接单
      */
-    private Integer wantType;
+    private Integer wantedType;
 
     private String ipAddress;
     private String money;
@@ -152,12 +152,12 @@ public class WantedInfoQuery extends BaseParam {
         this.needType = needType;
     }
 
-    public Integer getWantType() {
-        return this.wantType;
+    public Integer getWantedType() {
+        return this.wantedType;
     }
 
-    public void setWantType(Integer wantType) {
-        this.wantType = wantType;
+    public void setWantedType(Integer wantedType) {
+        this.wantedType = wantedType;
     }
 
 }

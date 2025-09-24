@@ -3,9 +3,14 @@ package com.aba1.photoweb.controller;
 import com.aba1.entity.config.AppConfig;
 import com.aba1.entity.constants.Constants;
 import com.aba1.entity.enums.DateTimePatternEnum;
+import com.aba1.entity.po.WantedImage;
 import com.aba1.entity.po.WantedInfo;
+import com.aba1.entity.query.WantedInfoQuery;
 import com.aba1.entity.vo.ResponseVO;
+import com.aba1.entity.vo.WantedInfoVO;
+import com.aba1.service.WantedImageService;
 import com.aba1.service.WantedInfoService;
+import com.aba1.utils.CopyTools;
 import com.aba1.utils.DateUtil;
 import com.aba1.utils.StringTools;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,7 +27,7 @@ import java.util.Date;
 import java.util.List;
 
 /**
- * 帖子表 Controller
+ * 招募信息 Controller
  */
 @RestController("wantedController")
 @RequestMapping("/wanted")
@@ -30,6 +35,9 @@ public class WantedController extends ABaseController {
 
     @Resource
     private WantedInfoService wantedService;
+
+    @Resource
+    private WantedImageService wantedImageService;
 
     @Resource
     private AppConfig appConfig;
@@ -45,7 +53,8 @@ public class WantedController extends ABaseController {
             @RequestParam("categoryId") Integer categoryId,
             @RequestParam("needType") Integer needType,
             @RequestParam("wantType") Integer wantedType,
-            MultipartFile[] files) throws IOException {
+            @RequestParam(value = "money", required = false) double money,
+            @RequestParam(value = "files", required = false) MultipartFile[] files) throws IOException {
 
         WantedInfo wanted = new WantedInfo();
         wanted.setTitle(title);
@@ -53,6 +62,7 @@ public class WantedController extends ABaseController {
         wanted.setCategoryId(categoryId);
         wanted.setNeedType(needType);
         wanted.setWantedType(wantedType);
+        wanted.setMoney(money > 0 ? money : 0);
         wanted.setUserId(getTokenUserInfoDto().getUserId());
         wanted.setIpAddress(getTokenUserInfoDto().getIpAddress());
         wantedService.check(wanted, files);
@@ -71,8 +81,79 @@ public class WantedController extends ABaseController {
 
         return getSuccessResponseVO(null);
     }
-    //TODO 删改查
 
+    /**
+     * 条件查询
+     */
+    @RequestMapping("/findListByParam")
+    public ResponseVO findListByParam(WantedInfoQuery param) {
+
+        List<WantedInfo> wantedInfoList = wantedService.findListByParam(param);
+        // 转换为VO对象
+        List<WantedInfoVO> wantedInfoVOList = CopyTools.copyList(wantedInfoList, WantedInfoVO.class);
+        for (WantedInfoVO wantedInfo : wantedInfoVOList) {
+            List<WantedImage> wantedImageList = wantedImageService.getWantedImageListByWantedId(wantedInfo.getWantedId());
+            wantedInfo.setWantedImagesPath(wantedImageList);
+        }
+
+        return getSuccessResponseVO(wantedInfoVOList);
+    }
+
+    /**
+     * 根据wantedId修改招募
+     */
+    @RequestMapping("/updateWantedInfoByWantedId")
+    @Transactional
+    public ResponseVO updateWantedInfoByWantedId(
+            WantedInfo bean,
+            Integer wantedId,
+            @RequestParam(value = "keepImageIds", required = false) List<Integer> keepImageIds,
+            @RequestParam(value = "files", required = false) MultipartFile[] files) throws IOException {
+
+        // 更新招募基本信息
+        wantedService.updateWantedInfoByWantedId(bean, wantedId);
+
+        // 获取当前所有图片
+        List<WantedImage> currentImages = wantedImageService.getWantedImageListByWantedId(wantedId);
+
+        // 删除未保留的图片
+        for (WantedImage image : currentImages) {
+            if (keepImageIds == null || !keepImageIds.contains(image.getImageId())) {
+                deleteUploadFile(image.getImagePath());
+                wantedImageService.deleteWantedImageByImageId(image.getImageId());
+            }
+        }
+
+        // 添加新上传的图片
+        if (files != null && files.length > 0) {
+            List<String> newImagePaths = new ArrayList<>();
+            for (MultipartFile file : files) {
+                String path = saveUploadFile(file);
+                newImagePaths.add(path);
+            }
+
+            wantedService.addWantedImages(wantedId, newImagePaths);
+        }
+
+        return getSuccessResponseVO(null);
+    }
+
+    /**
+     * 根据wantedId删除招募
+     */
+    @RequestMapping("/deleteWantedInfoByWantedId")
+    @Transactional
+    public ResponseVO deleteWantedInfoByWantedId(Integer wantedId) {
+        // 删除图片
+        List<WantedImage> images = wantedImageService.getWantedImageListByWantedId(wantedId);
+        for (WantedImage image : images) {
+            deleteUploadFile(image.getImagePath());
+            wantedImageService.deleteWantedImageByImageId(image.getImageId());
+        }
+        // 删除招募
+        wantedService.deleteWantedInfoByWantedId(wantedId);
+        return getSuccessResponseVO(null);
+    }
 
     /**
      * 保存招募图片

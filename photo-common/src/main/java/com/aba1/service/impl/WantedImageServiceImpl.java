@@ -125,4 +125,14 @@ public class WantedImageServiceImpl implements WantedImageService {
     public Integer deleteWantedImageByImageId(Integer imageId) {
         return this.wantedImageMapper.deleteByImageId(imageId);
     }
+
+    /**
+     * 根据WantedId查询图片列表
+     */
+    @Override
+    public List<WantedImage> getWantedImageListByWantedId(Integer wantedId) {
+        WantedImageQuery query = new WantedImageQuery();
+        query.setWantedId(wantedId);
+        return this.findListByParam(query);
+    }
 }
