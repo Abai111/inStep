@@ -10,7 +10,9 @@ import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
 import javax.annotation.Resource;
+import javax.servlet.http.Cookie;
 import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
 
 
 public class ABaseController {
@@ -86,5 +88,13 @@ public class ABaseController {
         HttpServletRequest request = ((ServletRequestAttributes) RequestContextHolder.getRequestAttributes()).getRequest();
         String token = request.getHeader(Constants.TOKEN_WEB);
         return redisComponent.getTokenInfo(token);
+    }
+
+    public void saveToken2Cookie(HttpServletResponse response, String token) {
+        Cookie cookie = new Cookie(Constants.TOKEN_WEB, token);
+        //-1会话级别 单位秒
+        cookie.setMaxAge((int) (Constants.REDIS_KEY_EXPIRES_DAY * 7));
+        cookie.setPath("/");
+        response.addCookie(cookie);
     }
 }

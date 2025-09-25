@@ -1,6 +1,7 @@
 package com.aba1.photoweb.controller;
 
 import com.aba1.component.RedisComponent;
+import com.aba1.entity.constants.Constants;
 import com.aba1.entity.dto.TokenUserInfoDto;
 import com.aba1.entity.vo.ResponseVO;
 import com.aba1.service.UserInfoService;
@@ -48,6 +49,22 @@ public class AccountController extends ABaseController {
         CheckUtils.checkPassword(password);
         String ip = getIpAddr();
         TokenUserInfoDto tokenUserInfoDto = userInfoService.login(phone, password, ip);
+        return getSuccessResponseVO(tokenUserInfoDto);
+    }
+
+    /**
+     * 自动登录
+     */
+    @RequestMapping("/autoLogin")
+    public ResponseVO autoLogin() {
+        TokenUserInfoDto tokenUserInfoDto = getTokenUserInfoDto();
+        if (tokenUserInfoDto == null) {
+            return getSuccessResponseVO(null);
+        }
+        //登录之后延长token有效期
+        if (tokenUserInfoDto.getExpireAt() - System.currentTimeMillis() < Constants.REDIS_KEY_EXPIRES_DAY * 7) {
+            redisComponent.saveTokenInfo(tokenUserInfoDto);
+        }
         return getSuccessResponseVO(tokenUserInfoDto);
     }
 
