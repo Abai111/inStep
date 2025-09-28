@@ -1,0 +1,257 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aba1.mappers.BaseConfigMapper">
+
+    <!--实体映射-->
+    <resultMap id="base_result_map" type="com.aba1.entity.po.BaseConfig">
+        <!--配置ID-->
+        <result column="id" property="id"/>
+        <!--配置键-->
+        <result column="config_key" property="configKey"/>
+        <!--配置值-->
+        <result column="config_value" property="configValue"/>
+    </resultMap>
+
+
+    <!-- 通用查询结果列-->
+    <sql id="base_column_list">
+        b
+        .
+        id
+        ,b.config_key,b.config_value
+    </sql>
+
+    <sql id="base_condition_filed">
+        <if test="query.id != null">
+            and b.id = #{query.id}
+        </if>
+        <if test="query.configKey != null and query.configKey!=''">
+            and b.config_key = #{query.configKey}
+        </if>
+        <if test="query.configValue != null and query.configValue!=''">
+            and b.config_value = #{query.configValue}
+        </if>
+    </sql>
+    <!-- 通用条件列-->
+    <sql id="base_condition">
+        <where>
+            <include refid="base_condition_filed"/>
+        </where>
+    </sql>
+
+    <!-- 通用查询条件列-->
+    <sql id="query_condition">
+        <where>
+            <include refid="base_condition_filed"/>
+            <if test="query.configKeyFuzzy!= null  and query.configKeyFuzzy!=''">
+                and b.config_key like concat('%', #{query.configKeyFuzzy}, '%')
+            </if>
+            <if test="query.configValueFuzzy!= null  and query.configValueFuzzy!=''">
+                and b.config_value like concat('%', #{query.configValueFuzzy}, '%')
+            </if>
+        </where>
+    </sql>
+
+    <!-- 查询集合-->
+    <select id="selectList" resultMap="base_result_map">
+        SELECT
+        <include refid="base_column_list"/>
+        FROM base_config b
+        <include refid="query_condition"/>
+        <if test="query.orderBy!=null">
+            order by ${query.orderBy}
+        </if>
+        <if test="query.simplePage!=null">
+            limit #{query.simplePage.start},#{query.simplePage.end}
+        </if>
+    </select>
+
+    <!-- 查询数量-->
+    <select id="selectCount" resultType="java.lang.Integer">
+        SELECT count(1) FROM base_config b
+        <include refid="query_condition"/>
+    </select>
+
+    <!-- 插入 （匹配有值的字段）-->
+    <insert id="insert" parameterType="com.aba1.entity.po.BaseConfig">
+        INSERT INTO base_config
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="bean.id != null">
+                id,
+            </if>
+            <if test="bean.configKey != null">
+                config_key,
+            </if>
+            <if test="bean.configValue != null">
+                config_value,
+            </if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="bean.id!=null">
+                #{bean.id},
+            </if>
+            <if test="bean.configKey!=null">
+                #{bean.configKey},
+            </if>
+            <if test="bean.configValue!=null">
+                #{bean.configValue},
+            </if>
+        </trim>
+    </insert>
+
+    <!-- 插入或者更新 （匹配有值的字段）-->
+    <insert id="insertOrUpdate" parameterType="com.aba1.entity.po.BaseConfig">
+        INSERT INTO base_config
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="bean.id != null">
+                id,
+            </if>
+            <if test="bean.configKey != null">
+                config_key,
+            </if>
+            <if test="bean.configValue != null">
+                config_value,
+            </if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="bean.id!=null">
+                #{bean.id},
+            </if>
+            <if test="bean.configKey!=null">
+                #{bean.configKey},
+            </if>
+            <if test="bean.configValue!=null">
+                #{bean.configValue},
+            </if>
+        </trim>
+        on DUPLICATE key update
+        <trim prefix="" suffix="" suffixOverrides=",">
+            <if test="bean.id!=null">
+                id = VALUES(id),
+            </if>
+            <if test="bean.configKey!=null">
+                config_key = VALUES(config_key),
+            </if>
+            <if test="bean.configValue!=null">
+                config_value = VALUES(config_value),
+            </if>
+        </trim>
+    </insert>
+
+    <!-- 添加 （批量插入）-->
+    <insert id="insertBatch" parameterType="com.aba1.entity.po.BaseConfig">
+        INSERT INTO base_config(
+        id,
+        config_key,
+        config_value
+        )values
+        <foreach collection="list" item="item" separator=",">
+            (
+            #{item.id},
+            #{item.configKey},
+            #{item.configValue}
+            )
+        </foreach>
+    </insert>
+
+    <!-- 批量新增修改 （批量插入）-->
+    <insert id="insertOrUpdateBatch" parameterType="com.aba1.entity.po.BaseConfig">
+        INSERT INTO base_config(
+        id,
+        config_key,
+        config_value
+        )values
+        <foreach collection="list" item="item" separator=",">
+            (
+            #{item.id},
+            #{item.configKey},
+            #{item.configValue}
+            )
+        </foreach>
+        on DUPLICATE key update
+        id = VALUES(id),
+        config_key = VALUES(config_key),
+        config_value = VALUES(config_value)
+    </insert>
+
+    <!--多条件修改-->
+    <update id="updateByParam" parameterType="com.aba1.entity.query.BaseConfigQuery">
+        UPDATE base_config b
+        <set>
+            <if test="bean.id != null">
+                id = #{bean.id},
+            </if>
+            <if test="bean.configKey != null">
+                config_key = #{bean.configKey},
+            </if>
+            <if test="bean.configValue != null">
+                config_value = #{bean.configValue},
+            </if>
+        </set>
+        <include refid="query_condition"/>
+    </update>
+
+    <!--多条件删除-->
+    <delete id="deleteByParam">
+        delete b from base_config b
+        <include refid="query_condition"/>
+    </delete>
+
+    <!-- 根据Id修改-->
+    <update id="updateById" parameterType="com.aba1.entity.po.BaseConfig">
+        UPDATE base_config
+        <set>
+            <if test="bean.configKey != null">
+                config_key = #{bean.configKey},
+            </if>
+            <if test="bean.configValue != null">
+                config_value = #{bean.configValue},
+            </if>
+        </set>
+        where id=#{id}
+    </update>
+
+    <!-- 根据Id删除-->
+    <delete id="deleteById">
+        delete
+        from base_config
+        where id = #{id}
+    </delete>
+
+    <!-- 根据PrimaryKey获取对象-->
+    <select id="selectById" resultMap="base_result_map">
+        select
+        <include refid="base_column_list"/>
+        from base_config b where id=#{id}
+    </select>
+
+    <!-- 根据ConfigKey修改-->
+    <update id="updateByConfigKey" parameterType="com.aba1.entity.po.BaseConfig">
+        UPDATE base_config
+        <set>
+            <if test="bean.id != null">
+                id = #{bean.id},
+            </if>
+            <if test="bean.configValue != null">
+                config_value = #{bean.configValue},
+            </if>
+        </set>
+        where config_key=#{configKey}
+    </update>
+
+    <!-- 根据ConfigKey删除-->
+    <delete id="deleteByConfigKey">
+        delete
+        from base_config
+        where config_key = #{configKey}
+    </delete>
+
+    <!-- 根据PrimaryKey获取对象-->
+    <select id="selectByConfigKey" resultMap="base_result_map">
+        select
+        <include refid="base_column_list"/>
+        from base_config b where config_key=#{configKey}
+    </select>
+
+</mapper>
