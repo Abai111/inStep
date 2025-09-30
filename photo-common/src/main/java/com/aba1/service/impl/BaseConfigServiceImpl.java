@@ -3,6 +3,7 @@ package com.aba1.service.impl;
 import com.aba1.entity.enums.BaseConfigEnum;
 import com.aba1.entity.enums.CountTypeEnum;
 import com.aba1.entity.enums.PageSize;
+import com.aba1.entity.enums.ParamTypeEnum;
 import com.aba1.entity.po.BaseConfig;
 import com.aba1.entity.po.FormulaParams;
 import com.aba1.entity.query.BaseConfigQuery;
@@ -13,7 +14,6 @@ import com.aba1.exception.BusinessException;
 import com.aba1.mappers.BaseConfigMapper;
 import com.aba1.service.BaseConfigService;
 import com.aba1.service.FormulaParamsService;
-import com.aba1.utils.CopyTools;
 import com.aba1.utils.StringTools;
 import org.springframework.stereotype.Service;
 
@@ -154,6 +154,7 @@ public class BaseConfigServiceImpl implements BaseConfigService {
      */
     @Override
     public Integer updateBaseConfigByConfigKey(BaseConfig bean, String configKey) {
+        check(bean);
         return this.baseConfigMapper.updateByConfigKey(bean, configKey);
     }
 
@@ -284,21 +285,30 @@ public class BaseConfigServiceImpl implements BaseConfigService {
             throw new BusinessException("函数必须以括号结尾，不能单独出现：" + nakedFuncMatcher.group());
         }
 
+        // 独立中文校验
+        // 匹配不跟随@或#的中文字符
+        String sanitized = formula
+                .replaceAll("@[\\w\\u4e00-\\u9fa5]+", "")  // 移除变量
+                .replaceAll("#[\\w\\u4e00-\\u9fa5]+\\s*\\([^)]*\\)", ""); // 移除函数
+        if (Pattern.compile("[\\u4e00-\\u9fa5]").matcher(sanitized).find()) {
+            throw new BusinessException("公式中的中文必须使用@变量或#函数()格式");
+        }
+
         if (!formula.matches("[@#\\w\\u4e00-\\u9fa5+\\-*/().,，\\s]+")) {
             throw new BusinessException("公式中包含非法字符");
         }
 
         //校验变量和函数是否在参数列表中
-        FormulaParams paramsDTO = new FormulaParams();
-        paramsDTO.setCountType(countType);
-        List<FormulaParams> params = formulaParamService.findListByParam(CopyTools.copy(paramsDTO, FormulaParamsQuery.class));
+        FormulaParamsQuery formulaParamsQuery = new FormulaParamsQuery();
+        formulaParamsQuery.setCountType(countType);
+        List<FormulaParams> params = formulaParamService.findListByParam(formulaParamsQuery);
         Set<String> validKeys = params.stream()
                 .map(FormulaParams::getParamKey)
                 .collect(Collectors.toSet());
 
         //创建函数名到参数个数的映射
         Map<String, Integer> functionParamCounts = params.stream()
-                .filter(p -> "函数".equals(p.getParamType()))
+                .filter(p -> ParamTypeEnum.FUNCTION.getCode().equals(p.getParamType()))
                 .collect(Collectors.toMap(
                         FormulaParams::getParamKey,
                         FormulaParams::getParameterCount

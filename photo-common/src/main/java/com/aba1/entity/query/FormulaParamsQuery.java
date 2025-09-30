@@ -29,16 +29,16 @@ public class FormulaParamsQuery extends BaseParam {
     /**
      * 参数类型
      */
-    private String paramType;
+    private Integer paramType;
 
-    private String paramTypeFuzzy;
+    private Integer paramTypeFuzzy;
 
     /**
      * 计算类型
      */
-    private String countType;
+    private Integer countType;
 
-    private String countTypeFuzzy;
+    private Integer countTypeFuzzy;
 
     /**
      * 参数个数
@@ -85,35 +85,35 @@ public class FormulaParamsQuery extends BaseParam {
         this.paramInfoFuzzy = paramInfoFuzzy;
     }
 
-    public String getParamType() {
+    public Integer getParamType() {
         return this.paramType;
     }
 
-    public void setParamType(String paramType) {
+    public void setParamType(Integer paramType) {
         this.paramType = paramType;
     }
 
-    public String getParamTypeFuzzy() {
+    public Integer getParamTypeFuzzy() {
         return this.paramTypeFuzzy;
     }
 
-    public void setParamTypeFuzzy(String paramTypeFuzzy) {
+    public void setParamTypeFuzzy(Integer paramTypeFuzzy) {
         this.paramTypeFuzzy = paramTypeFuzzy;
     }
 
-    public String getCountType() {
+    public Integer getCountType() {
         return this.countType;
     }
 
-    public void setCountType(String countType) {
+    public void setCountType(Integer countType) {
         this.countType = countType;
     }
 
-    public String getCountTypeFuzzy() {
+    public Integer getCountTypeFuzzy() {
         return this.countTypeFuzzy;
     }
 
-    public void setCountTypeFuzzy(String countTypeFuzzy) {
+    public void setCountTypeFuzzy(Integer countTypeFuzzy) {
         this.countTypeFuzzy = countTypeFuzzy;
     }
 
