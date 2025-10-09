@@ -3,6 +3,7 @@ package com.aba1.service.impl;
 import com.aba1.component.RedisComponent;
 import com.aba1.entity.dto.TokenUserInfoDto;
 import com.aba1.entity.enums.PageSize;
+import com.aba1.entity.enums.SexTypeEnum;
 import com.aba1.entity.po.UserInfo;
 import com.aba1.entity.query.SimplePage;
 import com.aba1.entity.query.UserInfoQuery;
@@ -192,6 +193,8 @@ public class UserInfoServiceImpl implements UserInfoService {
         userInfo.setNickName("用户" + phone.substring(7));
         userInfo.setPhone(phone);
         userInfo.setPassword(password);
+        userInfo.setSex(SexTypeEnum.UNKNOWN.getCode());
+        userInfo.setPersonIntroduction("TA还没有设置个性签名");
         this.userInfoMapper.insert(userInfo);
     }
 }
