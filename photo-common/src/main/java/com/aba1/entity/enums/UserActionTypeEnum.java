@@ -6,7 +6,9 @@ public enum UserActionTypeEnum {
 
     POST_LIKE(2, "like_count", "帖子喜欢点赞"),
 
-    POST_COLLECT(3, "collect_count", "帖子收藏");
+    POST_COLLECT(3, "collect_count", "帖子收藏"),
+
+    POST_COMMENT(4, "comment_count", "帖子评论数");
 
     private final int type;
     private final String fieldName;
