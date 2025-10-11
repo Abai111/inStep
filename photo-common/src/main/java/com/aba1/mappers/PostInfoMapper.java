@@ -25,4 +25,6 @@ public interface PostInfoMapper<T, P> extends BaseMapper<T, P> {
     T selectByPostId(@Param("postId") Integer postId);
 
 
+    void updateCountInfo(@Param("postId") String postId, @Param("field") String field, @Param("changeCount") Integer changeCount);
+
 }

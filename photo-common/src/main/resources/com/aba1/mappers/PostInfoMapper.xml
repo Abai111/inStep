@@ -474,4 +474,11 @@
 		from post_info p where post_id=#{postId}
 	</select>
 
+	<update id="updateCountInfo">
+		update post_info set ${field} = ${field}+#{changeCount}
+		<if test="field=='play_count'">
+			,last_play_time = now()
+		</if>
+		where post_id = #{postId}
+	</update>
 </mapper>
