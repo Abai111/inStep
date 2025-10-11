@@ -35,6 +35,11 @@ public class CommentInfoQuery extends BaseParam {
 	private Integer postId;
 
 	/**
+	 * 帖子用户id
+	 */
+	private Integer postUserId;
+
+	/**
 	 * 内容
 	 */
 	private String content;
@@ -54,19 +59,33 @@ public class CommentInfoQuery extends BaseParam {
 	private Integer likeCount;
 
 	/**
-	 *
+	 * 讨厌数
+	 */
+	private Integer hateCount;
+
+	/**
+	 * 发布时间
+	 */
+	private String postTime;
+
+	private String postTimeStart;
+
+	private String postTimeEnd;
+
+	/**
+	 * 热度值
 	 */
 	private BigDecimal heat;
 
-	public Integer getCommentId(){
+	public Integer getCommentId() {
 		return this.commentId;
 	}
 
-	public void setCommentId(Integer commentId) {
+	public void setCommentId(Integer commentId){
 		this.commentId = commentId;
 	}
 
-	public Integer getParentId() {
+	public Integer getParentId(){
 		return this.parentId;
 	}
 
@@ -78,7 +97,7 @@ public class CommentInfoQuery extends BaseParam {
 		return this.userId;
 	}
 
-	public void setUserId(Integer userId) {
+	public void setUserId(Integer userId){
 		this.userId = userId;
 	}
 
@@ -86,11 +105,11 @@ public class CommentInfoQuery extends BaseParam {
 		return this.replyUserId;
 	}
 
-	public void setReplyUserId(Integer replyUserId) {
+	public void setReplyUserId(Integer replyUserId){
 		this.replyUserId = replyUserId;
 	}
 
-	public Integer getPostId() {
+	public Integer getPostId(){
 		return this.postId;
 	}
 
@@ -98,19 +117,27 @@ public class CommentInfoQuery extends BaseParam {
 		this.postId = postId;
 	}
 
-	public String getContent() {
-		return this.content;
+	public Integer getPostUserId() {
+		return this.postUserId;
+	}
+
+	public void setPostUserId(Integer postUserId) {
+		this.postUserId = postUserId;
 	}
 
 	public void setContent(String content){
 		this.content = content;
 	}
 
+	public String getContent() {
+		return this.content;
+	}
+
 	public String getContentFuzzy() {
 		return this.contentFuzzy;
 	}
 
-	public void setContentFuzzy(String contentFuzzy) {
+	public void setContentFuzzy(String contentFuzzy){
 		this.contentFuzzy = contentFuzzy;
 	}
 
@@ -118,19 +145,19 @@ public class CommentInfoQuery extends BaseParam {
 		return this.image;
 	}
 
-	public void setImage(String image) {
+	public void setImage(String image){
 		this.image = image;
 	}
 
-	public String getImageFuzzy(){
+	public String getImageFuzzy() {
 		return this.imageFuzzy;
 	}
 
-	public void setImageFuzzy(String imageFuzzy) {
+	public void setImageFuzzy(String imageFuzzy){
 		this.imageFuzzy = imageFuzzy;
 	}
 
-	public Integer getLikeCount() {
+	public Integer getLikeCount(){
 		return this.likeCount;
 	}
 
@@ -138,12 +165,44 @@ public class CommentInfoQuery extends BaseParam {
 		this.likeCount = likeCount;
 	}
 
-	public BigDecimal getHeat(){
-		return this.heat;
+	public Integer getHateCount() {
+		return this.hateCount;
+	}
+
+	public void setHateCount(Integer hateCount) {
+		this.hateCount = hateCount;
+	}
+
+	public String getPostTime() {
+		return this.postTime;
+	}
+
+	public void setPostTime(String postTime) {
+		this.postTime = postTime;
+	}
+
+	public String getPostTimeStart() {
+		return this.postTimeStart;
+	}
+
+	public void setPostTimeStart(String postTimeStart) {
+		this.postTimeStart = postTimeStart;
+	}
+
+	public String getPostTimeEnd() {
+		return this.postTimeEnd;
+	}
+
+	public void setPostTimeEnd(String postTimeEnd) {
+		this.postTimeEnd = postTimeEnd;
 	}
 
 	public void setHeat(BigDecimal heat) {
 		this.heat = heat;
+	}
+
+	public BigDecimal getHeat(){
+		return this.heat;
 	}
 
 }

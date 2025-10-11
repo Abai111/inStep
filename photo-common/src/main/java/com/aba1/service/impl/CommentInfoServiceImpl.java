@@ -1,16 +1,27 @@
 package com.aba1.service.impl;
 
+import cn.hutool.core.date.DateTime;
 import com.aba1.entity.enums.PageSize;
+import com.aba1.entity.enums.ResponseCodeEnum;
+import com.aba1.entity.enums.UserActionTypeEnum;
 import com.aba1.entity.po.CommentInfo;
+import com.aba1.entity.po.PostInfo;
+import com.aba1.entity.po.UserInfo;
 import com.aba1.entity.query.CommentInfoQuery;
+import com.aba1.entity.query.PostInfoQuery;
 import com.aba1.entity.query.SimplePage;
+import com.aba1.entity.query.UserInfoQuery;
 import com.aba1.entity.vo.PaginationResultVO;
+import com.aba1.exception.BusinessException;
 import com.aba1.mappers.CommentInfoMapper;
+import com.aba1.mappers.PostInfoMapper;
+import com.aba1.mappers.UserInfoMapper;
 import com.aba1.service.CommentInfoService;
 import com.aba1.utils.StringTools;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
+import java.util.Date;
 import java.util.List;
 
 
@@ -22,6 +33,12 @@ public class CommentInfoServiceImpl implements CommentInfoService {
 
     @Resource
     private CommentInfoMapper<CommentInfo, CommentInfoQuery> commentInfoMapper;
+
+    @Resource
+    private PostInfoMapper<PostInfo, PostInfoQuery> postInfoMapper;
+
+    @Resource
+    private UserInfoMapper<UserInfo, UserInfoQuery> userInfoMapper;
 
     /**
      * 根据条件查询列表
@@ -124,5 +141,35 @@ public class CommentInfoServiceImpl implements CommentInfoService {
     @Override
     public Integer deleteCommentInfoByCommentId(Integer commentId) {
         return this.commentInfoMapper.deleteByCommentId(commentId);
+    }
+
+    @Override
+    public void postComment(CommentInfo comment, Integer replyCommentId) {
+        PostInfo postInfo = postInfoMapper.selectByPostId(comment.getPostId());
+        if (postInfo == null) {
+            throw new BusinessException(ResponseCodeEnum.CODE_600);
+        }
+        //是否为回复
+        if (replyCommentId != null) {
+            CommentInfo replyComment = getCommentInfoByCommentId(replyCommentId);
+            if (replyComment == null || !replyComment.getPostId().equals(comment.getPostId())) {
+                throw new BusinessException(ResponseCodeEnum.CODE_600);
+            }
+            if (replyComment.getParentId() == 0) {
+                comment.setParentId(replyComment.getCommentId());
+            } else {
+                comment.setParentId(replyComment.getParentId());
+                comment.setReplyUserId(replyComment.getUserId());
+            }
+            //todo 似乎要插入个人信息
+            UserInfo userInfo = userInfoMapper.selectByUserId(replyComment.getUserId());
+        } else {
+            comment.setParentId(0);
+        }
+        comment.setPostTime(new DateTime(new Date()));
+        comment.setPostUserId(postInfo.getUserId());
+        this.commentInfoMapper.insert(comment);
+        //增加评论数
+        this.postInfoMapper.updateCountInfo(String.valueOf(postInfo.getPostId()), UserActionTypeEnum.POST_COMMENT.getFieldName(), 1);
     }
 }

@@ -15,13 +15,19 @@
 		<result column="reply_user_id" property="replyUserId"/>
 		<!--帖子id-->
 		<result column="post_id" property="postId"/>
+		<!--帖子用户id-->
+		<result column="post_user_id" property="postUserId"/>
 		<!--内容-->
 		<result column="content" property="content"/>
 		<!--图片-->
 		<result column="image" property="image"/>
 		<!--点赞数-->
 		<result column="like_count" property="likeCount"/>
-		<!---->
+		<!--讨厌数-->
+		<result column="hate_count" property="hateCount"/>
+		<!--发布时间-->
+		<result column="post_time" property="postTime"/>
+		<!--热度值-->
 		<result column="heat" property="heat"/>
 	</resultMap>
 
@@ -32,7 +38,8 @@
 		.
 		comment_id
 		,c.parent_id,c.user_id,c.reply_user_id,c.post_id,
-		 c.content,c.image,c.like_count,c.heat
+		 c.post_user_id,c.content,c.image,c.like_count,c.hate_count,
+		 c.post_time,c.heat
 	</sql>
 
 	<sql id="base_condition_filed">
@@ -51,6 +58,9 @@
 		<if test="query.postId != null">
 			and c.post_id = #{query.postId}
 		</if>
+		<if test="query.postUserId != null">
+			and c.post_user_id = #{query.postUserId}
+		</if>
 		<if test="query.content != null and query.content!=''">
 			and c.content = #{query.content}
 		</if>
@@ -59,6 +69,12 @@
 		</if>
 		<if test="query.likeCount != null">
 			and c.like_count = #{query.likeCount}
+		</if>
+		<if test="query.hateCount != null">
+			and c.hate_count = #{query.hateCount}
+		</if>
+		<if test="query.postTime != null and query.postTime!=''">
+			<![CDATA[ and  c.post_time=str_to_date(#{query.postTime}, '%Y-%m-%d') ]]>
 		</if>
 		<if test="query.heat != null">
 			and c.heat = #{query.heat}
@@ -80,6 +96,12 @@
 			</if>
 			<if test="query.imageFuzzy!= null  and query.imageFuzzy!=''">
 				and c.image like concat('%', #{query.imageFuzzy}, '%')
+			</if>
+			<if test="query.postTimeStart!= null and query.postTimeStart!=''">
+				<![CDATA[ and  c.post_time>=str_to_date(#{query.postTimeStart}, '%Y-%m-%d') ]]>
+			</if>
+			<if test="query.postTimeEnd!= null and query.postTimeEnd!=''">
+				<![CDATA[ and  c.post_time< date_sub(str_to_date(#{query.postTimeEnd},'%Y-%m-%d'),interval -1 day) ]]>
 			</if>
 		</where>
 	</sql>
@@ -123,6 +145,9 @@
 			<if test="bean.postId != null">
 				post_id,
 			</if>
+			<if test="bean.postUserId != null">
+				post_user_id,
+			</if>
 			<if test="bean.content != null">
 				content,
 			</if>
@@ -131,6 +156,12 @@
 			</if>
 			<if test="bean.likeCount != null">
 				like_count,
+			</if>
+			<if test="bean.hateCount != null">
+				hate_count,
+			</if>
+			<if test="bean.postTime != null">
+				post_time,
 			</if>
 			<if test="bean.heat != null">
 				heat,
@@ -149,6 +180,9 @@
 			<if test="bean.postId!=null">
 				#{bean.postId},
 			</if>
+			<if test="bean.postUserId!=null">
+				#{bean.postUserId},
+			</if>
 			<if test="bean.content!=null">
 				#{bean.content},
 			</if>
@@ -157,6 +191,12 @@
 			</if>
 			<if test="bean.likeCount!=null">
 				#{bean.likeCount},
+			</if>
+			<if test="bean.hateCount!=null">
+				#{bean.hateCount},
+			</if>
+			<if test="bean.postTime!=null">
+				#{bean.postTime},
 			</if>
 			<if test="bean.heat!=null">
 				#{bean.heat},
@@ -183,6 +223,9 @@
 			<if test="bean.postId != null">
 				post_id,
 			</if>
+			<if test="bean.postUserId != null">
+				post_user_id,
+			</if>
 			<if test="bean.content != null">
 				content,
 			</if>
@@ -191,6 +234,12 @@
 			</if>
 			<if test="bean.likeCount != null">
 				like_count,
+			</if>
+			<if test="bean.hateCount != null">
+				hate_count,
+			</if>
+			<if test="bean.postTime != null">
+				post_time,
 			</if>
 			<if test="bean.heat != null">
 				heat,
@@ -212,6 +261,9 @@
 			<if test="bean.postId!=null">
 				#{bean.postId},
 			</if>
+			<if test="bean.postUserId!=null">
+				#{bean.postUserId},
+			</if>
 			<if test="bean.content!=null">
 				#{bean.content},
 			</if>
@@ -220,6 +272,12 @@
 			</if>
 			<if test="bean.likeCount!=null">
 				#{bean.likeCount},
+			</if>
+			<if test="bean.hateCount!=null">
+				#{bean.hateCount},
+			</if>
+			<if test="bean.postTime!=null">
+				#{bean.postTime},
 			</if>
 			<if test="bean.heat!=null">
 				#{bean.heat},
@@ -239,6 +297,9 @@
 			<if test="bean.postId!=null">
 				post_id = VALUES(post_id),
 			</if>
+			<if test="bean.postUserId!=null">
+				post_user_id = VALUES(post_user_id),
+			</if>
 			<if test="bean.content!=null">
 				content = VALUES(content),
 			</if>
@@ -247,6 +308,12 @@
 			</if>
 			<if test="bean.likeCount!=null">
 				like_count = VALUES(like_count),
+			</if>
+			<if test="bean.hateCount!=null">
+				hate_count = VALUES(hate_count),
+			</if>
+			<if test="bean.postTime!=null">
+				post_time = VALUES(post_time),
 			</if>
 			<if test="bean.heat!=null">
 				heat = VALUES(heat),
@@ -262,9 +329,12 @@
 		user_id,
 		reply_user_id,
 		post_id,
+		post_user_id,
 		content,
 		image,
 		like_count,
+		hate_count,
+		post_time,
 		heat
 		)values
 		<foreach collection="list" item="item" separator=",">
@@ -273,9 +343,12 @@
 			#{item.userId},
 			#{item.replyUserId},
 			#{item.postId},
+			#{item.postUserId},
 			#{item.content},
 			#{item.image},
 			#{item.likeCount},
+			#{item.hateCount},
+			#{item.postTime},
 			#{item.heat}
 			)
 		</foreach>
@@ -288,9 +361,12 @@
 		user_id,
 		reply_user_id,
 		post_id,
+		post_user_id,
 		content,
 		image,
 		like_count,
+		hate_count,
+		post_time,
 		heat
 		)values
 		<foreach collection="list" item="item" separator=",">
@@ -299,9 +375,12 @@
 			#{item.userId},
 			#{item.replyUserId},
 			#{item.postId},
+			#{item.postUserId},
 			#{item.content},
 			#{item.image},
 			#{item.likeCount},
+			#{item.hateCount},
+			#{item.postTime},
 			#{item.heat}
 			)
 		</foreach>
@@ -310,9 +389,12 @@
 		user_id = VALUES(user_id),
 		reply_user_id = VALUES(reply_user_id),
 		post_id = VALUES(post_id),
+		post_user_id = VALUES(post_user_id),
 		content = VALUES(content),
 		image = VALUES(image),
 		like_count = VALUES(like_count),
+		hate_count = VALUES(hate_count),
+		post_time = VALUES(post_time),
 		heat = VALUES(heat)
 	</insert>
 
@@ -332,6 +414,9 @@
 			<if test="bean.postId != null">
 				post_id = #{bean.postId},
 			</if>
+			<if test="bean.postUserId != null">
+				post_user_id = #{bean.postUserId},
+			</if>
 			<if test="bean.content != null">
 				content = #{bean.content},
 			</if>
@@ -340,6 +425,12 @@
 			</if>
 			<if test="bean.likeCount != null">
 				like_count = #{bean.likeCount},
+			</if>
+			<if test="bean.hateCount != null">
+				hate_count = #{bean.hateCount},
+			</if>
+			<if test="bean.postTime != null">
+				post_time = #{bean.postTime},
 			</if>
 			<if test="bean.heat != null">
 				heat = #{bean.heat},
@@ -370,6 +461,9 @@
 			<if test="bean.postId != null">
 				post_id = #{bean.postId},
 			</if>
+			<if test="bean.postUserId != null">
+				post_user_id = #{bean.postUserId},
+			</if>
 			<if test="bean.content != null">
 				content = #{bean.content},
 			</if>
@@ -378,6 +472,12 @@
 			</if>
 			<if test="bean.likeCount != null">
 				like_count = #{bean.likeCount},
+			</if>
+			<if test="bean.hateCount != null">
+				hate_count = #{bean.hateCount},
+			</if>
+			<if test="bean.postTime != null">
+				post_time = #{bean.postTime},
 			</if>
 			<if test="bean.heat != null">
 				heat = #{bean.heat},
