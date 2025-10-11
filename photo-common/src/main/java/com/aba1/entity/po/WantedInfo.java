@@ -1,7 +1,6 @@
 package com.aba1.entity.po;
 
 import java.io.Serializable;
-import java.math.BigDecimal;
 
 
 /**
@@ -58,7 +57,7 @@ public class WantedInfo implements Serializable {
 	/**
 	 *
 	 */
-	private BigDecimal money;
+	private double money;
 
 	public Integer getWantedId() {
 		return this.wantedId;
@@ -132,16 +131,16 @@ public class WantedInfo implements Serializable {
 		this.ipAddress = ipAddress;
 	}
 
-	public BigDecimal getMoney() {
+	public double getMoney() {
 		return this.money;
 	}
 
-	public void setMoney(BigDecimal money) {
+	public void setMoney(double money) {
 		this.money = money;
 	}
 
 	@Override
 	public String toString() {
-		return "需求id:" + (wantedId == null ? "空" : wantedId) + "，用户id:" + (userId == null ? "空" : userId) + "，标题:" + (title == null ? "空" : title) + "，tags:" + (tags == null ? "空" : tags) + "，内容:" + (content == null ? "空" : content) + "，分类id:" + (categoryId == null ? "空" : categoryId) + "，需求对象 0：模特 1：摄影:" + (needType == null ? "空" : needType) + "，招募类型 0：互勉 1：接单:" + (wantedType == null ? "空" : wantedType) + "，ipAddress:" + (ipAddress == null ? "空" : ipAddress) + "，money:"+(money == null ? "空" : money);
+		return "需求id:" + (wantedId == null ? "空" : wantedId) + "，用户id:" + (userId == null ? "空" : userId) + "，标题:" + (title == null ? "空" : title) + "，tags:" + (tags == null ? "空" : tags) + "，内容:" + (content == null ? "空" : content) + "，分类id:" + (categoryId == null ? "空" : categoryId) + "，需求对象 0：模特 1：摄影:" + (needType == null ? "空" : needType) + "，招募类型 0：互勉 1：接单:" + (wantedType == null ? "空" : wantedType) + "，ipAddress:" + (ipAddress == null ? "空" : ipAddress) + "，money:" + (money == 0 ? "空" : money);
 	}
 }
