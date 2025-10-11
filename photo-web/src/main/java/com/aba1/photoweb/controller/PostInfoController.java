@@ -3,14 +3,19 @@ package com.aba1.photoweb.controller;
 import com.aba1.component.RedisComponent;
 import com.aba1.entity.config.AppConfig;
 import com.aba1.entity.constants.Constants;
+import com.aba1.entity.dto.TokenUserInfoDto;
 import com.aba1.entity.enums.DateTimePatternEnum;
 import com.aba1.entity.po.PostImage;
 import com.aba1.entity.po.PostInfo;
+import com.aba1.entity.po.UserAction;
 import com.aba1.entity.query.PostInfoQuery;
+import com.aba1.entity.query.UserActionQuery;
+import com.aba1.entity.vo.PostInfoResultVO;
 import com.aba1.entity.vo.PostInfoVO;
 import com.aba1.entity.vo.ResponseVO;
 import com.aba1.service.PostImageService;
 import com.aba1.service.PostInfoService;
+import com.aba1.service.UserActionService;
 import com.aba1.utils.CopyTools;
 import com.aba1.utils.DateUtil;
 import com.aba1.utils.StringTools;
@@ -23,7 +28,9 @@ import org.springframework.web.multipart.MultipartFile;
 import javax.annotation.Resource;
 import java.io.File;
 import java.io.IOException;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.List;
 
 /**
  * 帖子表 Controller
@@ -43,6 +50,9 @@ public class PostInfoController extends ABaseController {
 
     @Resource
     private PostImageService postImageService;
+
+    @Resource
+    private UserActionService userActionService;
 
     /**
      * 条件查询帖子列表，无需分页
@@ -69,11 +79,22 @@ public class PostInfoController extends ABaseController {
         PostInfo postInfo = postInfoService.getPostInfoByPostId(postId);
         // 获取关联图片路径
         List<PostImage> imageList = postImageService.getPostImageListByPostId(postId);
+        //查找用户的行为数据
+        List<UserAction> userActionList = new ArrayList<>();
+        TokenUserInfoDto userInfoDto = getTokenUserInfoDto();
+        if (userInfoDto != null) {
+            UserActionQuery userActionQuery = new UserActionQuery();
+            userActionQuery.setPostId(String.valueOf(postId));
+            userActionQuery.setUserId(String.valueOf(userInfoDto.getUserId()));
+            userActionList = userActionService.findListByParam(userActionQuery);
+        }
+
         // 构造返回对象
-        Map<String, Object> result = new HashMap<>();
-        result.put("postInfo", postInfo);
-        result.put("imageList", imageList);
-        //TODO 还需要查找用户的行为数据
+        PostInfoVO postInfoVO = new PostInfoVO();
+        postInfoVO.setImagePath(imageList);
+        PostInfoResultVO result = new PostInfoResultVO();
+        result.setPostInfoVO(postInfoVO);
+        result.setUserActionList(userActionList);
         return getSuccessResponseVO(result);
     }
 
