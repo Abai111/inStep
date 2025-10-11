@@ -25,6 +25,19 @@ public class PostInfoVO {
     private String title;
 
     /**
+     * 标签
+     */
+    private String tags;
+
+    public String getTags() {
+        return tags;
+    }
+
+    public void setTags(String tags) {
+        this.tags = tags;
+    }
+
+    /**
      * 内容
      */
     private String content;

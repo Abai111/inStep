@@ -73,6 +73,7 @@ public class PostInfoController extends ABaseController {
         Map<String, Object> result = new HashMap<>();
         result.put("postInfo", postInfo);
         result.put("imageList", imageList);
+        //TODO 还需要查找用户的行为数据
         return getSuccessResponseVO(result);
     }
 

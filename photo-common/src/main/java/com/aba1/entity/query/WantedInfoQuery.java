@@ -1,5 +1,7 @@
 package com.aba1.entity.query;
 
+import java.math.BigDecimal;
+
 
 /**
  * 需求招募表参数
@@ -7,157 +9,174 @@ package com.aba1.entity.query;
 public class WantedInfoQuery extends BaseParam {
 
 
-    /**
-     * 需求id
-     */
-    private Integer wantedId;
+	/**
+	 * 需求id
+	 */
+	private Integer wantedId;
 
-    /**
-     * 用户id
-     */
-    private Integer userId;
+	/**
+	 * 用户id
+	 */
+	private Integer userId;
 
-    /**
-     * 标题
-     */
-    private String title;
+	/**
+	 * 标题
+	 */
+	private String title;
 
-    private String titleFuzzy;
+	private String titleFuzzy;
 
-    /**
-     * 内容
-     */
-    private String content;
+	/**
+	 *
+	 */
+	private String tags;
 
-    private String contentFuzzy;
+	private String tagsFuzzy;
 
-    /**
-     * 分类id
-     */
-    private Integer categoryId;
+	/**
+	 * 内容
+	 */
+	private String content;
 
-    /**
-     * 示例照片，接单必须，互勉可空
-     */
-    private String image;
+	private String contentFuzzy;
 
-    private String imageFuzzy;
+	/**
+	 * 分类id
+	 */
+	private Integer categoryId;
 
-    /**
-     * 需求对象 0：模特 1：摄影
-     */
-    private Integer needType;
+	/**
+	 * 需求对象 0：模特 1：摄影
+	 */
+	private Integer needType;
 
-    /**
-     * 招募类型 0：互勉 1：接单
-     */
-    private Integer wantedType;
+	/**
+	 * 招募类型 0：互勉 1：接单
+	 */
+	private Integer wantedType;
 
-    private String ipAddress;
-    private String money;
+	/**
+	 *
+	 */
+	private String ipAddress;
 
-    public String getIpAddress() {
-        return ipAddress;
-    }
+	private String ipAddressFuzzy;
 
-    public void setIpAddress(String ipAddress) {
-        this.ipAddress = ipAddress;
-    }
+	/**
+	 *
+	 */
+	private BigDecimal money;
 
-    public String getMoney() {
-        return money;
-    }
+	public Integer getWantedId() {
+		return this.wantedId;
+	}
 
-    public void setMoney(String money) {
-        this.money = money;
-    }
+	public void setWantedId(Integer wantedId) {
+		this.wantedId = wantedId;
+	}
 
-    public Integer getWantedId() {
-        return this.wantedId;
-    }
+	public Integer getUserId() {
+		return this.userId;
+	}
 
-    public void setWantedId(Integer wantedId) {
-        this.wantedId = wantedId;
-    }
+	public void setUserId(Integer userId) {
+		this.userId = userId;
+	}
 
-    public Integer getUserId() {
-        return this.userId;
-    }
+	public String getTitle() {
+		return this.title;
+	}
 
-    public void setUserId(Integer userId) {
-        this.userId = userId;
-    }
+	public void setTitle(String title) {
+		this.title = title;
+	}
 
-    public String getTitle() {
-        return this.title;
-    }
+	public String getTitleFuzzy() {
+		return this.titleFuzzy;
+	}
 
-    public void setTitle(String title) {
-        this.title = title;
-    }
+	public void setTitleFuzzy(String titleFuzzy) {
+		this.titleFuzzy = titleFuzzy;
+	}
 
-    public String getTitleFuzzy() {
-        return this.titleFuzzy;
-    }
+	public String getTags() {
+		return this.tags;
+	}
 
-    public void setTitleFuzzy(String titleFuzzy) {
-        this.titleFuzzy = titleFuzzy;
-    }
+	public void setTags(String tags) {
+		this.tags = tags;
+	}
 
-    public String getContent() {
-        return this.content;
-    }
+	public String getTagsFuzzy() {
+		return this.tagsFuzzy;
+	}
 
-    public void setContent(String content) {
-        this.content = content;
-    }
+	public void setTagsFuzzy(String tagsFuzzy){
+		this.tagsFuzzy = tagsFuzzy;
+	}
 
-    public String getContentFuzzy() {
-        return this.contentFuzzy;
-    }
+	public String getContent() {
+		return this.content;
+	}
 
-    public void setContentFuzzy(String contentFuzzy) {
-        this.contentFuzzy = contentFuzzy;
-    }
+	public void setContent(String content) {
+		this.content = content;
+	}
 
-    public Integer getCategoryId() {
-        return this.categoryId;
-    }
+	public String getContentFuzzy() {
+		return this.contentFuzzy;
+	}
 
-    public void setCategoryId(Integer categoryId) {
-        this.categoryId = categoryId;
-    }
+	public void setContentFuzzy(String contentFuzzy) {
+		this.contentFuzzy = contentFuzzy;
+	}
 
-    public String getImage() {
-        return this.image;
-    }
+	public Integer getCategoryId() {
+		return this.categoryId;
+	}
 
-    public void setImage(String image) {
-        this.image = image;
-    }
+	public void setCategoryId(Integer categoryId) {
+		this.categoryId = categoryId;
+	}
 
-    public String getImageFuzzy() {
-        return this.imageFuzzy;
-    }
+	public Integer getNeedType() {
+		return this.needType;
+	}
 
-    public void setImageFuzzy(String imageFuzzy) {
-        this.imageFuzzy = imageFuzzy;
-    }
+	public void setNeedType(Integer needType) {
+		this.needType = needType;
+	}
 
-    public Integer getNeedType() {
-        return this.needType;
-    }
+	public Integer getWantedType() {
+		return this.wantedType;
+	}
 
-    public void setNeedType(Integer needType) {
-        this.needType = needType;
-    }
+	public void setWantedType(Integer wantedType) {
+		this.wantedType = wantedType;
+	}
 
-    public Integer getWantedType() {
-        return this.wantedType;
-    }
+	public String getIpAddress() {
+		return this.ipAddress;
+	}
 
-    public void setWantedType(Integer wantedType) {
-        this.wantedType = wantedType;
-    }
+	public void setIpAddress(String ipAddress) {
+		this.ipAddress = ipAddress;
+	}
+
+	public String getIpAddressFuzzy() {
+		return this.ipAddressFuzzy;
+	}
+
+	public void setIpAddressFuzzy(String ipAddressFuzzy) {
+		this.ipAddressFuzzy = ipAddressFuzzy;
+	}
+
+	public BigDecimal getMoney(){
+		return this.money;
+	}
+
+	public void setMoney(BigDecimal money) {
+		this.money = money;
+	}
 
 }

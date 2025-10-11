@@ -19,7 +19,19 @@ public class WantedInfoVO {
      * 标题
      */
     private String title;
-    //todo tags
+
+    /**
+     * 标签
+     */
+    private String tags;
+
+    public String getTags() {
+        return tags;
+    }
+
+    public void setTags(String tags) {
+        this.tags = tags;
+    }
 
     /**
      * 内容

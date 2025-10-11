@@ -1,6 +1,7 @@
 package com.aba1.entity.po;
 
 import java.io.Serializable;
+import java.math.BigDecimal;
 
 
 /**
@@ -9,112 +10,125 @@ import java.io.Serializable;
 public class CommentInfo implements Serializable {
 
 
-    /**
-     * 评论id
-     */
-    private Integer commentId;
+	/**
+	 * 评论id
+	 */
+	private Integer commentId;
 
-    /**
-     * 父评论id
-     */
-    private Integer parentId;
+	/**
+	 * 父评论id
+	 */
+	private Integer parentId;
 
-    /**
-     * 用户id
-     */
-    private Integer userId;
+	/**
+	 * 用户id
+	 */
+	private Integer userId;
 
-    /**
-     * 回复用户id
-     */
-    private Integer replyUserId;
+	/**
+	 * 回复用户id
+	 */
+	private Integer replyUserId;
 
-    /**
-     * 帖子id
-     */
-    private Integer postId;
+	/**
+	 * 帖子id
+	 */
+	private Integer postId;
 
-    /**
-     * 内容
-     */
-    private String content;
+	/**
+	 * 内容
+	 */
+	private String content;
 
-    /**
-     * 图片
-     */
-    private String image;
+	/**
+	 * 图片
+	 */
+	private String image;
 
-    /**
-     * 点赞数
-     */
-    private Integer likeCount;
+	/**
+	 * 点赞数
+	 */
+	private Integer likeCount;
 
-    public Integer getCommentId() {
-        return this.commentId;
-    }
+	/**
+	 *
+	 */
+	private BigDecimal heat;
 
-    public void setCommentId(Integer commentId) {
-        this.commentId = commentId;
-    }
+	public Integer getCommentId(){
+		return this.commentId;
+	}
 
-    public Integer getParentId() {
-        return this.parentId;
-    }
+	public void setCommentId(Integer commentId) {
+		this.commentId = commentId;
+	}
 
-    public void setParentId(Integer parentId) {
-        this.parentId = parentId;
-    }
+	public Integer getParentId() {
+		return this.parentId;
+	}
 
-    public Integer getUserId() {
-        return this.userId;
-    }
+	public void setParentId(Integer parentId) {
+		this.parentId = parentId;
+	}
 
-    public void setUserId(Integer userId) {
-        this.userId = userId;
-    }
+	public Integer getUserId() {
+		return this.userId;
+	}
 
-    public Integer getReplyUserId() {
-        return this.replyUserId;
-    }
+	public void setUserId(Integer userId) {
+		this.userId = userId;
+	}
 
-    public void setReplyUserId(Integer replyUserId) {
-        this.replyUserId = replyUserId;
-    }
+	public Integer getReplyUserId() {
+		return this.replyUserId;
+	}
 
-    public Integer getPostId() {
-        return this.postId;
-    }
+	public void setReplyUserId(Integer replyUserId) {
+		this.replyUserId = replyUserId;
+	}
 
-    public void setPostId(Integer postId) {
-        this.postId = postId;
-    }
+	public Integer getPostId() {
+		return this.postId;
+	}
 
-    public String getContent() {
-        return this.content;
-    }
+	public void setPostId(Integer postId) {
+		this.postId = postId;
+	}
 
-    public void setContent(String content) {
-        this.content = content;
-    }
+	public String getContent() {
+		return this.content;
+	}
 
-    public String getImage() {
-        return this.image;
-    }
+	public void setContent(String content){
+		this.content = content;
+	}
 
-    public void setImage(String image) {
-        this.image = image;
-    }
+	public String getImage() {
+		return this.image;
+	}
 
-    public Integer getLikeCount() {
-        return this.likeCount;
-    }
+	public void setImage(String image) {
+		this.image = image;
+	}
 
-    public void setLikeCount(Integer likeCount) {
-        this.likeCount = likeCount;
-    }
+	public Integer getLikeCount() {
+		return this.likeCount;
+	}
 
-    @Override
-    public String toString() {
-        return "评论id:" + (commentId == null ? "空" : commentId) + "，父评论id:" + (parentId == null ? "空" : parentId) + "，用户id:" + (userId == null ? "空" : userId) + "，回复用户id:" + (replyUserId == null ? "空" : replyUserId) + "，帖子id:" + (postId == null ? "空" : postId) + "，内容:" + (content == null ? "空" : content) + "，图片:" + (image == null ? "空" : image) + "，点赞数:" + (likeCount == null ? "空" : likeCount);
-    }
+	public void setLikeCount(Integer likeCount) {
+		this.likeCount = likeCount;
+	}
+
+	public BigDecimal getHeat() {
+		return this.heat;
+	}
+
+	public void setHeat(BigDecimal heat) {
+		this.heat = heat;
+	}
+
+	@Override
+	public String toString() {
+		return "评论id:" + (commentId == null ? "空" : commentId) + "，父评论id:" + (parentId == null ? "空" : parentId) + "，用户id:" + (userId == null ? "空" : userId) + "，回复用户id:" + (replyUserId == null ? "空" : replyUserId) + "，帖子id:" + (postId == null ? "空" : postId) + "，内容:" + (content == null ? "空" : content) + "，图片:" + (image == null ? "空" : image) + "，点赞数:" + (likeCount == null ? "空" : likeCount) + "，heat:" + (heat == null ? "空" : heat);
+	}
 }

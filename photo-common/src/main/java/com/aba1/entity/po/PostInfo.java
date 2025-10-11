@@ -6,6 +6,7 @@ import com.fasterxml.jackson.annotation.JsonFormat;
 import org.springframework.format.annotation.DateTimeFormat;
 
 import java.io.Serializable;
+import java.math.BigDecimal;
 import java.util.Date;
 
 
@@ -15,130 +16,153 @@ import java.util.Date;
 public class PostInfo implements Serializable {
 
 
-    /**
-     * 帖子id
-     */
-    private Integer postId;
+	/**
+	 * 帖子id
+	 */
+	private Integer postId;
 
-    /**
-     * 用户id
-     */
-    private Integer userId;
+	/**
+	 * 用户id
+	 */
+	private Integer userId;
 
-    /**
-     * 标题
-     */
-    private String title;
-    //todo tags
+	/**
+	 * 标题
+	 */
+	private String title;
 
-    /**
-     * 内容
-     */
-    private String content;
+	/**
+	 *
+	 */
+	private String tags;
 
-    /**
-     * 分类id
-     */
-    private Integer categoryId;
+	/**
+	 * 内容
+	 */
+	private String content;
 
-    /**
-     * 发布时间
-     */
-    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
-    @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss")
-    private Date postTime;
+	/**
+	 * 分类id
+	 */
+	private Integer categoryId;
 
-    /**
-     * 发布ip
-     */
-    private String ipAddress;
+	/**
+	 * 发布时间
+	 */
+	@JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
+	@DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss")
+	private Date postTime;
 
-    /**
-     * 点赞数
-     */
-    private Integer likeCount;
+	/**
+	 * 发布ip
+	 */
+	private String ipAddress;
 
-    /**
-     * 评论数
-     */
-    private Integer commentCount;
-    //todo heat 热度
+	/**
+	 * 点赞数
+	 */
+	private Integer likeCount;
 
-    public Integer getPostId() {
-        return this.postId;
-    }
+	/**
+	 * 评论数
+	 */
+	private Integer commentCount;
 
-    public void setPostId(Integer postId) {
-        this.postId = postId;
-    }
+	/**
+	 *
+	 */
+	private BigDecimal heat;
 
-    public Integer getUserId() {
-        return this.userId;
-    }
+	public Integer getPostId() {
+		return this.postId;
+	}
 
-    public void setUserId(Integer userId) {
-        this.userId = userId;
-    }
+	public void setPostId(Integer postId) {
+		this.postId = postId;
+	}
 
-    public String getTitle() {
-        return this.title;
-    }
+	public Integer getUserId() {
+		return this.userId;
+	}
 
-    public void setTitle(String title) {
-        this.title = title;
-    }
+	public void setUserId(Integer userId) {
+		this.userId = userId;
+	}
 
-    public String getContent() {
-        return this.content;
-    }
+	public String getTitle() {
+		return this.title;
+	}
 
-    public void setContent(String content) {
-        this.content = content;
-    }
+	public void setTitle(String title) {
+		this.title = title;
+	}
 
+	public String getTags() {
+		return this.tags;
+	}
 
-    public Integer getCategoryId() {
-        return this.categoryId;
-    }
+	public void setTags(String tags) {
+		this.tags = tags;
+	}
 
-    public void setCategoryId(Integer categoryId) {
-        this.categoryId = categoryId;
-    }
+	public String getContent() {
+		return this.content;
+	}
 
-    public Date getPostTime() {
-        return this.postTime;
-    }
+	public void setContent(String content) {
+		this.content = content;
+	}
 
-    public void setPostTime(Date postTime) {
-        this.postTime = postTime;
-    }
+	public Integer getCategoryId() {
+		return this.categoryId;
+	}
 
-    public String getIpAddress() {
-        return this.ipAddress;
-    }
+	public void setCategoryId(Integer categoryId) {
+		this.categoryId = categoryId;
+	}
 
-    public void setIpAddress(String ipAddress) {
-        this.ipAddress = ipAddress;
-    }
+	public Date getPostTime() {
+		return this.postTime;
+	}
 
-    public Integer getLikeCount() {
-        return this.likeCount;
-    }
+	public void setPostTime(Date postTime) {
+		this.postTime = postTime;
+	}
 
-    public void setLikeCount(Integer likeCount) {
-        this.likeCount = likeCount;
-    }
+	public String getIpAddress() {
+		return this.ipAddress;
+	}
 
-    public Integer getCommentCount() {
-        return this.commentCount;
-    }
+	public void setIpAddress(String ipAddress) {
+		this.ipAddress = ipAddress;
+	}
 
-    public void setCommentCount(Integer commentCount) {
-        this.commentCount = commentCount;
-    }
+	public Integer getLikeCount() {
+		return this.likeCount;
+	}
 
-    @Override
-    public String toString() {
-        return "帖子id:" + (postId == null ? "空" : postId) + "，用户id:" + (userId == null ? "空" : userId) + "，标题:" + (title == null ? "空" : title) + "，内容:" + (content == null ? "空" : content) + "，照片:" + "，分类id:" + (categoryId == null ? "空" : categoryId) + "，发布时间:" + (postTime == null ? "空" : DateUtil.format(postTime, DateTimePatternEnum.YYYY_MM_DD_HH_MM_SS.getPattern())) + "，发布ip:" + (ipAddress == null ? "空" : ipAddress) + "，点赞数:" + (likeCount == null ? "空" : likeCount) + "，评论数:" + (commentCount == null ? "空" : commentCount);
-    }
+	public void setLikeCount(Integer likeCount) {
+		this.likeCount = likeCount;
+	}
+
+	public Integer getCommentCount() {
+		return this.commentCount;
+	}
+
+	public void setCommentCount(Integer commentCount){
+		this.commentCount = commentCount;
+	}
+
+	public BigDecimal getHeat() {
+		return this.heat;
+	}
+
+	public void setHeat(BigDecimal heat) {
+		this.heat = heat;
+	}
+
+	@Override
+	public String toString() {
+		return "帖子id:" + (postId == null ? "空" : postId) + "，用户id:" + (userId == null ? "空" : userId) + "，标题:" + (title == null ? "空" : title) + "，tags:" + (tags == null ? "空" : tags) + "，内容:" + (content == null ? "空" : content) + "，分类id:" + (categoryId == null ? "空" : categoryId) + "，发布时间:" + (postTime == null ? "空" : DateUtil.format(postTime, DateTimePatternEnum.YYYY_MM_DD_HH_MM_SS.getPattern())) + "，发布ip:" + (ipAddress == null ? "空" : ipAddress) + "，点赞数:" + (likeCount == null ? "空" : likeCount) + "，评论数:" + (commentCount == null ? "空" : commentCount)+"，heat:"+(heat == null ? "空" : heat);
+	}
 }

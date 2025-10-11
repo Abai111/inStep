@@ -1,372 +1,403 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
-        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+		"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.aba1.mappers.CommentInfoMapper">
 
-    <!--实体映射-->
-    <resultMap id="base_result_map" type="com.aba1.entity.po.CommentInfo">
-        <!--评论id-->
-        <id column="comment_id" property="commentId"/>
-        <!--父评论id-->
-        <result column="parent_id" property="parentId"/>
-        <!--用户id-->
-        <result column="user_id" property="userId"/>
-        <!--回复用户id-->
-        <result column="reply_user_id" property="replyUserId"/>
-        <!--帖子id-->
-        <result column="post_id" property="postId"/>
-        <!--内容-->
-        <result column="content" property="content"/>
-        <!--图片-->
-        <result column="image" property="image"/>
-        <!--点赞数-->
-        <result column="like_count" property="likeCount"/>
-    </resultMap>
+	<!--实体映射-->
+	<resultMap id="base_result_map" type="com.aba1.entity.po.CommentInfo">
+		<!--评论id-->
+		<id column="comment_id" property="commentId"/>
+		<!--父评论id-->
+		<result column="parent_id" property="parentId"/>
+		<!--用户id-->
+		<result column="user_id" property="userId"/>
+		<!--回复用户id-->
+		<result column="reply_user_id" property="replyUserId"/>
+		<!--帖子id-->
+		<result column="post_id" property="postId"/>
+		<!--内容-->
+		<result column="content" property="content"/>
+		<!--图片-->
+		<result column="image" property="image"/>
+		<!--点赞数-->
+		<result column="like_count" property="likeCount"/>
+		<!---->
+		<result column="heat" property="heat"/>
+	</resultMap>
 
 
-    <!-- 通用查询结果列-->
-    <sql id="base_column_list">
-        c
-        .
-        comment_id
-        ,c.parent_id,c.user_id,c.reply_user_id,c.post_id,
-		 c.content,c.image,c.like_count
-    </sql>
+	<!-- 通用查询结果列-->
+	<sql id="base_column_list">
+		c
+		.
+		comment_id
+		,c.parent_id,c.user_id,c.reply_user_id,c.post_id,
+		 c.content,c.image,c.like_count,c.heat
+	</sql>
 
-    <sql id="base_condition_filed">
-        <if test="query.commentId != null">
-            and c.comment_id = #{query.commentId}
-        </if>
-        <if test="query.parentId != null">
-            and c.parent_id = #{query.parentId}
-        </if>
-        <if test="query.userId != null">
-            and c.user_id = #{query.userId}
-        </if>
-        <if test="query.replyUserId != null">
-            and c.reply_user_id = #{query.replyUserId}
-        </if>
-        <if test="query.postId != null">
-            and c.post_id = #{query.postId}
-        </if>
-        <if test="query.content != null and query.content!=''">
-            and c.content = #{query.content}
-        </if>
-        <if test="query.image != null and query.image!=''">
-            and c.image = #{query.image}
-        </if>
-        <if test="query.likeCount != null">
-            and c.like_count = #{query.likeCount}
-        </if>
-    </sql>
-    <!-- 通用条件列-->
-    <sql id="base_condition">
-        <where>
-            <include refid="base_condition_filed"/>
-        </where>
-    </sql>
+	<sql id="base_condition_filed">
+		<if test="query.commentId != null">
+			and c.comment_id = #{query.commentId}
+		</if>
+		<if test="query.parentId != null">
+			and c.parent_id = #{query.parentId}
+		</if>
+		<if test="query.userId != null">
+			and c.user_id = #{query.userId}
+		</if>
+		<if test="query.replyUserId != null">
+			and c.reply_user_id = #{query.replyUserId}
+		</if>
+		<if test="query.postId != null">
+			and c.post_id = #{query.postId}
+		</if>
+		<if test="query.content != null and query.content!=''">
+			and c.content = #{query.content}
+		</if>
+		<if test="query.image != null and query.image!=''">
+			and c.image = #{query.image}
+		</if>
+		<if test="query.likeCount != null">
+			and c.like_count = #{query.likeCount}
+		</if>
+		<if test="query.heat != null">
+			and c.heat = #{query.heat}
+		</if>
+	</sql>
+	<!-- 通用条件列-->
+	<sql id="base_condition">
+		<where>
+			<include refid="base_condition_filed"/>
+		</where>
+	</sql>
 
-    <!-- 通用查询条件列-->
-    <sql id="query_condition">
-        <where>
-            <include refid="base_condition_filed"/>
-            <if test="query.contentFuzzy!= null  and query.contentFuzzy!=''">
-                and c.content like concat('%', #{query.contentFuzzy}, '%')
-            </if>
-            <if test="query.imageFuzzy!= null  and query.imageFuzzy!=''">
-                and c.image like concat('%', #{query.imageFuzzy}, '%')
-            </if>
-        </where>
-    </sql>
+	<!-- 通用查询条件列-->
+	<sql id="query_condition">
+		<where>
+			<include refid="base_condition_filed"/>
+			<if test="query.contentFuzzy!= null  and query.contentFuzzy!=''">
+				and c.content like concat('%', #{query.contentFuzzy}, '%')
+			</if>
+			<if test="query.imageFuzzy!= null  and query.imageFuzzy!=''">
+				and c.image like concat('%', #{query.imageFuzzy}, '%')
+			</if>
+		</where>
+	</sql>
 
-    <!-- 查询集合-->
-    <select id="selectList" resultMap="base_result_map">
-        SELECT
-        <include refid="base_column_list"/>
-        FROM comment_info c
-        <include refid="query_condition"/>
-        <if test="query.orderBy!=null">
-            order by ${query.orderBy}
-        </if>
-        <if test="query.simplePage!=null">
-            limit #{query.simplePage.start},#{query.simplePage.end}
-        </if>
-    </select>
+	<!-- 查询集合-->
+	<select id="selectList" resultMap="base_result_map">
+		SELECT
+		<include refid="base_column_list"/>
+		FROM comment_info c
+		<include refid="query_condition"/>
+		<if test="query.orderBy!=null">
+			order by ${query.orderBy}
+		</if>
+		<if test="query.simplePage!=null">
+			limit #{query.simplePage.start},#{query.simplePage.end}
+		</if>
+	</select>
 
-    <!-- 查询数量-->
-    <select id="selectCount" resultType="java.lang.Integer">
-        SELECT count(1) FROM comment_info c
-        <include refid="query_condition"/>
-    </select>
+	<!-- 查询数量-->
+	<select id="selectCount" resultType="java.lang.Integer">
+		SELECT count(1) FROM comment_info c
+		<include refid="query_condition"/>
+	</select>
 
-    <!-- 插入 （匹配有值的字段）-->
-    <insert id="insert" parameterType="com.aba1.entity.po.CommentInfo">
-        <selectKey keyProperty="bean.commentId" resultType="Integer" order="AFTER">
-            SELECT LAST_INSERT_ID()
-        </selectKey>
-        INSERT INTO comment_info
-        <trim prefix="(" suffix=")" suffixOverrides=",">
-            <if test="bean.parentId != null">
-                parent_id,
-            </if>
-            <if test="bean.userId != null">
-                user_id,
-            </if>
-            <if test="bean.replyUserId != null">
-                reply_user_id,
-            </if>
-            <if test="bean.postId != null">
-                post_id,
-            </if>
-            <if test="bean.content != null">
-                content,
-            </if>
-            <if test="bean.image != null">
-                image,
-            </if>
-            <if test="bean.likeCount != null">
-                like_count,
-            </if>
-        </trim>
-        <trim prefix="values (" suffix=")" suffixOverrides=",">
-            <if test="bean.parentId!=null">
-                #{bean.parentId},
-            </if>
-            <if test="bean.userId!=null">
-                #{bean.userId},
-            </if>
-            <if test="bean.replyUserId!=null">
-                #{bean.replyUserId},
-            </if>
-            <if test="bean.postId!=null">
-                #{bean.postId},
-            </if>
-            <if test="bean.content!=null">
-                #{bean.content},
-            </if>
-            <if test="bean.image!=null">
-                #{bean.image},
-            </if>
-            <if test="bean.likeCount!=null">
-                #{bean.likeCount},
-            </if>
-        </trim>
-    </insert>
+	<!-- 插入 （匹配有值的字段）-->
+	<insert id="insert" parameterType="com.aba1.entity.po.CommentInfo">
+		<selectKey keyProperty="bean.commentId" resultType="Integer" order="AFTER">
+			SELECT LAST_INSERT_ID()
+		</selectKey>
+		INSERT INTO comment_info
+		<trim prefix="(" suffix=")" suffixOverrides=",">
+			<if test="bean.parentId != null">
+				parent_id,
+			</if>
+			<if test="bean.userId != null">
+				user_id,
+			</if>
+			<if test="bean.replyUserId != null">
+				reply_user_id,
+			</if>
+			<if test="bean.postId != null">
+				post_id,
+			</if>
+			<if test="bean.content != null">
+				content,
+			</if>
+			<if test="bean.image != null">
+				image,
+			</if>
+			<if test="bean.likeCount != null">
+				like_count,
+			</if>
+			<if test="bean.heat != null">
+				heat,
+			</if>
+		</trim>
+		<trim prefix="values (" suffix=")" suffixOverrides=",">
+			<if test="bean.parentId!=null">
+				#{bean.parentId},
+			</if>
+			<if test="bean.userId!=null">
+				#{bean.userId},
+			</if>
+			<if test="bean.replyUserId!=null">
+				#{bean.replyUserId},
+			</if>
+			<if test="bean.postId!=null">
+				#{bean.postId},
+			</if>
+			<if test="bean.content!=null">
+				#{bean.content},
+			</if>
+			<if test="bean.image!=null">
+				#{bean.image},
+			</if>
+			<if test="bean.likeCount!=null">
+				#{bean.likeCount},
+			</if>
+			<if test="bean.heat!=null">
+				#{bean.heat},
+			</if>
+		</trim>
+	</insert>
 
-    <!-- 插入或者更新 （匹配有值的字段）-->
-    <insert id="insertOrUpdate" parameterType="com.aba1.entity.po.CommentInfo">
-        INSERT INTO comment_info
-        <trim prefix="(" suffix=")" suffixOverrides=",">
-            <if test="bean.commentId != null">
-                comment_id,
-            </if>
-            <if test="bean.parentId != null">
-                parent_id,
-            </if>
-            <if test="bean.userId != null">
-                user_id,
-            </if>
-            <if test="bean.replyUserId != null">
-                reply_user_id,
-            </if>
-            <if test="bean.postId != null">
-                post_id,
-            </if>
-            <if test="bean.content != null">
-                content,
-            </if>
-            <if test="bean.image != null">
-                image,
-            </if>
-            <if test="bean.likeCount != null">
-                like_count,
-            </if>
-        </trim>
-        <trim prefix="values (" suffix=")" suffixOverrides=",">
-            <if test="bean.commentId!=null">
-                #{bean.commentId},
-            </if>
-            <if test="bean.parentId!=null">
-                #{bean.parentId},
-            </if>
-            <if test="bean.userId!=null">
-                #{bean.userId},
-            </if>
-            <if test="bean.replyUserId!=null">
-                #{bean.replyUserId},
-            </if>
-            <if test="bean.postId!=null">
-                #{bean.postId},
-            </if>
-            <if test="bean.content!=null">
-                #{bean.content},
-            </if>
-            <if test="bean.image!=null">
-                #{bean.image},
-            </if>
-            <if test="bean.likeCount!=null">
-                #{bean.likeCount},
-            </if>
-        </trim>
-        on DUPLICATE key update
-        <trim prefix="" suffix="" suffixOverrides=",">
-            <if test="bean.parentId!=null">
-                parent_id = VALUES(parent_id),
-            </if>
-            <if test="bean.userId!=null">
-                user_id = VALUES(user_id),
-            </if>
-            <if test="bean.replyUserId!=null">
-                reply_user_id = VALUES(reply_user_id),
-            </if>
-            <if test="bean.postId!=null">
-                post_id = VALUES(post_id),
-            </if>
-            <if test="bean.content!=null">
-                content = VALUES(content),
-            </if>
-            <if test="bean.image!=null">
-                image = VALUES(image),
-            </if>
-            <if test="bean.likeCount!=null">
-                like_count = VALUES(like_count),
-            </if>
-        </trim>
-    </insert>
+	<!-- 插入或者更新 （匹配有值的字段）-->
+	<insert id="insertOrUpdate" parameterType="com.aba1.entity.po.CommentInfo">
+		INSERT INTO comment_info
+		<trim prefix="(" suffix=")" suffixOverrides=",">
+			<if test="bean.commentId != null">
+				comment_id,
+			</if>
+			<if test="bean.parentId != null">
+				parent_id,
+			</if>
+			<if test="bean.userId != null">
+				user_id,
+			</if>
+			<if test="bean.replyUserId != null">
+				reply_user_id,
+			</if>
+			<if test="bean.postId != null">
+				post_id,
+			</if>
+			<if test="bean.content != null">
+				content,
+			</if>
+			<if test="bean.image != null">
+				image,
+			</if>
+			<if test="bean.likeCount != null">
+				like_count,
+			</if>
+			<if test="bean.heat != null">
+				heat,
+			</if>
+		</trim>
+		<trim prefix="values (" suffix=")" suffixOverrides=",">
+			<if test="bean.commentId!=null">
+				#{bean.commentId},
+			</if>
+			<if test="bean.parentId!=null">
+				#{bean.parentId},
+			</if>
+			<if test="bean.userId!=null">
+				#{bean.userId},
+			</if>
+			<if test="bean.replyUserId!=null">
+				#{bean.replyUserId},
+			</if>
+			<if test="bean.postId!=null">
+				#{bean.postId},
+			</if>
+			<if test="bean.content!=null">
+				#{bean.content},
+			</if>
+			<if test="bean.image!=null">
+				#{bean.image},
+			</if>
+			<if test="bean.likeCount!=null">
+				#{bean.likeCount},
+			</if>
+			<if test="bean.heat!=null">
+				#{bean.heat},
+			</if>
+		</trim>
+		on DUPLICATE key update
+		<trim prefix="" suffix="" suffixOverrides=",">
+			<if test="bean.parentId!=null">
+				parent_id = VALUES(parent_id),
+			</if>
+			<if test="bean.userId!=null">
+				user_id = VALUES(user_id),
+			</if>
+			<if test="bean.replyUserId!=null">
+				reply_user_id = VALUES(reply_user_id),
+			</if>
+			<if test="bean.postId!=null">
+				post_id = VALUES(post_id),
+			</if>
+			<if test="bean.content!=null">
+				content = VALUES(content),
+			</if>
+			<if test="bean.image!=null">
+				image = VALUES(image),
+			</if>
+			<if test="bean.likeCount!=null">
+				like_count = VALUES(like_count),
+			</if>
+			<if test="bean.heat!=null">
+				heat = VALUES(heat),
+			</if>
+		</trim>
+	</insert>
 
-    <!-- 添加 （批量插入）-->
-    <insert id="insertBatch" parameterType="com.aba1.entity.po.CommentInfo" useGeneratedKeys="true"
-            keyProperty="commentId">
-        INSERT INTO comment_info(
-        parent_id,
-        user_id,
-        reply_user_id,
-        post_id,
-        content,
-        image,
-        like_count
-        )values
-        <foreach collection="list" item="item" separator=",">
-            (
-            #{item.parentId},
-            #{item.userId},
-            #{item.replyUserId},
-            #{item.postId},
-            #{item.content},
-            #{item.image},
-            #{item.likeCount}
-            )
-        </foreach>
-    </insert>
+	<!-- 添加 （批量插入）-->
+	<insert id="insertBatch" parameterType="com.aba1.entity.po.CommentInfo" useGeneratedKeys="true"
+			keyProperty="commentId">
+		INSERT INTO comment_info(
+		parent_id,
+		user_id,
+		reply_user_id,
+		post_id,
+		content,
+		image,
+		like_count,
+		heat
+		)values
+		<foreach collection="list" item="item" separator=",">
+			(
+			#{item.parentId},
+			#{item.userId},
+			#{item.replyUserId},
+			#{item.postId},
+			#{item.content},
+			#{item.image},
+			#{item.likeCount},
+			#{item.heat}
+			)
+		</foreach>
+	</insert>
 
-    <!-- 批量新增修改 （批量插入）-->
-    <insert id="insertOrUpdateBatch" parameterType="com.aba1.entity.po.CommentInfo">
-        INSERT INTO comment_info(
-        parent_id,
-        user_id,
-        reply_user_id,
-        post_id,
-        content,
-        image,
-        like_count
-        )values
-        <foreach collection="list" item="item" separator=",">
-            (
-            #{item.parentId},
-            #{item.userId},
-            #{item.replyUserId},
-            #{item.postId},
-            #{item.content},
-            #{item.image},
-            #{item.likeCount}
-            )
-        </foreach>
-        on DUPLICATE key update
-        parent_id = VALUES(parent_id),
-        user_id = VALUES(user_id),
-        reply_user_id = VALUES(reply_user_id),
-        post_id = VALUES(post_id),
-        content = VALUES(content),
-        image = VALUES(image),
-        like_count = VALUES(like_count)
-    </insert>
+	<!-- 批量新增修改 （批量插入）-->
+	<insert id="insertOrUpdateBatch" parameterType="com.aba1.entity.po.CommentInfo">
+		INSERT INTO comment_info(
+		parent_id,
+		user_id,
+		reply_user_id,
+		post_id,
+		content,
+		image,
+		like_count,
+		heat
+		)values
+		<foreach collection="list" item="item" separator=",">
+			(
+			#{item.parentId},
+			#{item.userId},
+			#{item.replyUserId},
+			#{item.postId},
+			#{item.content},
+			#{item.image},
+			#{item.likeCount},
+			#{item.heat}
+			)
+		</foreach>
+		on DUPLICATE key update
+		parent_id = VALUES(parent_id),
+		user_id = VALUES(user_id),
+		reply_user_id = VALUES(reply_user_id),
+		post_id = VALUES(post_id),
+		content = VALUES(content),
+		image = VALUES(image),
+		like_count = VALUES(like_count),
+		heat = VALUES(heat)
+	</insert>
 
-    <!--多条件修改-->
-    <update id="updateByParam" parameterType="com.aba1.entity.query.CommentInfoQuery">
-        UPDATE comment_info c
-        <set>
-            <if test="bean.parentId != null">
-                parent_id = #{bean.parentId},
-            </if>
-            <if test="bean.userId != null">
-                user_id = #{bean.userId},
-            </if>
-            <if test="bean.replyUserId != null">
-                reply_user_id = #{bean.replyUserId},
-            </if>
-            <if test="bean.postId != null">
-                post_id = #{bean.postId},
-            </if>
-            <if test="bean.content != null">
-                content = #{bean.content},
-            </if>
-            <if test="bean.image != null">
-                image = #{bean.image},
-            </if>
-            <if test="bean.likeCount != null">
-                like_count = #{bean.likeCount},
-            </if>
-        </set>
-        <include refid="query_condition"/>
-    </update>
+	<!--多条件修改-->
+	<update id="updateByParam" parameterType="com.aba1.entity.query.CommentInfoQuery">
+		UPDATE comment_info c
+		<set>
+			<if test="bean.parentId != null">
+				parent_id = #{bean.parentId},
+			</if>
+			<if test="bean.userId != null">
+				user_id = #{bean.userId},
+			</if>
+			<if test="bean.replyUserId != null">
+				reply_user_id = #{bean.replyUserId},
+			</if>
+			<if test="bean.postId != null">
+				post_id = #{bean.postId},
+			</if>
+			<if test="bean.content != null">
+				content = #{bean.content},
+			</if>
+			<if test="bean.image != null">
+				image = #{bean.image},
+			</if>
+			<if test="bean.likeCount != null">
+				like_count = #{bean.likeCount},
+			</if>
+			<if test="bean.heat != null">
+				heat = #{bean.heat},
+			</if>
+		</set>
+		<include refid="query_condition"/>
+	</update>
 
-    <!--多条件删除-->
-    <delete id="deleteByParam">
-        delete c from comment_info c
-        <include refid="query_condition"/>
-    </delete>
+	<!--多条件删除-->
+	<delete id="deleteByParam">
+		delete c from comment_info c
+		<include refid="query_condition"/>
+	</delete>
 
-    <!-- 根据CommentId修改-->
-    <update id="updateByCommentId" parameterType="com.aba1.entity.po.CommentInfo">
-        UPDATE comment_info
-        <set>
-            <if test="bean.parentId != null">
-                parent_id = #{bean.parentId},
-            </if>
-            <if test="bean.userId != null">
-                user_id = #{bean.userId},
-            </if>
-            <if test="bean.replyUserId != null">
-                reply_user_id = #{bean.replyUserId},
-            </if>
-            <if test="bean.postId != null">
-                post_id = #{bean.postId},
-            </if>
-            <if test="bean.content != null">
-                content = #{bean.content},
-            </if>
-            <if test="bean.image != null">
-                image = #{bean.image},
-            </if>
-            <if test="bean.likeCount != null">
-                like_count = #{bean.likeCount},
-            </if>
-        </set>
-        where comment_id=#{commentId}
-    </update>
+	<!-- 根据CommentId修改-->
+	<update id="updateByCommentId" parameterType="com.aba1.entity.po.CommentInfo">
+		UPDATE comment_info
+		<set>
+			<if test="bean.parentId != null">
+				parent_id = #{bean.parentId},
+			</if>
+			<if test="bean.userId != null">
+				user_id = #{bean.userId},
+			</if>
+			<if test="bean.replyUserId != null">
+				reply_user_id = #{bean.replyUserId},
+			</if>
+			<if test="bean.postId != null">
+				post_id = #{bean.postId},
+			</if>
+			<if test="bean.content != null">
+				content = #{bean.content},
+			</if>
+			<if test="bean.image != null">
+				image = #{bean.image},
+			</if>
+			<if test="bean.likeCount != null">
+				like_count = #{bean.likeCount},
+			</if>
+			<if test="bean.heat != null">
+				heat = #{bean.heat},
+			</if>
+		</set>
+		where comment_id=#{commentId}
+	</update>
 
-    <!-- 根据CommentId删除-->
-    <delete id="deleteByCommentId">
-        delete
-        from comment_info
-        where comment_id = #{commentId}
-    </delete>
+	<!-- 根据CommentId删除-->
+	<delete id="deleteByCommentId">
+		delete
+		from comment_info
+		where comment_id = #{commentId}
+	</delete>
 
-    <!-- 根据PrimaryKey获取对象-->
-    <select id="selectByCommentId" resultMap="base_result_map">
-        select
-        <include refid="base_column_list"/>
-        from comment_info c where comment_id=#{commentId}
-    </select>
+	<!-- 根据PrimaryKey获取对象-->
+	<select id="selectByCommentId" resultMap="base_result_map">
+		select
+		<include refid="base_column_list"/>
+		from comment_info c where comment_id=#{commentId}
+	</select>
 
 </mapper>

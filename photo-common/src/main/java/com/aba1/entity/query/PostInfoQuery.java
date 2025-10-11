@@ -1,177 +1,215 @@
 package com.aba1.entity.query;
 
+import java.math.BigDecimal;
+
+
 /**
  * 帖子表参数
  */
 public class PostInfoQuery extends BaseParam {
 
 
-    /**
-     * 帖子id
-     */
-    private Integer postId;
+	/**
+	 * 帖子id
+	 */
+	private Integer postId;
 
-    /**
-     * 用户id
-     */
-    private Integer userId;
+	/**
+	 * 用户id
+	 */
+	private Integer userId;
 
-    /**
-     * 标题
-     */
-    private String title;
+	/**
+	 * 标题
+	 */
+	private String title;
 
-    private String titleFuzzy;
+	private String titleFuzzy;
 
-    /**
-     * 内容
-     */
-    private String content;
+	/**
+	 *
+	 */
+	private String tags;
 
-    private String contentFuzzy;
+	private String tagsFuzzy;
 
+	/**
+	 * 内容
+	 */
+	private String content;
 
-    /**
-     * 分类id
-     */
-    private Integer categoryId;
+	private String contentFuzzy;
 
-    /**
-     * 发布时间
-     */
-    private String postTime;
+	/**
+	 * 分类id
+	 */
+	private Integer categoryId;
 
-    private String postTimeStart;
+	/**
+	 * 发布时间
+	 */
+	private String postTime;
 
-    private String postTimeEnd;
+	private String postTimeStart;
 
-    /**
-     * 发布ip
-     */
-    private String ipAddress;
+	private String postTimeEnd;
 
-    private String ipAddressFuzzy;
+	/**
+	 * 发布ip
+	 */
+	private String ipAddress;
 
-    /**
-     * 点赞数
-     */
-    private Integer likeCount;
+	private String ipAddressFuzzy;
 
-    /**
-     * 评论数
-     */
-    private Integer commentCount;
+	/**
+	 * 点赞数
+	 */
+	private Integer likeCount;
 
-    public Integer getPostId() {
-        return this.postId;
-    }
+	/**
+	 * 评论数
+	 */
+	private Integer commentCount;
 
-    public void setPostId(Integer postId) {
-        this.postId = postId;
-    }
+	/**
+	 *
+	 */
+	private BigDecimal heat;
 
-    public Integer getUserId() {
-        return this.userId;
-    }
+	public Integer getPostId() {
+		return this.postId;
+	}
 
-    public void setUserId(Integer userId) {
-        this.userId = userId;
-    }
+	public void setPostId(Integer postId) {
+		this.postId = postId;
+	}
 
-    public String getTitle() {
-        return this.title;
-    }
+	public Integer getUserId() {
+		return this.userId;
+	}
 
-    public void setTitle(String title) {
-        this.title = title;
-    }
+	public void setUserId(Integer userId) {
+		this.userId = userId;
+	}
 
-    public String getTitleFuzzy() {
-        return this.titleFuzzy;
-    }
+	public String getTitle() {
+		return this.title;
+	}
 
-    public void setTitleFuzzy(String titleFuzzy) {
-        this.titleFuzzy = titleFuzzy;
-    }
+	public void setTitle(String title) {
+		this.title = title;
+	}
 
-    public String getContent() {
-        return this.content;
-    }
+	public String getTitleFuzzy() {
+		return this.titleFuzzy;
+	}
 
-    public void setContent(String content) {
-        this.content = content;
-    }
+	public void setTitleFuzzy(String titleFuzzy) {
+		this.titleFuzzy = titleFuzzy;
+	}
 
-    public String getContentFuzzy() {
-        return this.contentFuzzy;
-    }
+	public String getTags() {
+		return this.tags;
+	}
 
-    public void setContentFuzzy(String contentFuzzy) {
-        this.contentFuzzy = contentFuzzy;
-    }
+	public void setTags(String tags) {
+		this.tags = tags;
+	}
 
-    public Integer getCategoryId() {
-        return this.categoryId;
-    }
+	public String getTagsFuzzy() {
+		return this.tagsFuzzy;
+	}
 
-    public void setCategoryId(Integer categoryId) {
-        this.categoryId = categoryId;
-    }
+	public void setTagsFuzzy(String tagsFuzzy) {
+		this.tagsFuzzy = tagsFuzzy;
+	}
 
-    public String getPostTime() {
-        return this.postTime;
-    }
+	public String getContent() {
+		return this.content;
+	}
 
-    public void setPostTime(String postTime) {
-        this.postTime = postTime;
-    }
+	public void setContent(String content) {
+		this.content = content;
+	}
 
-    public String getPostTimeStart() {
-        return this.postTimeStart;
-    }
+	public String getContentFuzzy() {
+		return this.contentFuzzy;
+	}
 
-    public void setPostTimeStart(String postTimeStart) {
-        this.postTimeStart = postTimeStart;
-    }
+	public void setContentFuzzy(String contentFuzzy) {
+		this.contentFuzzy = contentFuzzy;
+	}
 
-    public String getPostTimeEnd() {
-        return this.postTimeEnd;
-    }
+	public Integer getCategoryId() {
+		return this.categoryId;
+	}
 
-    public void setPostTimeEnd(String postTimeEnd) {
-        this.postTimeEnd = postTimeEnd;
-    }
+	public void setCategoryId(Integer categoryId) {
+		this.categoryId = categoryId;
+	}
 
-    public String getIpAddress() {
-        return this.ipAddress;
-    }
+	public String getPostTime() {
+		return this.postTime;
+	}
 
-    public void setIpAddress(String ipAddress) {
-        this.ipAddress = ipAddress;
-    }
+	public void setPostTime(String postTime) {
+		this.postTime = postTime;
+	}
 
-    public String getIpAddressFuzzy() {
-        return this.ipAddressFuzzy;
-    }
+	public String getPostTimeStart() {
+		return this.postTimeStart;
+	}
 
-    public void setIpAddressFuzzy(String ipAddressFuzzy) {
-        this.ipAddressFuzzy = ipAddressFuzzy;
-    }
+	public void setPostTimeStart(String postTimeStart) {
+		this.postTimeStart = postTimeStart;
+	}
 
-    public Integer getLikeCount() {
-        return this.likeCount;
-    }
+	public String getPostTimeEnd() {
+		return this.postTimeEnd;
+	}
 
-    public void setLikeCount(Integer likeCount) {
-        this.likeCount = likeCount;
-    }
+	public void setPostTimeEnd(String postTimeEnd) {
+		this.postTimeEnd = postTimeEnd;
+	}
 
-    public Integer getCommentCount() {
-        return this.commentCount;
-    }
+	public String getIpAddress() {
+		return this.ipAddress;
+	}
 
-    public void setCommentCount(Integer commentCount) {
-        this.commentCount = commentCount;
-    }
+	public void setIpAddress(String ipAddress){
+		this.ipAddress = ipAddress;
+	}
+
+	public String getIpAddressFuzzy(){
+		return this.ipAddressFuzzy;
+	}
+
+	public void setIpAddressFuzzy(String ipAddressFuzzy) {
+		this.ipAddressFuzzy = ipAddressFuzzy;
+	}
+
+	public Integer getLikeCount() {
+		return this.likeCount;
+	}
+
+	public void setLikeCount(Integer likeCount){
+		this.likeCount = likeCount;
+	}
+
+	public Integer getCommentCount() {
+		return this.commentCount;
+	}
+
+	public void setCommentCount(Integer commentCount) {
+		this.commentCount = commentCount;
+	}
+
+	public BigDecimal getHeat(){
+		return this.heat;
+	}
+
+	public void setHeat(BigDecimal heat) {
+		this.heat = heat;
+	}
 
 }

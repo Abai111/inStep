@@ -1,6 +1,7 @@
 package com.aba1.entity.po;
 
 import java.io.Serializable;
+import java.math.BigDecimal;
 
 
 /**
@@ -9,122 +10,138 @@ import java.io.Serializable;
 public class WantedInfo implements Serializable {
 
 
-    /**
-     * 需求id
-     */
-    private Integer wantedId;
+	/**
+	 * 需求id
+	 */
+	private Integer wantedId;
 
-    /**
-     * 用户id
-     */
-    private Integer userId;
+	/**
+	 * 用户id
+	 */
+	private Integer userId;
 
-    /**
-     * 标题
-     */
-    private String title;
-    //todo tags
+	/**
+	 * 标题
+	 */
+	private String title;
 
-    /**
-     * 内容
-     */
-    private String content;
+	/**
+	 *
+	 */
+	private String tags;
 
-    /**
-     * 分类id
-     */
-    private Integer categoryId;
+	/**
+	 * 内容
+	 */
+	private String content;
 
-    /**
-     * 需求对象 0：模特 1：摄影
-     */
-    private Integer needType;
+	/**
+	 * 分类id
+	 */
+	private Integer categoryId;
 
-    /**
-     * 招募类型 0：互勉 1：接单
-     */
-    private Integer wantedType;
+	/**
+	 * 需求对象 0：模特 1：摄影
+	 */
+	private Integer needType;
 
-    private String ipAddress;
+	/**
+	 * 招募类型 0：互勉 1：接单
+	 */
+	private Integer wantedType;
 
-    private double money;
+	/**
+	 *
+	 */
+	private String ipAddress;
 
-    public Integer getWantedType() {
-        return wantedType;
-    }
+	/**
+	 *
+	 */
+	private BigDecimal money;
 
-    public void setWantedType(Integer wantedType) {
-        this.wantedType = wantedType;
-    }
+	public Integer getWantedId() {
+		return this.wantedId;
+	}
 
-    public double getMoney() {
-        return money;
-    }
+	public void setWantedId(Integer wantedId) {
+		this.wantedId = wantedId;
+	}
 
-    public void setMoney(double money) {
-        this.money = money;
-    }
+	public Integer getUserId() {
+		return this.userId;
+	}
 
-    public String getIpAddress() {
-        return ipAddress;
-    }
+	public void setUserId(Integer userId) {
+		this.userId = userId;
+	}
 
-    public void setIpAddress(String ipAddress) {
-        this.ipAddress = ipAddress;
-    }
+	public String getTitle() {
+		return this.title;
+	}
 
-    public Integer getWantedId() {
-        return this.wantedId;
-    }
+	public void setTitle(String title) {
+		this.title = title;
+	}
 
-    public void setWantedId(Integer wantedId) {
-        this.wantedId = wantedId;
-    }
+	public String getTags() {
+		return this.tags;
+	}
 
-    public Integer getUserId() {
-        return this.userId;
-    }
+	public void setTags(String tags) {
+		this.tags = tags;
+	}
 
-    public void setUserId(Integer userId) {
-        this.userId = userId;
-    }
+	public String getContent() {
+		return this.content;
+	}
 
-    public String getTitle() {
-        return this.title;
-    }
+	public void setContent(String content) {
+		this.content = content;
+	}
 
-    public void setTitle(String title) {
-        this.title = title;
-    }
+	public Integer getCategoryId() {
+		return this.categoryId;
+	}
 
-    public String getContent() {
-        return this.content;
-    }
+	public void setCategoryId(Integer categoryId) {
+		this.categoryId = categoryId;
+	}
 
-    public void setContent(String content) {
-        this.content = content;
-    }
+	public Integer getNeedType() {
+		return this.needType;
+	}
 
-    public Integer getCategoryId() {
-        return this.categoryId;
-    }
+	public void setNeedType(Integer needType) {
+		this.needType = needType;
+	}
 
-    public void setCategoryId(Integer categoryId) {
-        this.categoryId = categoryId;
-    }
+	public Integer getWantedType() {
+		return this.wantedType;
+	}
 
+	public void setWantedType(Integer wantedType) {
+		this.wantedType = wantedType;
+	}
 
-    public Integer getNeedType() {
-        return this.needType;
-    }
+	public String getIpAddress() {
+		return this.ipAddress;
+	}
 
-    public void setNeedType(Integer needType) {
-        this.needType = needType;
-    }
+	public void setIpAddress(String ipAddress) {
+		this.ipAddress = ipAddress;
+	}
 
+	public BigDecimal getMoney() {
+		return this.money;
+	}
 
-    @Override
-    public String toString() {
-        return "需求id:" + (wantedId == null ? "空" : wantedId) + "，用户id:" + (userId == null ? "空" : userId) + "，标题:" + (title == null ? "空" : title) + "，内容:" + (content == null ? "空" : content) + "，分类id:" + (categoryId == null ? "空" : categoryId) + "，示例照片，接单必须，互勉可空:" + "，需求对象 0：模特 1：摄影:" + (needType == null ? "空" : needType) + "，招募类型 0：互勉 1：接单:" + (wantedType == null ? "空" : wantedType);
-    }
+	public void setMoney(BigDecimal money) {
+		this.money = money;
+	}
+
+	@Override
+	public String toString() {
+		return "需求id:" + (wantedId == null ? "空" : wantedId) + "，用户id:" + (userId == null ? "空" : userId) + "，标题:" + (title == null ? "空" : title) + "，tags:" + (tags == null ? "空" : tags) + "，内容:" + (content == null ? "空" : content) + "，分类id:" + (categoryId == null ? "空" : categoryId) + "，需求对象 0：模特 1：摄影:" + (needType == null ? "空" : needType) + "，招募类型 0：互勉 1：接单:" + (wantedType == null ? "空" : wantedType) + "，ipAddress:" + (ipAddress == null ? "空" : ipAddress) + "，money:"+(money == null ? "空" : money);
+	}
 }
