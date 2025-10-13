@@ -38,8 +38,7 @@
 		.
 		comment_id
 		,c.parent_id,c.user_id,c.reply_user_id,c.post_id,
-		 c.post_user_id,c.content,c.image,c.like_count,c.hate_count,
-		 c.post_time,c.heat
+		 c.content,c.image,c.like_count
 	</sql>
 
 	<sql id="base_condition_filed">
