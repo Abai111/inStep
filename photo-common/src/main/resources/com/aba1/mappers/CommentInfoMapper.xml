@@ -500,4 +500,11 @@
 		from comment_info c where comment_id=#{commentId}
 	</select>
 
+	<update id="updateCountInfo">
+		update comment_info set ${field} = ${field}+#{changeCount}
+		<if test="opposeField!=null">
+			,${opposeField} = ${opposeField}+#{opposeChangeCount}
+		</if>
+		where comment_id = #{commentId}
+	</update>
 </mapper>

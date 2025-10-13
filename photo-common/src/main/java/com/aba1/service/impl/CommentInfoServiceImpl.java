@@ -172,4 +172,39 @@ public class CommentInfoServiceImpl implements CommentInfoService {
         //增加评论数
         this.postInfoMapper.updateCountInfo(String.valueOf(postInfo.getPostId()), UserActionTypeEnum.POST_COMMENT.getFieldName(), 1);
     }
+
+    @Override
+    public void deleteComment(Integer commentId, String userId) {
+        //判断评论是否存在
+        CommentInfo commentInfo = getCommentInfoByCommentId(commentId);
+        if (commentInfo == null) {
+            throw new BusinessException(ResponseCodeEnum.CODE_600);
+        }
+        //判断帖子是否存在
+        PostInfo postInfo = postInfoMapper.selectByPostId(commentInfo.getPostId());
+        if (postInfo == null) {
+            throw new BusinessException(ResponseCodeEnum.CODE_600);
+        }
+        //判断是否为帖子作者
+        if (!postInfo.getUserId().equals(Integer.valueOf(userId))) {
+            throw new BusinessException(ResponseCodeEnum.CODE_600);
+        }
+        //判断是否为评论作者
+        if (!commentInfo.getUserId().equals(Integer.valueOf(userId))) {
+            throw new BusinessException(ResponseCodeEnum.CODE_600);
+        }
+        this.commentInfoMapper.deleteByCommentId(commentId);
+        //删除评论数
+        this.postInfoMapper.updateCountInfo(String.valueOf(postInfo.getPostId()), UserActionTypeEnum.POST_COMMENT.getFieldName(), -1);
+        //如果删除的是父级评论，需要删除所有子评论
+        if (commentInfo.getParentId() == 0) {
+            //删除所有子评论
+            CommentInfoQuery commentInfoQuery = new CommentInfoQuery();
+            Integer commentCount = this.commentInfoMapper.selectCount(commentInfoQuery);
+            commentInfoQuery.setParentId(commentId);
+            this.commentInfoMapper.deleteByParam(commentInfoQuery);
+            //删除所有子评论数
+            this.postInfoMapper.updateCountInfo(String.valueOf(postInfo.getPostId()), UserActionTypeEnum.POST_COMMENT.getFieldName(), -commentCount);
+        }
+    }
 }

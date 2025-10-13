@@ -25,4 +25,7 @@ public interface CommentInfoMapper<T, P> extends BaseMapper<T, P> {
     T selectByCommentId(@Param("commentId") Integer commentId);
 
 
+    void updateCountInfo(@Param("commentId") Integer commentId,
+                         @Param("field") String field, @Param("changeCount") Integer changeCount,
+                         @Param("opposeField") String opposeField, @Param("opposeChangeCount") Integer opposeChangeCount);
 }

@@ -71,4 +71,6 @@ public interface CommentInfoService {
 
     void postComment(CommentInfo commentInfo, Integer replyCommentId);
 
+    void deleteComment(Integer commentId, String userId);
+
 }
