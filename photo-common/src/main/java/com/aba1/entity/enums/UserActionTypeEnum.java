@@ -10,17 +10,26 @@ public enum UserActionTypeEnum {
 
     POST_COMMENT(4, "comment_count", "帖子评论数");
 
-    private final int type;
+    private final Integer type;
     private final String fieldName;
-    private final String desc;
+    private final String field;
 
-    UserActionTypeEnum(int type, String fieldName, String desc) {
+    UserActionTypeEnum(Integer type, String fieldName, String desc) {
         this.type = type;
         this.fieldName = fieldName;
-        this.desc = desc;
+        this.field = desc;
     }
 
-    public int getType() {
+    public static UserActionTypeEnum getByType(Integer type) {
+        for (UserActionTypeEnum item : UserActionTypeEnum.values()) {
+            if (item.getType().equals(type)) {
+                return item;
+            }
+        }
+        return null;
+    }
+
+    public Integer getType() {
         return type;
     }
 
@@ -28,8 +37,9 @@ public enum UserActionTypeEnum {
         return fieldName;
     }
 
-    public String getDesc() {
-        return desc;
+    public String getField() {
+        return field;
     }
+
 }
 

@@ -87,4 +87,5 @@ public interface UserActionService {
      */
     Integer deleteUserActionByPostIdAndCommentIdAndActionTypeAndUserId(String postId, Integer commentId, Integer actionType, String userId);
 
+    void saveAction(UserAction bean);
 }

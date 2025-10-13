@@ -1,16 +1,27 @@
 package com.aba1.service.impl;
 
+import cn.hutool.core.date.DateTime;
 import com.aba1.entity.enums.PageSize;
+import com.aba1.entity.enums.ResponseCodeEnum;
+import com.aba1.entity.enums.UserActionTypeEnum;
+import com.aba1.entity.po.CommentInfo;
+import com.aba1.entity.po.PostInfo;
 import com.aba1.entity.po.UserAction;
+import com.aba1.entity.query.CommentInfoQuery;
+import com.aba1.entity.query.PostInfoQuery;
 import com.aba1.entity.query.SimplePage;
 import com.aba1.entity.query.UserActionQuery;
 import com.aba1.entity.vo.PaginationResultVO;
+import com.aba1.exception.BusinessException;
+import com.aba1.mappers.CommentInfoMapper;
+import com.aba1.mappers.PostInfoMapper;
 import com.aba1.mappers.UserActionMapper;
 import com.aba1.service.UserActionService;
 import com.aba1.utils.StringTools;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
+import java.util.Date;
 import java.util.List;
 
 
@@ -22,6 +33,12 @@ public class UserActionServiceImpl implements UserActionService {
 
     @Resource
     private UserActionMapper<UserAction, UserActionQuery> userActionMapper;
+
+    @Resource
+    private PostInfoMapper<PostInfo, PostInfoQuery> postInfoMapper;
+
+    @Resource
+    private CommentInfoMapper<CommentInfo, CommentInfoQuery> commentInfoMapper;
 
     /**
      * 根据条件查询列表
@@ -148,5 +165,66 @@ public class UserActionServiceImpl implements UserActionService {
     @Override
     public Integer deleteUserActionByPostIdAndCommentIdAndActionTypeAndUserId(String postId, Integer commentId, Integer actionType, String userId) {
         return this.userActionMapper.deleteByPostIdAndCommentIdAndActionTypeAndUserId(postId, commentId, actionType, userId);
+    }
+
+    @Override
+    public void saveAction(UserAction bean) {
+        // 校验帖子是否存在
+        PostInfo postInfo = postInfoMapper.selectByPostId(Integer.valueOf(bean.getPostId()));
+        if (postInfo == null) {
+            throw new BusinessException(ResponseCodeEnum.CODE_600);
+        }
+        bean.setPostUserId(String.valueOf(postInfo.getUserId()));
+        bean.setActionTime(new DateTime(new Date()));
+        // 校验用户行为类型是否存在
+        UserActionTypeEnum userActionTypeEnum = UserActionTypeEnum.getByType(bean.getActionType());
+        if (userActionTypeEnum == null) {
+            throw new BusinessException(ResponseCodeEnum.CODE_600);
+        }
+        // 查询数据库中的用户操作记录
+        UserAction dbUserAction = this.getUserActionByPostIdAndCommentIdAndActionTypeAndUserId(bean.getPostId(), bean.getCommentId(), bean.getActionType(), bean.getUserId());
+        switch (userActionTypeEnum) {
+            // 帖子点赞，收藏
+            case POST_LIKE:
+            case POST_COLLECT:
+                if (dbUserAction != null) {
+                    // 如果存在，则意味着取消收藏或点赞,删除记录即可
+                    this.userActionMapper.deleteByActionId(dbUserAction.getActionId());
+                } else {
+                    // 如果不存在，则新增
+                    this.userActionMapper.insert(bean);
+                }
+                // 更新帖子的点赞数或收藏数
+                Integer changeCount = dbUserAction == null ? 1 : -1;
+                postInfoMapper.updateCountInfo(bean.getPostId(), userActionTypeEnum.getField(), changeCount);
+                //TODO 更新elasticsearch收藏数量
+                break;
+            // 评论点赞，讨厌
+            case COMMENT_LIKE:
+            case COMMENT_HATE:
+                UserActionTypeEnum opposeTypeEnum = UserActionTypeEnum.COMMENT_LIKE == userActionTypeEnum ? UserActionTypeEnum.COMMENT_HATE : UserActionTypeEnum.COMMENT_LIKE;
+                // 查询数据库中的相反操作记录
+                UserAction opposeAction = userActionMapper.selectByPostIdAndCommentIdAndActionTypeAndUserId(bean.getPostId(), bean.getCommentId(),
+                        opposeTypeEnum.getType(), bean.getUserId());
+                // 如果存在相反操作，则删除相反操作记录
+                if (opposeAction != null) {
+                    userActionMapper.deleteByActionId(opposeAction.getActionId());
+                }
+                // 如果不存在，则新增记录
+                if (dbUserAction != null) {
+                    userActionMapper.deleteByActionId(dbUserAction.getActionId());
+                } else {
+                    userActionMapper.insert(bean);
+                }
+                changeCount = dbUserAction == null ? 1 : -1;
+                Integer opposeChangeCount = changeCount * -1;
+                commentInfoMapper.updateCountInfo(bean.getCommentId(),
+                        userActionTypeEnum.getField(),
+                        changeCount,
+                        opposeAction == null ? null : opposeTypeEnum.getField(),
+                        opposeChangeCount);
+                break;
+        }
+
     }
 }
