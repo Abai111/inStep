@@ -22,6 +22,9 @@ import javax.validation.constraints.Size;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * 评论相关接口
+ */
 @RestController
 @RequestMapping("/comment")
 public class CommentController extends ABaseController {
@@ -58,8 +61,6 @@ public class CommentController extends ABaseController {
 
     /**
      * 载入评论
-     * 1. 按发布时间倒序或者热度值加载评论
-     * 2. 同层评论进行折叠
      */
     @RequestMapping("/loadComment")
     public ResponseVO loadComment(@NotEmpty Integer postId, Integer pageNo, Integer orderType) {
