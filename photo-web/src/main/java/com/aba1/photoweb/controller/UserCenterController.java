@@ -1,7 +1,10 @@
 package com.aba1.photoweb.controller;
 
+import com.aba1.entity.po.UserInfo;
 import com.aba1.entity.vo.ResponseVO;
 import com.aba1.service.UserFocusService;
+import com.aba1.service.UserInfoService;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -18,6 +21,9 @@ public class UserCenterController extends ABaseController {
     @Resource
     private UserFocusService userFocusService;
 
+    @Resource
+    private UserInfoService userInfoService;
+
     /**
      * 加载用户信息
      */
@@ -30,7 +36,8 @@ public class UserCenterController extends ABaseController {
      * 修改用户信息
      */
     @RequestMapping("/updateUserInfo")
-    public ResponseVO updateUserInfo() {
+    public ResponseVO updateUserInfo(@RequestBody UserInfo bean) {
+        userInfoService.updateUserInfoByUserId(bean, getTokenUserInfoDto().getUserId());
         return getSuccessResponseVO(null);
     }
 

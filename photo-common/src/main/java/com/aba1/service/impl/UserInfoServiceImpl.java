@@ -8,12 +8,14 @@ import com.aba1.entity.po.UserInfo;
 import com.aba1.entity.query.SimplePage;
 import com.aba1.entity.query.UserInfoQuery;
 import com.aba1.entity.vo.PaginationResultVO;
+import com.aba1.entity.vo.RegisterLoginByCodeVO;
 import com.aba1.exception.BusinessException;
 import com.aba1.mappers.UserInfoMapper;
 import com.aba1.service.UserInfoService;
 import com.aba1.utils.CopyTools;
 import com.aba1.utils.StringTools;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 import javax.annotation.Resource;
 import java.util.Date;
@@ -182,19 +184,51 @@ public class UserInfoServiceImpl implements UserInfoService {
     }
 
     @Override
-    public void register(String phone, String password, String checkCode) {
+    public void register(String phone) {
+        UserInfo userInfo = new UserInfo();
+        userInfo.setNickName("用户" + phone.substring(7));
+        userInfo.setPhone(phone);
+        userInfo.setSex(SexTypeEnum.UNKNOWN.getCode());
+        userInfo.setPersonIntroduction("TA还没有设置个性签名");
+        this.userInfoMapper.insert(userInfo);
+    }
 
+    @Override
+    public void verifyCode(String phone, String checkCode) {
         //校验短信验证码
         String code = redisComponent.getMessageCode(phone);
         if (!checkCode.equals(code)) {
             throw new BusinessException("短信验证码错误");
         }
-        UserInfo userInfo = new UserInfo();
-        userInfo.setNickName("用户" + phone.substring(7));
-        userInfo.setPhone(phone);
-        userInfo.setPassword(password);
-        userInfo.setSex(SexTypeEnum.UNKNOWN.getCode());
-        userInfo.setPersonIntroduction("TA还没有设置个性签名");
-        this.userInfoMapper.insert(userInfo);
+    }
+
+    @Override
+    public RegisterLoginByCodeVO registerLoginByCode(String phone, String ip) {
+        //如果是第一次登录，注册账号
+        boolean firstLoginFlag = false;
+        UserInfo userInfo = this.getUserInfoByPhone(phone);
+        if (userInfo == null) {
+            this.register(phone);
+            firstLoginFlag = true;
+        }
+        //登录账号
+        UserInfo updateUserInfo = new UserInfo();
+        //重新获取注册用户信息
+        userInfo = this.getUserInfoByPhone(phone);
+        updateUserInfo.setUserId(userInfo.getUserId());
+        //获取密码，当密码为空时，也应当把flag置为true
+        if (StringUtils.isEmpty(userInfo.getPassword())) {
+            firstLoginFlag = true;
+        }
+        updateUserInfo.setLastLoginIp(ip);
+        updateUserInfo.setLastLoginTime(new Date());
+        this.userInfoMapper.updateByUserId(updateUserInfo, userInfo.getUserId());
+        TokenUserInfoDto tokenUserInfoDto = CopyTools.copy(userInfo, TokenUserInfoDto.class);
+        tokenUserInfoDto.setIpAddress(ip);
+        RegisterLoginByCodeVO registerLoginByCodeVO = new RegisterLoginByCodeVO();
+        registerLoginByCodeVO.setTokenUserInfoDto(tokenUserInfoDto);
+        registerLoginByCodeVO.setFirstLoginFlag(firstLoginFlag);
+        redisComponent.saveTokenInfo(tokenUserInfoDto);
+        return registerLoginByCodeVO;
     }
 }

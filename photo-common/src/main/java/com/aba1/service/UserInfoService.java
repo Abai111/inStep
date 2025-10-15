@@ -4,6 +4,7 @@ import com.aba1.entity.dto.TokenUserInfoDto;
 import com.aba1.entity.po.UserInfo;
 import com.aba1.entity.query.UserInfoQuery;
 import com.aba1.entity.vo.PaginationResultVO;
+import com.aba1.entity.vo.RegisterLoginByCodeVO;
 
 import java.util.List;
 
@@ -92,5 +93,9 @@ public interface UserInfoService {
 
     void logout();
 
-    void register(String phone, String password, String checkCode);
+    void register(String phone);
+
+    void verifyCode(String phone, String checkCode);
+
+    RegisterLoginByCodeVO registerLoginByCode(String phone, String ip);
 }
