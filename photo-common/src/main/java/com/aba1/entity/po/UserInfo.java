@@ -64,6 +64,8 @@ public class UserInfo implements Serializable {
     @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private Date lastLoginTime;
 
+    //todo
+
     public Integer getUserId() {
         return this.userId;
     }
