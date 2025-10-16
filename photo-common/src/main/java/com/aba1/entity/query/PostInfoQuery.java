@@ -76,6 +76,19 @@ public class PostInfoQuery extends BaseParam {
 	 */
 	private BigDecimal heat;
 
+	/**
+	 * 用户id列表
+	 */
+	private String userIdIn;
+
+	public String getUserIdIn() {
+		return userIdIn;
+	}
+
+	public void setUserIdIn(String userIdIn) {
+		this.userIdIn = userIdIn;
+	}
+
 	public Integer getPostId() {
 		return this.postId;
 	}

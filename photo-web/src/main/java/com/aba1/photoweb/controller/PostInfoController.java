@@ -10,13 +10,13 @@ import com.aba1.entity.po.PostInfo;
 import com.aba1.entity.po.UserAction;
 import com.aba1.entity.query.PostInfoQuery;
 import com.aba1.entity.query.UserActionQuery;
+import com.aba1.entity.vo.PaginationResultVO;
 import com.aba1.entity.vo.PostInfoResultVO;
 import com.aba1.entity.vo.PostInfoVO;
 import com.aba1.entity.vo.ResponseVO;
 import com.aba1.service.PostImageService;
 import com.aba1.service.PostInfoService;
 import com.aba1.service.UserActionService;
-import com.aba1.utils.CopyTools;
 import com.aba1.utils.DateUtil;
 import com.aba1.utils.StringTools;
 import org.springframework.transaction.annotation.Transactional;
@@ -55,19 +55,21 @@ public class PostInfoController extends ABaseController {
     private UserActionService userActionService;
 
     /**
-     * 条件查询帖子列表，无需分页
+     * 分页条件查询帖子列表
      */
     @RequestMapping("/findListByParam")
     public ResponseVO findListByParam(PostInfoQuery query) {
-        List<PostInfo> postInfoList = postInfoService.findListByParam(query);
-        // 转换为VO对象
-        List<PostInfoVO> postInfoVOList = CopyTools.copyList(postInfoList, PostInfoVO.class);
-        for (PostInfoVO postInfo : postInfoVOList) {
-            List<PostImage> postImageList = postImageService.getPostImageListByPostId(postInfo.getPostId());
-            postInfo.setImagePath(postImageList);
-        }
+        PaginationResultVO<PostInfoVO> paginationResultVO = postInfoService.findListByPage(query);
+        return getSuccessResponseVO(paginationResultVO);
+    }
 
-        return getSuccessResponseVO(postInfoVOList);
+    /**
+     * 关注用户帖子列表
+     */
+    @RequestMapping("/findFollowPostList")
+    public ResponseVO findFollowPostList() {
+        PaginationResultVO<PostInfoVO> paginationResultVO = postInfoService.findFollowPostList(getTokenUserInfoDto().getUserId());
+        return getSuccessResponseVO(paginationResultVO);
     }
 
     /**

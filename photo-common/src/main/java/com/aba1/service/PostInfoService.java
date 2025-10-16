@@ -3,6 +3,7 @@ package com.aba1.service;
 import com.aba1.entity.po.PostInfo;
 import com.aba1.entity.query.PostInfoQuery;
 import com.aba1.entity.vo.PaginationResultVO;
+import com.aba1.entity.vo.PostInfoVO;
 
 import java.util.List;
 
@@ -25,7 +26,7 @@ public interface PostInfoService {
     /**
      * 分页查询
      */
-    PaginationResultVO<PostInfo> findListByPage(PostInfoQuery param);
+    PaginationResultVO<PostInfoVO> findListByPage(PostInfoQuery param);
 
     /**
      * 新增
@@ -72,4 +73,6 @@ public interface PostInfoService {
     void addPostImages(Integer newPostId, List<String> imagePaths);
 
     PostInfo findOneByPostInfoId(Integer postId);
+
+    PaginationResultVO<PostInfoVO> findFollowPostList(Integer userId);
 }

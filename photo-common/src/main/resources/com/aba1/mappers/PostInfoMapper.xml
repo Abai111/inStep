@@ -74,6 +74,9 @@
 		<if test="query.heat != null">
 			and p.heat = #{query.heat}
 		</if>
+		<if test="query.userIdIn!=null">
+			and p.user_id in (#{query.userIdIn})
+		</if>
 	</sql>
 	<!-- 通用条件列-->
 	<sql id="base_condition">
