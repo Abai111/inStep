@@ -27,6 +27,10 @@
 		<result column="comment_count" property="commentCount"/>
 		<!---->
 		<result column="heat" property="heat"/>
+		<!--用户头像-->
+		<result column="avatar" property="avatar"/>
+		<!--用户昵称-->
+		<result column="nick_name" property="nickName"/>
 	</resultMap>
 
 
@@ -114,7 +118,8 @@
 	<select id="selectList" resultMap="base_result_map">
 		SELECT
 		<include refid="base_column_list"/>
-		FROM post_info p
+		,u.avatar,u.nick_name
+		FROM post_info p JOIN user_info u on p.user_id = u.user_id
 		<include refid="query_condition"/>
 		<if test="query.orderBy!=null">
 			order by ${query.orderBy}

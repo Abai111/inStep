@@ -67,8 +67,8 @@ public class PostInfoController extends ABaseController {
      * 关注用户帖子列表
      */
     @RequestMapping("/findFollowPostList")
-    public ResponseVO findFollowPostList() {
-        PaginationResultVO<PostInfoVO> paginationResultVO = postInfoService.findFollowPostList(getTokenUserInfoDto().getUserId());
+    public ResponseVO findFollowPostList(PostInfoQuery query) {
+        PaginationResultVO<PostInfoVO> paginationResultVO = postInfoService.findFollowPostList(getTokenUserInfoDto().getUserId(), query);
         return getSuccessResponseVO(paginationResultVO);
     }
 

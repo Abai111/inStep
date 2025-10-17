@@ -169,12 +169,11 @@ public class PostInfoServiceImpl implements PostInfoService {
     }
 
     @Override
-    public PaginationResultVO<PostInfoVO> findFollowPostList(Integer userId) {
+    public PaginationResultVO<PostInfoVO> findFollowPostList(Integer userId, PostInfoQuery postInfoQuery) {
         //找到被关注者的id列表
         UserFocusQuery userFocusQuery = new UserFocusQuery();
         userFocusQuery.setUserId(String.valueOf(userId));
         List<UserFocus> userFocusList = userFocusMapper.selectList(userFocusQuery);
-        PostInfoQuery postInfoQuery = new PostInfoQuery();
         postInfoQuery.setUserIdIn(userFocusList.stream().map(UserFocus::getFocusUserId).collect(Collectors.toList()).toString().replace("[", "").replace("]", ""));
 
         int count = this.findCountByParam(postInfoQuery);
