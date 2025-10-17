@@ -25,8 +25,8 @@ public class CategoryInfoController extends ABaseController {
     /**
      * 根据条件分页查询
      */
-    @RequestMapping("/loadDataList")
-    public ResponseVO loadDataList(CategoryInfoQuery query) {
+    @RequestMapping("/loadCategoryInfoList")
+    public ResponseVO loadCategoryInfoList(CategoryInfoQuery query) {
         return getSuccessResponseVO(categoryInfoService.findListByPage(query));
     }
 
