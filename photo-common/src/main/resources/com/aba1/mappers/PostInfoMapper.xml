@@ -25,6 +25,8 @@
 		<result column="like_count" property="likeCount"/>
 		<!--评论数-->
 		<result column="comment_count" property="commentCount"/>
+		<!--收藏数-->
+		<result column="collect_count" property="collectCount"/>
 		<!---->
 		<result column="heat" property="heat"/>
 		<!--用户头像-->
@@ -40,7 +42,7 @@
 		.
 		post_id
 		,p.user_id,p.title,p.tags,p.content,
-		 p.category_id,p.post_time,p.ip_address,p.like_count,p.comment_count,
+		 p.category_id,p.post_time,p.ip_address,p.like_count,p.comment_count,p.collect_count,
 		 p.heat
 	</sql>
 

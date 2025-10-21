@@ -69,6 +69,11 @@ public class PostInfo implements Serializable {
 	private Integer commentCount;
 
 	/**
+	 * 收藏数
+	 */
+	private Integer collectCount;
+
+	/**
 	 *
 	 */
 	private BigDecimal heat;
@@ -82,6 +87,14 @@ public class PostInfo implements Serializable {
 	 * 用户昵称
 	 */
 	private String nickName;
+
+	public Integer getCollectCount() {
+		return collectCount;
+	}
+
+	public void setCollectCount(Integer collectCount) {
+		this.collectCount = collectCount;
+	}
 
 	public String getAvatar() {
 		return avatar;

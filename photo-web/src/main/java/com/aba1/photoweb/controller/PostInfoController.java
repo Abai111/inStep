@@ -5,6 +5,7 @@ import com.aba1.entity.config.AppConfig;
 import com.aba1.entity.constants.Constants;
 import com.aba1.entity.dto.TokenUserInfoDto;
 import com.aba1.entity.enums.DateTimePatternEnum;
+import com.aba1.entity.enums.UserActionTypeEnum;
 import com.aba1.entity.po.PostImage;
 import com.aba1.entity.po.PostInfo;
 import com.aba1.entity.po.UserAction;
@@ -17,6 +18,7 @@ import com.aba1.entity.vo.ResponseVO;
 import com.aba1.service.PostImageService;
 import com.aba1.service.PostInfoService;
 import com.aba1.service.UserActionService;
+import com.aba1.utils.CopyTools;
 import com.aba1.utils.DateUtil;
 import com.aba1.utils.StringTools;
 import org.springframework.transaction.annotation.Transactional;
@@ -88,11 +90,13 @@ public class PostInfoController extends ABaseController {
             UserActionQuery userActionQuery = new UserActionQuery();
             userActionQuery.setPostId(String.valueOf(postId));
             userActionQuery.setUserId(String.valueOf(userInfoDto.getUserId()));
+            userActionQuery.setActionTypeArray(new Integer[]{UserActionTypeEnum.POST_LIKE.getType(), UserActionTypeEnum.POST_COLLECT.getType()});
             userActionList = userActionService.findListByParam(userActionQuery);
         }
 
         // 构造返回对象
         PostInfoVO postInfoVO = new PostInfoVO();
+        CopyTools.copyProperties(postInfo, postInfoVO);
         postInfoVO.setImagePath(imageList);
         PostInfoResultVO result = new PostInfoResultVO();
         result.setPostInfoVO(postInfoVO);
@@ -175,6 +179,7 @@ public class PostInfoController extends ABaseController {
         post.setPostTime(new Date());
         post.setLikeCount(0);
         post.setCommentCount(0);
+        post.setCollectCount(0);
         post.setIpAddress(getTokenUserInfoDto().getIpAddress());
         postInfoService.add(post);
         Integer newPostId = post.getPostId();

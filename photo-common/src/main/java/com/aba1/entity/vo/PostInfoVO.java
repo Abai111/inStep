@@ -69,6 +69,10 @@ public class PostInfoVO {
      */
     private Integer commentCount;
 
+    /**
+     * 收藏数
+     */
+    private Integer collectCount;
 
     /**
      * 图片路径
@@ -84,6 +88,14 @@ public class PostInfoVO {
      * 用户昵称
      */
     private String nickName;
+
+    public Integer getCollectCount() {
+        return collectCount;
+    }
+
+    public void setCollectCount(Integer collectCount) {
+        this.collectCount = collectCount;
+    }
 
     public String getAvatar() {
         return avatar;
