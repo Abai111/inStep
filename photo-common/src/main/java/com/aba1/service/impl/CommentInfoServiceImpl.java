@@ -64,14 +64,47 @@ public class CommentInfoServiceImpl implements CommentInfoService {
      */
     @Override
     public PaginationResultVO<CommentInfo> findListByPage(CommentInfoQuery param) {
-        int count = this.findCountByParam(param);
-        int pageSize = param.getPageSize() == null ? PageSize.SIZE15.getSize() : param.getPageSize();
+        // 如果需要加载子评论，则只查询父评论进行分页
+        boolean loadChildComment = param.getLoadChildComment() != null && param.getLoadChildComment();
 
-        SimplePage page = new SimplePage(param.getPageNo(), count, pageSize);
-        param.setSimplePage(page);
-        List<CommentInfo> list = this.findListByParam(param);
-        PaginationResultVO<CommentInfo> result = new PaginationResultVO(count, page.getPageSize(), page.getPageNo(), page.getPageTotal(), list);
-        return result;
+        if (loadChildComment) {
+            // 创建父评论查询条件
+            CommentInfoQuery parentQuery = new CommentInfoQuery();
+            parentQuery.setPostId(param.getPostId());
+            parentQuery.setParentId(0); // 只查询父评论
+
+            // 只查询父评论进行分页
+            int count = this.findCountByParam(parentQuery);
+            int pageSize = param.getPageSize() == null ? PageSize.SIZE15.getSize() : param.getPageSize();
+
+            SimplePage page = new SimplePage(param.getPageNo(), count, pageSize);
+            parentQuery.setSimplePage(page);
+
+            // 查询父评论列表
+            List<CommentInfo> parentList = this.commentInfoMapper.selectList(parentQuery);
+
+            // 为每个父评论加载子评论
+            if (parentList != null && !parentList.isEmpty()) {
+                for (CommentInfo parentComment : parentList) {
+                    // 查询子评论
+                    List<CommentInfo> children = this.commentInfoMapper.selectChildComment(parentComment.getCommentId());
+                    parentComment.setChildren(children);
+                }
+            }
+
+            PaginationResultVO<CommentInfo> result = new PaginationResultVO(count, page.getPageSize(), page.getPageNo(), page.getPageTotal(), parentList);
+            return result;
+        } else {
+            // 不需要加载子评论，使用原来的逻辑
+            int count = this.findCountByParam(param);
+            int pageSize = param.getPageSize() == null ? PageSize.SIZE15.getSize() : param.getPageSize();
+
+            SimplePage page = new SimplePage(param.getPageNo(), count, pageSize);
+            param.setSimplePage(page);
+            List<CommentInfo> list = this.findListByParam(param);
+            PaginationResultVO<CommentInfo> result = new PaginationResultVO(count, page.getPageSize(), page.getPageNo(), page.getPageTotal(), list);
+            return result;
+        }
     }
 
     /**

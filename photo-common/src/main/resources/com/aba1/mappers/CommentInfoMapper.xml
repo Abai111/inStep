@@ -29,6 +29,10 @@
 		<result column="post_time" property="postTime"/>
 		<!--热度值-->
 		<result column="heat" property="heat"/>
+		<!--用户昵称-->
+		<result column="nickName" property="nickName"/>
+		<!--用户头像-->
+		<result column="avatar" property="avatar"/>
 	</resultMap>
 
 
@@ -143,16 +147,10 @@
 	<!-- 查询集合-->
 	<select id="selectList" resultMap="base_result_map">
 		SELECT
+		u.nick_name nickName,u.avatar avatar,
 		<include refid="base_column_list"/>
-		<if test="query.queryPostInfo">
-			,p.post_name,u.nick_name,u.avatar,u2.nick_name replyNickName
-		</if>
 		FROM comment_info c
-		<if test="query.queryPostInfo">
-			inner join post_info p on c.post_id=p.post_id
-			left join user_info u on c.user_id=u.user_id
-			left join user_info u2 on c.reply_user_id=u2.user_id
-		</if>
+		left join user_info u on c.user_id=u.user_id
 		<include refid="query_condition"/>
 		<if test="query.orderBy!=null">
 			order by ${query.orderBy}

@@ -32,4 +32,9 @@ public interface CommentInfoMapper<T, P> extends BaseMapper<T, P> {
                          @Param("opposeField") String opposeField, @Param("opposeChangeCount") Integer opposeChangeCount);
 
     List<T> selectListWithChildren(@Param("query") P p);
+
+    /**
+     * 查询子评论
+     */
+    List<T> selectChildComment(@Param("commentId") Integer commentId);
 }
