@@ -15,6 +15,13 @@ public class AppConfig {
     @Value("${project.folder}")
     private String projectFolder;
 
+    @Value("${project.default-avatar}")
+    private String defaultAvatar;
+
+    public String getDefaultAvatar() {
+        return defaultAvatar;
+    }
+
     public String getAdminAccount() {
         return adminAccount;
     }
