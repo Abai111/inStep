@@ -48,9 +48,8 @@ public class CommentController extends ABaseController {
                                   @Size(max = 50) String imgPath) {
         TokenUserInfoDto tokenUserInfoDto = getTokenUserInfoDto();
         CommentInfo commentInfo = new CommentInfo();
-        //todo 似乎与个人信息还有关联
-        //commentInfo.setNickName(tokenUserInfoDto.getNickName());
-        //commentInfo.setAvatar(tokenUserInfoDto.getAvatar());
+        commentInfo.setNickName(tokenUserInfoDto.getNickName());
+        commentInfo.setAvatar(tokenUserInfoDto.getAvatar());
         commentInfo.setPostId(postId);
         commentInfo.setUserId(tokenUserInfoDto.getUserId());
         commentInfo.setContent(content);
@@ -68,6 +67,7 @@ public class CommentController extends ABaseController {
         CommentInfoQuery commentInfoQuery = new CommentInfoQuery();
         commentInfoQuery.setPostId(postId);
         commentInfoQuery.setPageNo(pageNo);
+        commentInfoQuery.setLoadChildComment(true);
         String orderBy = orderType == null || orderType == 0 ? "heat desc" : "post_time desc";
         commentInfoQuery.setOrderBy(orderBy);
         PaginationResultVO<CommentInfo> commentListByPage = commentInfoService.findListByPage(commentInfoQuery);

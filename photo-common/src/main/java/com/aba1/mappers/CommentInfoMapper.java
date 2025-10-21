@@ -2,6 +2,8 @@ package com.aba1.mappers;
 
 import org.apache.ibatis.annotations.Param;
 
+import java.util.List;
+
 /**
  * 评论表 数据库操作接口
  */
@@ -28,4 +30,6 @@ public interface CommentInfoMapper<T, P> extends BaseMapper<T, P> {
     void updateCountInfo(@Param("commentId") Integer commentId,
                          @Param("field") String field, @Param("changeCount") Integer changeCount,
                          @Param("opposeField") String opposeField, @Param("opposeChangeCount") Integer opposeChangeCount);
+
+    List<T> selectListWithChildren(@Param("query") P p);
 }

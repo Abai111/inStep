@@ -77,6 +77,19 @@ public class CommentInfoQuery extends BaseParam {
 	 */
 	private BigDecimal heat;
 
+	/**
+	 * 是否查询子评论
+	 */
+	private Boolean loadChildComment;
+
+	public Boolean getLoadChildComment() {
+		return loadChildComment;
+	}
+
+	public void setLoadChildComment(Boolean loadChildComment) {
+		this.loadChildComment = loadChildComment;
+	}
+
 	public Integer getCommentId() {
 		return this.commentId;
 	}

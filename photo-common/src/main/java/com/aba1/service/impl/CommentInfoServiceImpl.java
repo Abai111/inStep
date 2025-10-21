@@ -45,6 +45,9 @@ public class CommentInfoServiceImpl implements CommentInfoService {
      */
     @Override
     public List<CommentInfo> findListByParam(CommentInfoQuery param) {
+        if (param.getLoadChildComment() != null && param.getLoadChildComment()) {
+            return this.commentInfoMapper.selectListWithChildren(param);
+        }
         return this.commentInfoMapper.selectList(param);
     }
 
@@ -155,14 +158,18 @@ public class CommentInfoServiceImpl implements CommentInfoService {
             if (replyComment == null || !replyComment.getPostId().equals(comment.getPostId())) {
                 throw new BusinessException(ResponseCodeEnum.CODE_600);
             }
+            //判断是否为一级评论
+            //如果回复的评论的父级id为0，该评论的父级id为回复的评论的id
+            //如果回复的评论的父级id不为0，该评论的父级id为回复的评论的父级id
             if (replyComment.getParentId() == 0) {
                 comment.setParentId(replyComment.getCommentId());
             } else {
                 comment.setParentId(replyComment.getParentId());
                 comment.setReplyUserId(replyComment.getUserId());
             }
-            //todo 似乎要插入个人信息
             UserInfo userInfo = userInfoMapper.selectByUserId(replyComment.getUserId());
+            comment.setReplyNickName(userInfo.getNickName());
+            comment.setReplyAvatar(userInfo.getAvatar());
         } else {
             comment.setParentId(0);
         }

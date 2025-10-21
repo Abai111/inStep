@@ -8,6 +8,7 @@ import org.springframework.format.annotation.DateTimeFormat;
 import java.io.Serializable;
 import java.math.BigDecimal;
 import java.util.Date;
+import java.util.List;
 
 
 /**
@@ -77,6 +78,56 @@ public class CommentInfo implements Serializable {
 	 * 热度值
 	 */
 	private BigDecimal heat;
+
+	private List<CommentInfo> children;
+
+	private String nickName;
+
+	private String avatar;
+
+	private String replyNickName;
+
+	private String replyAvatar;
+
+	public List<CommentInfo> getChildren() {
+		return children;
+	}
+
+	public void setChildren(List<CommentInfo> children) {
+		this.children = children;
+	}
+
+	public String getNickName() {
+		return nickName;
+	}
+
+	public void setNickName(String nickName) {
+		this.nickName = nickName;
+	}
+
+	public String getAvatar() {
+		return avatar;
+	}
+
+	public void setAvatar(String avatar) {
+		this.avatar = avatar;
+	}
+
+	public String getReplyNickName() {
+		return replyNickName;
+	}
+
+	public void setReplyNickName(String replyNickName) {
+		this.replyNickName = replyNickName;
+	}
+
+	public String getReplyAvatar() {
+		return replyAvatar;
+	}
+
+	public void setReplyAvatar(String replyAvatar) {
+		this.replyAvatar = replyAvatar;
+	}
 
 	public Integer getCommentId() {
 		return this.commentId;

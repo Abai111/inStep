@@ -37,8 +37,8 @@
 		c
 		.
 		comment_id
-		,c.parent_id,c.user_id,c.reply_user_id,c.post_id,
-		 c.content,c.image,c.like_count
+		,c.parent_id,c.user_id,c.reply_user_id,c.post_id,c.post_user_id,
+		 c.content,c.image,c.like_count,c.hate_count,c.post_time,c.heat
 	</sql>
 
 	<sql id="base_condition_filed">
@@ -105,11 +105,54 @@
 		</where>
 	</sql>
 
+	<!--这里单独定义一个resultMap 如果放到 restMap中就会递归调用 -->
+	<resultMap id="base_result_map_children" type="com.aba1.entity.po.CommentInfo" extends="base_result_map">
+		<collection property="children" column="comment_id"
+					select="com.aba1.mappers.CommentInfoMapper.selectChildComment">
+		</collection>
+	</resultMap>
+
+	<select id="selectChildComment" resultMap="base_result_map">
+		select u.nick_name  nickName,
+			   u.avatar     avatar,
+			   u2.nick_name replyNickName,
+			   u2.avatar    replyAvatar,
+			   c.*
+		from comment_info c
+				 inner join user_info u on c.user_id = u.user_id
+				 left join user_info u2 on c.reply_user_id = u2.user_id
+		where parent_id = #{commentId}
+		order by c.comment_id asc
+	</select>
+
+	<!-- 根据条件查询列表（包含子评论）-->
+	<select id="selectListWithChildren" resultMap="base_result_map_children">
+		select u.nick_name nickName,u.avatar avatar,
+		<include refid="base_column_list"/>
+		from comment_info c
+		left join user_info u on c.user_id=u.user_id
+		<include refid="query_condition"/>
+		<if test="query.orderBy!=null">
+			order by ${query.orderBy}
+		</if>
+		<if test="query.simplePage!=null">
+			limit #{query.simplePage.start},#{query.simplePage.end}
+		</if>
+	</select>
+
 	<!-- 查询集合-->
 	<select id="selectList" resultMap="base_result_map">
 		SELECT
 		<include refid="base_column_list"/>
+		<if test="query.queryPostInfo">
+			,p.post_name,u.nick_name,u.avatar,u2.nick_name replyNickName
+		</if>
 		FROM comment_info c
+		<if test="query.queryPostInfo">
+			inner join post_info p on c.post_id=p.post_id
+			left join user_info u on c.user_id=u.user_id
+			left join user_info u2 on c.reply_user_id=u2.user_id
+		</if>
 		<include refid="query_condition"/>
 		<if test="query.orderBy!=null">
 			order by ${query.orderBy}
