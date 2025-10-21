@@ -1,6 +1,7 @@
 package com.aba1.service.impl;
 
 import com.aba1.component.RedisComponent;
+import com.aba1.entity.config.AppConfig;
 import com.aba1.entity.dto.TokenUserInfoDto;
 import com.aba1.entity.enums.PageSize;
 import com.aba1.entity.enums.SexTypeEnum;
@@ -27,6 +28,9 @@ import java.util.List;
  */
 @Service("userInfoService")
 public class UserInfoServiceImpl implements UserInfoService {
+
+    @Resource
+    private AppConfig appConfig;
 
     @Resource
     private UserInfoMapper<UserInfo, UserInfoQuery> userInfoMapper;
@@ -187,6 +191,7 @@ public class UserInfoServiceImpl implements UserInfoService {
     public void register(String phone) {
         UserInfo userInfo = new UserInfo();
         userInfo.setNickName("用户" + phone.substring(7));
+        userInfo.setAvatar(appConfig.getDefaultAvatar());
         userInfo.setPhone(phone);
         userInfo.setSex(SexTypeEnum.UNKNOWN.getCode());
         userInfo.setPersonIntroduction("TA还没有设置个性签名");
