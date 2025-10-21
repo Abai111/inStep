@@ -1,15 +1,23 @@
 package com.aba1.photoweb.controller;
 
+import com.aba1.entity.config.AppConfig;
+import com.aba1.entity.constants.Constants;
+import com.aba1.entity.enums.DateTimePatternEnum;
 import com.aba1.entity.po.UserInfo;
 import com.aba1.entity.vo.ResponseVO;
 import com.aba1.service.UserFocusService;
 import com.aba1.service.UserInfoService;
-import org.springframework.web.bind.annotation.RequestBody;
+import com.aba1.utils.DateUtil;
+import com.aba1.utils.StringTools;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import javax.annotation.Resource;
 import javax.validation.constraints.NotEmpty;
+import java.io.File;
+import java.io.IOException;
+import java.util.Date;
 
 /**
  * 用户中心
@@ -17,6 +25,9 @@ import javax.validation.constraints.NotEmpty;
 @RestController
 @RequestMapping("/UserCenter")
 public class UserCenterController extends ABaseController {
+
+    @Resource
+    private AppConfig appConfig;
 
     @Resource
     private UserFocusService userFocusService;
@@ -36,9 +47,34 @@ public class UserCenterController extends ABaseController {
      * 修改用户信息
      */
     @RequestMapping("/updateUserInfo")
-    public ResponseVO updateUserInfo(@RequestBody UserInfo bean) {
+    public ResponseVO updateUserInfo(@NotEmpty String nickName,
+                                     @NotEmpty MultipartFile avatar,
+                                     @NotEmpty Integer sex,
+                                     String personIntroduction) throws IOException {
+        UserInfo bean = new UserInfo();
+        bean.setNickName(nickName);
+        bean.setAvatar(saveUploadFile(avatar));
+        bean.setSex(sex);
+        bean.setPersonIntroduction(personIntroduction);
         userInfoService.updateUserInfoByUserId(bean, getTokenUserInfoDto().getUserId());
+        //todo 用户信息更新之后应当同步更新redis信息
+
         return getSuccessResponseVO(null);
+    }
+
+    private String saveUploadFile(MultipartFile avatar) throws IOException {
+        String month = DateUtil.format(new Date(), DateTimePatternEnum.YYYYMM.getPattern());
+        String folder = appConfig.getProjectFolder() + Constants.FILE_FOLDER + Constants.FILE_IMAGE_AVATAR + month;
+        File folderFile = new File(folder);
+        if (!folderFile.exists()) {
+            folderFile.mkdirs();
+        }
+        String fileName = avatar.getOriginalFilename();
+        String fileSuffix = fileName.substring(fileName.lastIndexOf("."));
+        String realFileName = StringTools.getRandomString(Constants.LENGTH_30) + fileSuffix;
+        String filePath = folder + "/" + realFileName;
+        avatar.transferTo(new File(filePath));
+        return Constants.FILE_IMAGE_AVATAR + month + "/" + realFileName;
     }
 
 
@@ -87,4 +123,5 @@ public class UserCenterController extends ABaseController {
     public ResponseVO loadUserCollection() {
         return getSuccessResponseVO(null);
     }
+
 }

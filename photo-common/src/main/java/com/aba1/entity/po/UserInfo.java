@@ -64,7 +64,7 @@ public class UserInfo implements Serializable {
     @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private Date lastLoginTime;
 
-    //todo
+    //todo 点赞收藏等计数
 
     public Integer getUserId() {
         return this.userId;

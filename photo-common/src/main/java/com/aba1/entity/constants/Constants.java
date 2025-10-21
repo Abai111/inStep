@@ -32,5 +32,7 @@ public class Constants {
 
     public static final String FILE_IMAGE_WANTED = FILE_IMAGE + "wanted/";
 
+    public static final String FILE_IMAGE_AVATAR = FILE_IMAGE + "avatar/";
+
     public static final String TOKEN_WEB = "token";
 }
