@@ -46,3 +46,4 @@ admin:
   password: admin123
 project:
   folder: f:/webser/photo_shop/
+  default-avatar: image/avatar/default.jpg
