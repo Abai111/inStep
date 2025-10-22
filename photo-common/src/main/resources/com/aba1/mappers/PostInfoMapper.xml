@@ -120,8 +120,9 @@
 	<select id="selectList" resultMap="base_result_map">
 		SELECT
 		<include refid="base_column_list"/>
-		,u.avatar,u.nick_name
+		,u.avatar,u.nick_name ,c.name categoryName
 		FROM post_info p JOIN user_info u on p.user_id = u.user_id
+		JOIN category_info c on p.category_id = c.category_id
 		<include refid="query_condition"/>
 		<if test="query.orderBy!=null">
 			order by ${query.orderBy}
@@ -481,7 +482,10 @@
 	<select id="selectByPostId" resultMap="base_result_map">
 		select
 		<include refid="base_column_list"/>
-		from post_info p where post_id=#{postId}
+		,u.avatar,u.nick_name,c.name categoryName
+		FROM post_info p JOIN user_info u on p.user_id = u.user_id
+		JOIN category_info c on p.category_id = c.category_id
+		where post_id=#{postId}
 	</select>
 
 	<update id="updateCountInfo">

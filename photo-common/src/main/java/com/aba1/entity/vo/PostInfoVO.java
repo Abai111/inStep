@@ -89,6 +89,19 @@ public class PostInfoVO {
      */
     private String nickName;
 
+    /**
+     * 类别名称
+     */
+    private String categoryName;
+
+    public String getCategoryName() {
+        return categoryName;
+    }
+
+    public void setCategoryName(String categoryName) {
+        this.categoryName = categoryName;
+    }
+
     public Integer getCollectCount() {
         return collectCount;
     }
