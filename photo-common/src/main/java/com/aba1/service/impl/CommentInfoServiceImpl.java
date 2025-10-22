@@ -86,9 +86,22 @@ public class CommentInfoServiceImpl implements CommentInfoService {
             // 为每个父评论加载子评论
             if (parentList != null && !parentList.isEmpty()) {
                 for (CommentInfo parentComment : parentList) {
-                    // 查询子评论
-                    List<CommentInfo> children = this.commentInfoMapper.selectChildComment(parentComment.getCommentId());
+                    // 获取子评论总数
+                    Integer childCommentCount = this.commentInfoMapper.selectChildCommentCount(parentComment.getCommentId());
+                    parentComment.setChildCommentCount(childCommentCount);
+
+                    // 设置首次加载数量（默认为2条）
+                    Integer firstLoadCount = param.getChildCommentFirstLoadCount() != null ? param.getChildCommentFirstLoadCount() : 2;
+
+                    // 查询前N条子评论
+                    List<CommentInfo> children = this.commentInfoMapper.selectChildCommentByPage(
+                            parentComment.getCommentId(), 0, firstLoadCount);
                     parentComment.setChildren(children);
+
+                    // 设置子评论分页信息
+                    parentComment.setChildCommentFirstLoadCount(firstLoadCount);
+                    parentComment.setChildCommentLoadCount(param.getChildCommentLoadCount() != null ? param.getChildCommentLoadCount() : 8);
+                    parentComment.setChildCommentPageNo(1); // 首次加载为第1页
                 }
             }
 
@@ -246,5 +259,29 @@ public class CommentInfoServiceImpl implements CommentInfoService {
             //删除所有子评论数
             this.postInfoMapper.updateCountInfo(String.valueOf(postInfo.getPostId()), UserActionTypeEnum.POST_COMMENT.getFieldName(), -commentCount);
         }
+    }
+
+    @Override
+    public List<CommentInfo> loadMoreChildComments(Integer commentId, Integer pageNo, Integer loadCount) {
+        // 验证参数
+        if (commentId == null || commentId <= 0) {
+            throw new BusinessException(ResponseCodeEnum.CODE_600);
+        }
+
+        if (pageNo == null || pageNo <= 0) {
+            pageNo = 1;
+        }
+
+        if (loadCount == null || loadCount <= 0) {
+            loadCount = 8; // 默认每次加载8条
+        }
+
+        // 计算起始位置
+        int start = (pageNo - 1) * loadCount;
+
+        // 查询子评论
+        List<CommentInfo> childComments = this.commentInfoMapper.selectChildCommentByPage(commentId, start, loadCount);
+
+        return childComments;
     }
 }

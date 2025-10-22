@@ -82,12 +82,51 @@ public class CommentInfoQuery extends BaseParam {
 	 */
 	private Boolean loadChildComment;
 
+	/**
+	 * 子评论首次加载数量
+	 */
+	private Integer childCommentFirstLoadCount;
+
+	/**
+	 * 子评论每次加载数量
+	 */
+	private Integer childCommentLoadCount;
+
+	/**
+	 * 子评论当前加载页数
+	 */
+	private Integer childCommentPageNo;
+
 	public Boolean getLoadChildComment() {
 		return loadChildComment;
 	}
 
 	public void setLoadChildComment(Boolean loadChildComment) {
 		this.loadChildComment = loadChildComment;
+	}
+
+	public Integer getChildCommentFirstLoadCount() {
+		return childCommentFirstLoadCount;
+	}
+
+	public void setChildCommentFirstLoadCount(Integer childCommentFirstLoadCount) {
+		this.childCommentFirstLoadCount = childCommentFirstLoadCount;
+	}
+
+	public Integer getChildCommentLoadCount() {
+		return childCommentLoadCount;
+	}
+
+	public void setChildCommentLoadCount(Integer childCommentLoadCount) {
+		this.childCommentLoadCount = childCommentLoadCount;
+	}
+
+	public Integer getChildCommentPageNo() {
+		return childCommentPageNo;
+	}
+
+	public void setChildCommentPageNo(Integer childCommentPageNo) {
+		this.childCommentPageNo = childCommentPageNo;
 	}
 
 	public Integer getCommentId() {

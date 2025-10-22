@@ -37,4 +37,16 @@ public interface CommentInfoMapper<T, P> extends BaseMapper<T, P> {
      * 查询子评论
      */
     List<T> selectChildComment(@Param("commentId") Integer commentId);
+
+    /**
+     * 分页查询子评论
+     */
+    List<T> selectChildCommentByPage(@Param("commentId") Integer commentId,
+                                     @Param("start") Integer start,
+                                     @Param("limit") Integer limit);
+
+    /**
+     * 查询子评论总数
+     */
+    Integer selectChildCommentCount(@Param("commentId") Integer commentId);
 }

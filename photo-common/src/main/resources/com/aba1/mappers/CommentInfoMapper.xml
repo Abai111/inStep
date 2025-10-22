@@ -129,6 +129,26 @@
 		order by c.comment_id asc
 	</select>
 
+	<select id="selectChildCommentByPage" resultMap="base_result_map">
+		select u.nick_name  nickName,
+			   u.avatar     avatar,
+			   u2.nick_name replyNickName,
+			   u2.avatar    replyAvatar,
+			   c.*
+		from comment_info c
+				 inner join user_info u on c.user_id = u.user_id
+				 left join user_info u2 on c.reply_user_id = u2.user_id
+		where parent_id = #{commentId}
+		order by c.comment_id asc
+			limit #{start}, #{limit}
+	</select>
+
+	<select id="selectChildCommentCount" resultType="java.lang.Integer">
+		select count(1)
+		from comment_info c
+		where parent_id = #{commentId}
+	</select>
+
 	<!-- 根据条件查询列表（包含子评论）-->
 	<select id="selectListWithChildren" resultMap="base_result_map_children">
 		select u.nick_name nickName,u.avatar avatar,

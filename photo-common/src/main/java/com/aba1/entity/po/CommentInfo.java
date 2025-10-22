@@ -81,6 +81,26 @@ public class CommentInfo implements Serializable {
 
 	private List<CommentInfo> children;
 
+	/**
+	 * 子评论总数
+	 */
+	private Integer childCommentCount;
+
+	/**
+	 * 子评论首次加载数量
+	 */
+	private Integer childCommentFirstLoadCount;
+
+	/**
+	 * 子评论每次加载数量
+	 */
+	private Integer childCommentLoadCount;
+
+	/**
+	 * 子评论当前加载页数
+	 */
+	private Integer childCommentPageNo;
+
 	private String nickName;
 
 	private String avatar;
@@ -95,6 +115,38 @@ public class CommentInfo implements Serializable {
 
 	public void setChildren(List<CommentInfo> children) {
 		this.children = children;
+	}
+
+	public Integer getChildCommentCount() {
+		return childCommentCount;
+	}
+
+	public void setChildCommentCount(Integer childCommentCount) {
+		this.childCommentCount = childCommentCount;
+	}
+
+	public Integer getChildCommentFirstLoadCount() {
+		return childCommentFirstLoadCount;
+	}
+
+	public void setChildCommentFirstLoadCount(Integer childCommentFirstLoadCount) {
+		this.childCommentFirstLoadCount = childCommentFirstLoadCount;
+	}
+
+	public Integer getChildCommentLoadCount() {
+		return childCommentLoadCount;
+	}
+
+	public void setChildCommentLoadCount(Integer childCommentLoadCount) {
+		this.childCommentLoadCount = childCommentLoadCount;
+	}
+
+	public Integer getChildCommentPageNo() {
+		return childCommentPageNo;
+	}
+
+	public void setChildCommentPageNo(Integer childCommentPageNo) {
+		this.childCommentPageNo = childCommentPageNo;
 	}
 
 	public String getNickName() {

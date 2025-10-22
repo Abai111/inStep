@@ -94,4 +94,13 @@ public class CommentController extends ABaseController {
         commentInfoService.deleteComment(commentId, String.valueOf(getTokenUserInfoDto().getUserId()));
         return getSuccessResponseVO(null);
     }
+
+    /**
+     * 加载更多子评论
+     */
+    @RequestMapping("/loadMoreChildComments")
+    public ResponseVO loadMoreChildComments(@NotEmpty Integer commentId, Integer pageNo, Integer loadCount) {
+        List<CommentInfo> childComments = commentInfoService.loadMoreChildComments(commentId, pageNo, loadCount);
+        return getSuccessResponseVO(childComments);
+    }
 }
