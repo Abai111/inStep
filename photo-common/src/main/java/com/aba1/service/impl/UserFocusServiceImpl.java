@@ -159,4 +159,10 @@ public class UserFocusServiceImpl implements UserFocusService {
     public void cancelFocus(String userId, String focusUserId) {
         userFocusMapper.deleteByUserIdAndFocusUserId(userId, focusUserId);
     }
+
+    @Override
+    public Boolean isFocus(String userId, String focusUserId) {
+        UserFocus dbInfo = this.userFocusMapper.selectByUserIdAndFocusUserId(userId, focusUserId);
+        return dbInfo != null;
+    }
 }

@@ -73,4 +73,5 @@ public interface UserFocusService {
 
     void cancelFocus(String userId, String focusUserId);
 
+    Boolean isFocus(String userId, String focusUserId);
 }
