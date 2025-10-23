@@ -72,6 +72,7 @@ public class CommentInfoServiceImpl implements CommentInfoService {
             CommentInfoQuery parentQuery = new CommentInfoQuery();
             parentQuery.setPostId(param.getPostId());
             parentQuery.setParentId(0); // 只查询父评论
+            parentQuery.setOrderBy(param.getOrderBy());
 
             // 只查询父评论进行分页
             int count = this.findCountByParam(parentQuery);

@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 import javax.annotation.Resource;
 import javax.validation.constraints.NotEmpty;
 import javax.validation.constraints.Size;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -53,6 +54,9 @@ public class CommentController extends ABaseController {
         commentInfo.setPostId(postId);
         commentInfo.setUserId(tokenUserInfoDto.getUserId());
         commentInfo.setContent(content);
+        commentInfo.setLikeCount(0);
+        commentInfo.setHateCount(0);
+        commentInfo.setHeat(BigDecimal.ZERO);
         commentInfo.setImage(imgPath);
         commentInfoService.postComment(commentInfo, replyCommentId);
         return getSuccessResponseVO(commentInfo);
@@ -68,7 +72,7 @@ public class CommentController extends ABaseController {
         commentInfoQuery.setPostId(postId);
         commentInfoQuery.setPageNo(pageNo);
         commentInfoQuery.setLoadChildComment(true);
-        String orderBy = orderType == null || orderType == 0 ? "heat desc" : "post_time desc";
+        String orderBy = orderType == null || orderType == 0 ? "heat desc" : "post_time asc";
         commentInfoQuery.setOrderBy(orderBy);
         PaginationResultVO<CommentInfo> commentListByPage = commentInfoService.findListByPage(commentInfoQuery);
         CommentInfoResultVO resultVO = new CommentInfoResultVO();
