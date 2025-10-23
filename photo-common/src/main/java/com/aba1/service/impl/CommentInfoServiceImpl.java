@@ -278,7 +278,12 @@ public class CommentInfoServiceImpl implements CommentInfoService {
         }
 
         // 计算起始位置
-        int start = (pageNo - 1) * loadCount;
+        int start;
+        if (pageNo == 1) {
+            start = 2;  // 第一页跳过前两条
+        } else {
+            start = (pageNo - 1) * loadCount + 2;  // 后续页继续跳过
+        }
 
         // 查询子评论
         List<CommentInfo> childComments = this.commentInfoMapper.selectChildCommentByPage(commentId, start, loadCount);
