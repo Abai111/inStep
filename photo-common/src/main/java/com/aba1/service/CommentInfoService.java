@@ -75,9 +75,8 @@ public interface CommentInfoService {
 
     /**
      * 加载更多子评论
-     *
      * @param commentId 父评论ID
-     * @param pageNo    当前页码
+     * @param pageNo 当前页码
      * @param loadCount 加载数量
      * @return 子评论列表
      */
