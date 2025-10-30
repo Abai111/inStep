@@ -95,6 +95,9 @@ public class UserCenterController extends ABaseController {
      */
     @RequestMapping("/isFocus")
     public ResponseVO isFocus(@NotEmpty String focusUserId) {
+        if (String.valueOf(getTokenUserInfoDto().getUserId()).equals(focusUserId)) {
+            return getSuccessResponseVO(null);
+        }
         Boolean isFocus = userFocusService.isFocus(String.valueOf(getTokenUserInfoDto().getUserId()), focusUserId);
         return getSuccessResponseVO(isFocus);
     }
