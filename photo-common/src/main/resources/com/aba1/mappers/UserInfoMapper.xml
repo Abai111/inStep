@@ -23,6 +23,8 @@
         <result column="last_login_ip" property="lastLoginIp"/>
         <!--最后登录时间-->
         <result column="last_login_time" property="lastLoginTime"/>
+        <!--身份标识-->
+        <result column="identify" property="identify"/>
     </resultMap>
 
 
@@ -32,7 +34,7 @@
         .
         user_id
         ,u.nick_name,u.avatar,u.phone,u.password,
-		 u.sex,u.person_introduction,u.last_login_ip,u.last_login_time
+		 u.sex,u.person_introduction,u.last_login_ip,u.last_login_time,u.identify
     </sql>
 
     <sql id="base_condition_filed">
@@ -153,6 +155,9 @@
             <if test="bean.lastLoginTime != null">
                 last_login_time,
             </if>
+            <if test="bean.identify != null">
+                identify,
+            </if>
         </trim>
         <trim prefix="values (" suffix=")" suffixOverrides=",">
             <if test="bean.nickName!=null">
@@ -178,6 +183,9 @@
             </if>
             <if test="bean.lastLoginTime!=null">
                 #{bean.lastLoginTime},
+            </if>
+            <if test="bean.identify != null">
+                #{bean.identify},
             </if>
         </trim>
     </insert>
@@ -213,6 +221,9 @@
             <if test="bean.lastLoginTime != null">
                 last_login_time,
             </if>
+            <if test="bean.identify != null">
+                identify,
+            </if>
         </trim>
         <trim prefix="values (" suffix=")" suffixOverrides=",">
             <if test="bean.userId!=null">
@@ -242,6 +253,9 @@
             <if test="bean.lastLoginTime!=null">
                 #{bean.lastLoginTime},
             </if>
+            <if test="bean.identify != null">
+                identify = VALUES(identify),
+            </if>
         </trim>
         on DUPLICATE key update
         <trim prefix="" suffix="" suffixOverrides=",">
@@ -269,6 +283,9 @@
             <if test="bean.lastLoginTime!=null">
                 last_login_time = VALUES(last_login_time),
             </if>
+            <if test="bean.identify != null">
+                identify = VALUES(identify),
+            </if>
         </trim>
     </insert>
 
@@ -283,7 +300,8 @@
         sex,
         person_introduction,
         last_login_ip,
-        last_login_time
+        last_login_time,
+        identify
         )values
         <foreach collection="list" item="item" separator=",">
             (
@@ -294,7 +312,8 @@
             #{item.sex},
             #{item.personIntroduction},
             #{item.lastLoginIp},
-            #{item.lastLoginTime}
+            #{item.lastLoginTime},
+            #{item.identify}
             )
         </foreach>
     </insert>
@@ -309,7 +328,8 @@
         sex,
         person_introduction,
         last_login_ip,
-        last_login_time
+        last_login_time,
+        identify
         )values
         <foreach collection="list" item="item" separator=",">
             (
@@ -320,7 +340,8 @@
             #{item.sex},
             #{item.personIntroduction},
             #{item.lastLoginIp},
-            #{item.lastLoginTime}
+            #{item.lastLoginTime},
+            #{item.identify}
             )
         </foreach>
         on DUPLICATE key update
@@ -331,7 +352,8 @@
         sex = VALUES(sex),
         person_introduction = VALUES(person_introduction),
         last_login_ip = VALUES(last_login_ip),
-        last_login_time = VALUES(last_login_time)
+        last_login_time = VALUES(last_login_time),
+        identify = VALUES(identify)
     </insert>
 
     <!--多条件修改-->
@@ -361,6 +383,9 @@
             </if>
             <if test="bean.lastLoginTime != null">
                 last_login_time = #{bean.lastLoginTime},
+            </if>
+            <if test="bean.identify != null">
+                identify = #{bean.identify},
             </if>
         </set>
         <include refid="query_condition"/>
@@ -399,6 +424,9 @@
             </if>
             <if test="bean.lastLoginTime != null">
                 last_login_time = #{bean.lastLoginTime},
+            </if>
+            <if test="bean.identify != null">
+                identify = #{bean.identify},
             </if>
         </set>
         where user_id=#{userId}
@@ -442,6 +470,9 @@
             </if>
             <if test="bean.lastLoginTime != null">
                 last_login_time = #{bean.lastLoginTime},
+            </if>
+            <if test="bean.identify != null">
+                identify = #{bean.identify},
             </if>
         </set>
         where phone=#{phone}

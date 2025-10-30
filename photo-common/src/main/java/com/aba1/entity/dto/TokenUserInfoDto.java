@@ -17,6 +17,17 @@ public class TokenUserInfoDto implements Serializable {
 
     private String ipAddress;
 
+    private Integer identify;
+
+
+    public Integer getIdentify() {
+        return identify;
+    }
+
+    public void setIdentify(Integer identify) {
+        this.identify = identify;
+    }
+
     public Long getExpireAt() {
         return expireAt;
     }
