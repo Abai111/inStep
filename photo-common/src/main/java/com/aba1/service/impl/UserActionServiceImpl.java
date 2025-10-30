@@ -182,7 +182,7 @@ public class UserActionServiceImpl implements UserActionService {
             throw new BusinessException(ResponseCodeEnum.CODE_600);
         }
         // 查询数据库中的用户操作记录
-        UserAction dbUserAction = this.getUserActionByPostIdAndCommentIdAndActionTypeAndUserId(bean.getPostId(), bean.getCommentId(), bean.getActionType(), bean.getUserId());
+        UserAction dbUserAction = this.getUserActionByPostIdAndCommentIdAndActionTypeAndUserId(bean.getPostId(), bean.getCommentId() == null ? 0 : bean.getCommentId(), bean.getActionType(), bean.getUserId());
         switch (userActionTypeEnum) {
             // 帖子点赞，收藏
             case POST_LIKE:
@@ -196,7 +196,7 @@ public class UserActionServiceImpl implements UserActionService {
                 }
                 // 更新帖子的点赞数或收藏数
                 Integer changeCount = dbUserAction == null ? 1 : -1;
-                postInfoMapper.updateCountInfo(bean.getPostId(), userActionTypeEnum.getField(), changeCount);
+                postInfoMapper.updateCountInfo(bean.getPostId(), userActionTypeEnum.getFieldName(), changeCount);
                 //TODO 更新elasticsearch收藏数量
                 break;
             // 评论点赞，讨厌
@@ -219,9 +219,9 @@ public class UserActionServiceImpl implements UserActionService {
                 changeCount = dbUserAction == null ? 1 : -1;
                 Integer opposeChangeCount = changeCount * -1;
                 commentInfoMapper.updateCountInfo(bean.getCommentId(),
-                        userActionTypeEnum.getField(),
+                        userActionTypeEnum.getFieldName(),
                         changeCount,
-                        opposeAction == null ? null : opposeTypeEnum.getField(),
+                        opposeAction == null ? null : opposeTypeEnum.getFieldName(),
                         opposeChangeCount);
                 break;
         }
