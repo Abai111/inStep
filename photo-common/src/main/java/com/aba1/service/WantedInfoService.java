@@ -3,6 +3,7 @@ package com.aba1.service;
 import com.aba1.entity.po.WantedInfo;
 import com.aba1.entity.query.WantedInfoQuery;
 import com.aba1.entity.vo.PaginationResultVO;
+import com.aba1.entity.vo.WantedInfoVO;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
@@ -26,7 +27,7 @@ public interface WantedInfoService {
     /**
      * 分页查询
      */
-    PaginationResultVO<WantedInfo> findListByPage(WantedInfoQuery param);
+    PaginationResultVO<WantedInfoVO> findListByPage(WantedInfoQuery param);
 
     /**
      * 新增

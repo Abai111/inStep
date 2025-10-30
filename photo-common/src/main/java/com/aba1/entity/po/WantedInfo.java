@@ -25,7 +25,7 @@ public class WantedInfo implements Serializable {
 	private String title;
 
 	/**
-	 *
+	 * 标签
 	 */
 	private String tags;
 
@@ -58,6 +58,45 @@ public class WantedInfo implements Serializable {
 	 *
 	 */
 	private double money;
+
+	/**
+	 * 用户头像
+	 */
+	private String avatar;
+
+	/**
+	 * 用户昵称
+	 */
+	private String nickName;
+
+	/**
+	 * 类别名称
+	 */
+	private String categoryName;
+
+	public String getCategoryName() {
+		return categoryName;
+	}
+
+	public void setCategoryName(String categoryName) {
+		this.categoryName = categoryName;
+	}
+
+	public String getAvatar() {
+		return avatar;
+	}
+
+	public void setAvatar(String avatar) {
+		this.avatar = avatar;
+	}
+
+	public String getNickName() {
+		return nickName;
+	}
+
+	public void setNickName(String nickName) {
+		this.nickName = nickName;
+	}
 
 	public Integer getWantedId() {
 		return this.wantedId;

@@ -100,7 +100,10 @@
 	<select id="selectList" resultMap="base_result_map">
 		SELECT
 		<include refid="base_column_list"/>
+		,u.avatar,u.nick_name nickName ,c.name categoryName
 		FROM wanted_info w
+		LEFT JOIN user_info u ON w.user_id = u.user_id
+		LEFT JOIN category_info c ON w.category_id = c.category_id
 		<include refid="query_condition"/>
 		<if test="query.orderBy!=null">
 			order by ${query.orderBy}
@@ -435,7 +438,10 @@
 	<select id="selectByWantedId" resultMap="base_result_map">
 		select
 		<include refid="base_column_list"/>
-		from wanted_info w where wanted_id=#{wantedId}
+		,u.avatar,u.nick_name nickName,c.name categoryName
+		from wanted_info w join user_info u on w.user_id = u.user_id
+		join category_info c on w.category_id = c.category_id
+		where wanted_id=#{wantedId}
 	</select>
 
 </mapper>

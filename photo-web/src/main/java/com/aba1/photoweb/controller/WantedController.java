@@ -6,6 +6,7 @@ import com.aba1.entity.enums.DateTimePatternEnum;
 import com.aba1.entity.po.WantedImage;
 import com.aba1.entity.po.WantedInfo;
 import com.aba1.entity.query.WantedInfoQuery;
+import com.aba1.entity.vo.PaginationResultVO;
 import com.aba1.entity.vo.ResponseVO;
 import com.aba1.entity.vo.WantedInfoVO;
 import com.aba1.service.WantedImageService;
@@ -88,15 +89,21 @@ public class WantedController extends ABaseController {
     @RequestMapping("/findListByParam")
     public ResponseVO findListByParam(WantedInfoQuery param) {
 
-        List<WantedInfo> wantedInfoList = wantedService.findListByParam(param);
-        // 转换为VO对象
-        List<WantedInfoVO> wantedInfoVOList = CopyTools.copyList(wantedInfoList, WantedInfoVO.class);
-        for (WantedInfoVO wantedInfo : wantedInfoVOList) {
-            List<WantedImage> wantedImageList = wantedImageService.getWantedImageListByWantedId(wantedInfo.getWantedId());
-            wantedInfo.setWantedImagesPath(wantedImageList);
-        }
+        PaginationResultVO<WantedInfoVO> paginationResultVO = wantedService.findListByPage(param);
+        return getSuccessResponseVO(paginationResultVO);
+    }
 
-        return getSuccessResponseVO(wantedInfoVOList);
+    /**
+     * 根据wantedId查找招募
+     */
+    @RequestMapping("/findWantedInfoByWantedId")
+    public ResponseVO findWantedInfoByWantedId(Integer wantedId) {
+        WantedInfo wantedInfo = wantedService.getWantedInfoByWantedId(wantedId);
+        WantedInfoVO wantedInfoVO = CopyTools.copy(wantedInfo, WantedInfoVO.class);
+        List<WantedImage> wantedImageList = wantedImageService.getWantedImageListByWantedId(wantedId);
+        wantedInfoVO.setWantedImagesPath(wantedImageList);
+
+        return getSuccessResponseVO(wantedInfoVO);
     }
 
     /**

@@ -8,10 +8,12 @@ import com.aba1.entity.query.SimplePage;
 import com.aba1.entity.query.WantedImageQuery;
 import com.aba1.entity.query.WantedInfoQuery;
 import com.aba1.entity.vo.PaginationResultVO;
+import com.aba1.entity.vo.WantedInfoVO;
 import com.aba1.exception.BusinessException;
 import com.aba1.mappers.WantedImageMapper;
 import com.aba1.mappers.WantedInfoMapper;
 import com.aba1.service.WantedInfoService;
+import com.aba1.utils.CopyTools;
 import com.aba1.utils.StringTools;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -53,14 +55,22 @@ public class WantedInfoServiceImpl implements WantedInfoService {
      * 分页查询方法
      */
     @Override
-    public PaginationResultVO<WantedInfo> findListByPage(WantedInfoQuery param) {
+    public PaginationResultVO<WantedInfoVO> findListByPage(WantedInfoQuery param) {
         int count = this.findCountByParam(param);
         int pageSize = param.getPageSize() == null ? PageSize.SIZE15.getSize() : param.getPageSize();
 
         SimplePage page = new SimplePage(param.getPageNo(), count, pageSize);
         param.setSimplePage(page);
         List<WantedInfo> list = this.findListByParam(param);
-        PaginationResultVO<WantedInfo> result = new PaginationResultVO(count, page.getPageSize(), page.getPageNo(), page.getPageTotal(), list);
+        // 转换为VO对象
+        List<WantedInfoVO> wantedInfoVOList = CopyTools.copyList(list, WantedInfoVO.class);
+        for (WantedInfoVO wantedInfo : wantedInfoVOList) {
+            WantedImageQuery wantedImageQuery = new WantedImageQuery();
+            wantedImageQuery.setWantedId(wantedInfo.getWantedId());
+            List<WantedImage> wantedImageList = wantedImageMapper.selectList(wantedImageQuery);
+            wantedInfo.setWantedImagesPath(wantedImageList);
+        }
+        PaginationResultVO<WantedInfoVO> result = new PaginationResultVO(count, page.getPageSize(), page.getPageNo(), page.getPageTotal(), wantedInfoVOList);
         return result;
     }
 
