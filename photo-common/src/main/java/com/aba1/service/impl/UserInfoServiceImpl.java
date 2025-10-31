@@ -205,6 +205,8 @@ public class UserInfoServiceImpl implements UserInfoService {
         if (!checkCode.equals(code)) {
             throw new BusinessException("短信验证码错误");
         }
+        //清除短信验证码
+        redisComponent.cleanMessageCode(phone);
     }
 
     @Override

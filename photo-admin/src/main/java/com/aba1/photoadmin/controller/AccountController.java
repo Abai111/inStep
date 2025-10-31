@@ -6,13 +6,16 @@ import com.aba1.entity.constants.Constants;
 import com.aba1.entity.vo.ResponseVO;
 import com.aba1.exception.BusinessException;
 import com.aba1.redis.RedisUtils;
+import com.aba1.utils.StringTools;
 import com.wf.captcha.ArithmeticCaptcha;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import javax.annotation.Resource;
+import javax.servlet.http.Cookie;
 import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
 import javax.validation.constraints.NotEmpty;
 import java.util.HashMap;
 import java.util.Map;
@@ -50,6 +53,8 @@ public class AccountController extends ABaseController {
 
     @RequestMapping(value = "/login")
     public ResponseVO login(
+            HttpServletRequest request,
+            HttpServletResponse response,
             @NotEmpty String account,
             @NotEmpty String password, @NotEmpty String checkCode,
             @NotEmpty String checkCodeKey) {
@@ -61,9 +66,22 @@ public class AccountController extends ABaseController {
                 throw new BusinessException("账号或者密码错误");
             }
             String token = redisComponent.saveTokenInfo4Admin(account);
+            saveToken2Cookie(response, token);
             return getSuccessResponseVO(account);
         } finally {
             redisUtils.delete(Constants.REDIS_KEY_IMG_CODE + checkCodeKey);
+            Cookie[] cookies = request.getCookies();
+            String token = null;
+            if (cookies != null) {
+                for (Cookie cookie : cookies) {
+                    if (cookie.getName().equals(Constants.TOKEN_ADMIN)) {
+                        token = cookie.getValue();
+                    }
+                }
+            }
+            if (!StringTools.isEmpty(token)) {
+                redisComponent.cleanToken4Admin(token);
+            }
         }
     }
 

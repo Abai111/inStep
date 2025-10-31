@@ -1,12 +1,15 @@
 package com.aba1.photoadmin.controller;
 
+import com.aba1.entity.constants.Constants;
 import com.aba1.entity.enums.ResponseCodeEnum;
 import com.aba1.entity.vo.ResponseVO;
 import com.aba1.exception.BusinessException;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
+import javax.servlet.http.Cookie;
 import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
 
 
 public class ABaseController {
@@ -74,5 +77,12 @@ public class ABaseController {
             ip = request.getRemoteAddr();
         }
         return ip;
+    }
+
+    public void saveToken2Cookie(HttpServletResponse response, String token) {
+        Cookie cookie = new Cookie(Constants.TOKEN_ADMIN, token);
+        cookie.setMaxAge(-1);
+        cookie.setPath("/");
+        response.addCookie(cookie);
     }
 }

@@ -21,8 +21,18 @@ public class RedisComponent {
         redisUtils.setex(Constants.REDIS_KEY_SMS_CODE + phone, code, Constants.REDIS_KEY_EXPIRES_MINUTE * 5);
     }
 
+    /**
+     * 获取短信验证码
+     */
     public String getMessageCode(String phone) {
         return (String) redisUtils.get(Constants.REDIS_KEY_SMS_CODE + phone);
+    }
+
+    /**
+     * 清除短信验证码
+     */
+    public void cleanMessageCode(String phone) {
+        redisUtils.delete(Constants.REDIS_KEY_SMS_CODE + phone);
     }
 
     /**
@@ -46,6 +56,10 @@ public class RedisComponent {
         String token = UUID.randomUUID().toString();
         redisUtils.setex(Constants.REDIS_KEY_TOKEN_ADMIN + token, account, Constants.REDIS_KEY_EXPIRES_DAY);
         return token;
+    }
+
+    public void cleanToken4Admin(String token) {
+        redisUtils.delete(Constants.REDIS_KEY_TOKEN_ADMIN + token);
     }
 
     public void cleanAdminTokenInfo(String token) {

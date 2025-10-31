@@ -7,11 +7,15 @@ import com.aba1.entity.vo.RegisterLoginByCodeVO;
 import com.aba1.entity.vo.ResponseVO;
 import com.aba1.service.UserInfoService;
 import com.aba1.utils.CheckUtils;
+import com.aba1.utils.StringTools;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import javax.annotation.Resource;
+import javax.servlet.http.Cookie;
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
 import javax.validation.constraints.NotEmpty;
 
 @RestController("accountController")
@@ -44,13 +48,31 @@ public class AccountController extends ABaseController {
      * 登录
      */
     @RequestMapping("/login")
-    public ResponseVO login(@NotEmpty String phone,
+    public ResponseVO login(HttpServletRequest request,
+                            HttpServletResponse response,
+                            @NotEmpty String phone,
                             @NotEmpty String password) {
-        CheckUtils.checkPhone(phone);
-        CheckUtils.checkPassword(password);
-        String ip = getIpAddr();
-        TokenUserInfoDto tokenUserInfoDto = userInfoService.login(phone, password, ip);
-        return getSuccessResponseVO(tokenUserInfoDto);
+        try {
+            CheckUtils.checkPhone(phone);
+            CheckUtils.checkPassword(password);
+            String ip = getIpAddr();
+            TokenUserInfoDto tokenUserInfoDto = userInfoService.login(phone, password, ip);
+            saveToken2Cookie(response, tokenUserInfoDto.getToken());
+            return getSuccessResponseVO(tokenUserInfoDto);
+        } finally {
+            Cookie[] cookies = request.getCookies();
+            if (cookies != null) {
+                String token = null;
+                for (Cookie cookie : cookies) {
+                    if (Constants.TOKEN_WEB.equals(cookie.getName())) {
+                        token = cookie.getValue();
+                    }
+                }
+                if (!StringTools.isEmpty(token)) {
+                    redisComponent.clearUserTokenInfo(token);
+                }
+            }
+        }
     }
 
     /**
@@ -66,22 +88,22 @@ public class AccountController extends ABaseController {
         return getSuccessResponseVO(registerLoginByCodeVO);
     }
 
-    /**
-     * 验证码确认
-     */
-    @RequestMapping("/verifyCode")
-    public ResponseVO verifyCode(@NotEmpty String phone,
-                                 @NotEmpty String checkCode) {
-        CheckUtils.checkPhone(phone);
-        userInfoService.verifyCode(phone, checkCode);
-        return getSuccessResponseVO(null);
-    }
+//    /**
+//     * 验证码确认
+//     */
+//    @RequestMapping("/verifyCode")
+//    public ResponseVO verifyCode(@NotEmpty String phone,
+//                                 @NotEmpty String checkCode) {
+//        CheckUtils.checkPhone(phone);
+//        userInfoService.verifyCode(phone, checkCode);
+//        return getSuccessResponseVO(null);
+//    }
 
     /**
      * 自动登录
      */
     @RequestMapping("/autoLogin")
-    public ResponseVO autoLogin() {
+    public ResponseVO autoLogin(HttpServletResponse response) {
         TokenUserInfoDto tokenUserInfoDto = getTokenUserInfoDto();
         if (tokenUserInfoDto == null) {
             return getSuccessResponseVO(null);
@@ -89,6 +111,7 @@ public class AccountController extends ABaseController {
         //登录之后延长token有效期
         if (tokenUserInfoDto.getExpireAt() - System.currentTimeMillis() < Constants.REDIS_KEY_EXPIRES_DAY * 7) {
             redisComponent.saveTokenInfo(tokenUserInfoDto);
+            saveToken2Cookie(response, tokenUserInfoDto.getToken());
         }
         return getSuccessResponseVO(tokenUserInfoDto);
     }
@@ -102,9 +125,9 @@ public class AccountController extends ABaseController {
         return getSuccessResponseVO(null);
     }
 
-    /**
-     * 注册
-     */
+//    /**
+//     * 注册
+//     */
 //    @RequestMapping("/register")
 //    public ResponseVO register(@NotEmpty String phone, @NotEmpty String password) {
 //        CheckUtils.checkPhone(phone);
