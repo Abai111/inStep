@@ -10,7 +10,10 @@ import javax.annotation.Resource;
 import java.text.SimpleDateFormat;
 import java.util.*;
 
-@Service
+/**
+ * 用户行为统计服务实现类
+ */
+@Service("userActionStatisticService")
 public class UserActionStatisticServiceImpl implements UserActionStatisticService {
     @Resource
     private RedisUtils redisUtils;
