@@ -192,4 +192,11 @@ public class RedisUtils<V> {
         return list;
     }
 
+    /**
+     * 获取RedisTemplate实例
+     */
+    public RedisTemplate<String, V> getRedisTemplate() {
+        return redisTemplate;
+    }
+
 }

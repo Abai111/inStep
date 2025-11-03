@@ -1,6 +1,7 @@
 package com.aba1.service.impl;
 
 import cn.hutool.core.date.DateTime;
+import com.aba1.annotation.UserActionStatistic;
 import com.aba1.entity.enums.PageSize;
 import com.aba1.entity.enums.ResponseCodeEnum;
 import com.aba1.entity.enums.UserActionTypeEnum;
@@ -168,6 +169,7 @@ public class UserActionServiceImpl implements UserActionService {
     }
 
     @Override
+    @UserActionStatistic
     public void saveAction(UserAction bean) {
         // 校验帖子是否存在
         PostInfo postInfo = postInfoMapper.selectByPostId(Integer.valueOf(bean.getPostId()));
