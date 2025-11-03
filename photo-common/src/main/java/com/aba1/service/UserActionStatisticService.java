@@ -20,7 +20,7 @@ public interface UserActionStatisticService {
      * @param date       统计日期（格式：yyyyMMdd）
      * @return 统计结果Map，key为用户ID，value为操作次数
      */
-    public Map<String, Integer> getUserActionStatistic(UserActionTypeEnum actionType, int period,
+    Map<String, Integer> getUserActionStatistic(UserActionTypeEnum actionType, int period,
                                                        String targetId, String date);
 
     /**
@@ -32,7 +32,7 @@ public interface UserActionStatisticService {
      * @param date       统计日期（格式：yyyyMMdd）
      * @return 该用户的操作次数
      */
-    public Integer getUserActionCount(String userId, UserActionTypeEnum actionType,
+    Integer getUserActionCount(String userId, UserActionTypeEnum actionType,
                                       int period, String date);
 
     /**
@@ -44,7 +44,7 @@ public interface UserActionStatisticService {
      * @param limit      返回数量限制
      * @return 热门目标ID列表（按操作次数降序）
      */
-    public List<String> getHotTargets(UserActionTypeEnum actionType, int period,
+    List<String> getHotTargets(UserActionTypeEnum actionType, int period,
                                       String date, int limit);
 
     /**
@@ -55,7 +55,7 @@ public interface UserActionStatisticService {
      * @param date       统计日期（格式：yyyyMMdd）
      * @return 总操作次数
      */
-    public Integer getTotalActionCount(UserActionTypeEnum actionType, int period, String date);
+    Integer getTotalActionCount(UserActionTypeEnum actionType, int period, String date);
 
     /**
      * 获取最近N天的统计数据
@@ -65,7 +65,7 @@ public interface UserActionStatisticService {
      * @param days       最近天数
      * @return 按日期分组的统计数据
      */
-    public Map<String, Integer> getRecentDaysStatistic(UserActionTypeEnum actionType,
+    Map<String, Integer> getRecentDaysStatistic(UserActionTypeEnum actionType,
                                                        int period, int days);
 
     /**
