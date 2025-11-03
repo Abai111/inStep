@@ -3,10 +3,12 @@ package com.aba1.aspect;
 import com.aba1.annotation.UserActionStatistic;
 import com.aba1.entity.constants.Constants;
 import com.aba1.entity.enums.UserActionTypeEnum;
+import com.aba1.entity.po.CommentInfo;
 import com.aba1.entity.po.PostInfo;
 import com.aba1.entity.po.UserAction;
 import com.aba1.entity.query.UserActionQuery;
 import com.aba1.redis.RedisUtils;
+import com.aba1.service.CommentInfoService;
 import com.aba1.service.PostInfoService;
 import com.aba1.service.UserActionService;
 import org.aspectj.lang.ProceedingJoinPoint;
@@ -43,6 +45,9 @@ public class UserActionStatisticAspect {
 
     @Resource
     private PostInfoService postInfoService;
+
+    @Resource
+    private CommentInfoService commentInfoService;
 
     /**
      * 切点定义：拦截带有@UserActionStatistic注解的方法
@@ -200,8 +205,13 @@ public class UserActionStatisticAspect {
                     break;
                 case COMMENT_LIKE:
                 case COMMENT_HATE:
-                    // TODO: 如果需要基于评论创建时间，可以在这里实现
-                    // 暂时使用当前时间
+                    // 获取评论创建时间
+                    if (userAction.getCommentId() != null && userAction.getCommentId() > 0) {
+                        CommentInfo commentInfo = commentInfoService.getCommentInfoByCommentId(userAction.getCommentId());
+                        if (commentInfo != null && commentInfo.getPostTime() != null) {
+                            return commentInfo.getPostTime();
+                        }
+                    }
                     break;
             }
         } catch (Exception e) {
