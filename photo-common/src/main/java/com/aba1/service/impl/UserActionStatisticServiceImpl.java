@@ -61,46 +61,6 @@ public class UserActionStatisticServiceImpl implements UserActionStatisticServic
         return score != null ? score.intValue() : 0;
     }
 
-    /**
-     * 获取热门帖子/评论统计
-     *
-     * @param actionType 行为类型
-     * @param period     统计周期（天）
-     * @param date       统计日期（格式：yyyyMMdd）
-     * @param limit      返回数量限制
-     * @return 热门目标ID列表（按操作次数降序）
-     */
-    public List<String> getHotTargets(UserActionTypeEnum actionType, int period,
-                                      String date, int limit) {
-        // 生成模式匹配的key
-        String keyPattern = generateKeyPattern(actionType, period, date);
-
-        Set<String> keys = redisUtils.getByKeyPrefix(keyPattern);
-        Map<String, Integer> targetStats = new HashMap<>();
-
-        // 统计每个目标的累计操作次数
-        for (String key : keys) {
-            // 从key中提取目标ID
-            String targetId = extractTargetIdFromKey(key, actionType);
-            if (targetId != null) {
-                // 获取该key的总操作次数（所有用户的操作次数之和）
-                Long totalCount = redisUtils.getRedisTemplate().opsForZSet().zCard(key);
-                targetStats.put(targetId, totalCount != null ? totalCount.intValue() : 0);
-            }
-        }
-
-        // 按操作次数降序排序
-        List<Map.Entry<String, Integer>> sortedList = new ArrayList<>(targetStats.entrySet());
-        sortedList.sort((a, b) -> b.getValue().compareTo(a.getValue()));
-
-        // 返回前limit个热门目标
-        List<String> result = new ArrayList<>();
-        for (int i = 0; i < Math.min(limit, sortedList.size()); i++) {
-            result.add(sortedList.get(i).getKey());
-        }
-
-        return result;
-    }
 
     /**
      * 获取指定日期的统计汇总

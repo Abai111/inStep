@@ -2,7 +2,6 @@ package com.aba1.service;
 
 import com.aba1.entity.enums.UserActionTypeEnum;
 
-import java.util.List;
 import java.util.Map;
 
 /**
@@ -34,18 +33,6 @@ public interface UserActionStatisticService {
      */
     Integer getUserActionCount(String userId, UserActionTypeEnum actionType,
                                       int period, String date);
-
-    /**
-     * 获取热门帖子/评论统计
-     *
-     * @param actionType 行为类型
-     * @param period     统计周期（天）
-     * @param date       统计日期（格式：yyyyMMdd）
-     * @param limit      返回数量限制
-     * @return 热门目标ID列表（按操作次数降序）
-     */
-    List<String> getHotTargets(UserActionTypeEnum actionType, int period,
-                                      String date, int limit);
 
     /**
      * 获取指定日期的统计汇总
