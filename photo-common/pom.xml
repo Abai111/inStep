@@ -107,6 +107,12 @@
             <version>5.8.38</version>
         </dependency>
 
+        <!-- QLExpress规则引擎 -->
+        <dependency>
+            <groupId>com.alibaba</groupId>
+            <artifactId>qlexpress4</artifactId>
+        </dependency>
+
     </dependencies>
 
 </project>

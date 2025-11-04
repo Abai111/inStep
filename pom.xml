@@ -41,6 +41,7 @@
         <captcha.verion>1.6.2</captcha.verion>
         <es.version>3.3.2</es.version>
         <hutool.version>5.8.38</hutool.version>
+        <QLExpress.version>4.0.4</QLExpress.version>
     </properties>
 
     <dependencyManagement>
@@ -141,6 +142,13 @@
                 <groupId>cn.hutool</groupId>
                 <artifactId>hutool-http</artifactId>
                 <version>5.8.38</version>
+            </dependency>
+
+            <!-- QLExpress规则引擎 -->
+            <dependency>
+                <groupId>com.alibaba</groupId>
+                <artifactId>qlexpress4</artifactId>
+                <version>${QLExpress.version}</version>
             </dependency>
 
         </dependencies>
