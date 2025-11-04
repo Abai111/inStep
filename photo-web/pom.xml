@@ -35,7 +35,7 @@
                 <artifactId>spring-boot-maven-plugin</artifactId>
                 <version>2.2.6.RELEASE</version>
                 <configuration>
-                    <mainClass>com.aba1.photoweb.PhotoWebApplicationn</mainClass>
+                    <mainClass>com.aba1.photoweb.PhotoWebApplication</mainClass>
                 </configuration>
             </plugin>
         </plugins>
