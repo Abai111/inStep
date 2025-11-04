@@ -1,0 +1,409 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aba1.mappers.SystemNotificationMapper">
+
+    <!--实体映射-->
+    <resultMap id="base_result_map" type="com.aba1.entity.po.SystemNotification">
+        <!--消息id-->
+        <id column="message_id" property="messageId"/>
+        <!--发送者id-->
+        <result column="sender_id" property="senderId"/>
+        <!--接收者id-->
+        <result column="receiver_id" property="receiverId"/>
+        <!--通知内容-->
+        <result column="content" property="content"/>
+        <!--发送时间-->
+        <result column="send_time" property="sendTime"/>
+        <!--已读状态：0-未读 1-已读-->
+        <result column="read_status" property="readStatus"/>
+        <!--通知类型：1-系统消息 2-点赞 3-收藏 4-评论 5-关注-->
+        <result column="notification_type" property="notificationType"/>
+        <!--相关ID（如帖子ID、评论ID等）-->
+        <result column="related_id" property="relatedId"/>
+        <!--通知标题-->
+        <result column="notification_title" property="notificationTitle"/>
+    </resultMap>
+
+
+    <!-- 通用查询结果列-->
+    <sql id="base_column_list">
+        s
+        .
+        message_id
+        ,s.sender_id,s.receiver_id,s.content,s.send_time,
+		 s.read_status,s.notification_type,s.related_id,s.notification_title
+    </sql>
+
+    <sql id="base_condition_filed">
+        <if test="query.messageId != null">
+            and s.message_id = #{query.messageId}
+        </if>
+        <if test="query.senderId != null">
+            and s.sender_id = #{query.senderId}
+        </if>
+        <if test="query.receiverId != null">
+            and s.receiver_id = #{query.receiverId}
+        </if>
+        <if test="query.content != null and query.content!=''">
+            and s.content = #{query.content}
+        </if>
+        <if test="query.sendTime != null and query.sendTime!=''">
+            <![CDATA[ and  s.send_time=str_to_date(#{query.sendTime}, '%Y-%m-%d') ]]>
+        </if>
+        <if test="query.readStatus != null">
+            and s.read_status = #{query.readStatus}
+        </if>
+        <if test="query.notificationType != null">
+            and s.notification_type = #{query.notificationType}
+        </if>
+        <if test="query.relatedId != null">
+            and s.related_id = #{query.relatedId}
+        </if>
+        <if test="query.notificationTitle != null and query.notificationTitle!=''">
+            and s.notification_title = #{query.notificationTitle}
+        </if>
+    </sql>
+    <!-- 通用条件列-->
+    <sql id="base_condition">
+        <where>
+            <include refid="base_condition_filed"/>
+        </where>
+    </sql>
+
+    <!-- 通用查询条件列-->
+    <sql id="query_condition">
+        <where>
+            <include refid="base_condition_filed"/>
+            <if test="query.contentFuzzy!= null  and query.contentFuzzy!=''">
+                and s.content like concat('%', #{query.contentFuzzy}, '%')
+            </if>
+            <if test="query.sendTimeStart!= null and query.sendTimeStart!=''">
+                <![CDATA[ and  s.send_time>=str_to_date(#{query.sendTimeStart}, '%Y-%m-%d') ]]>
+            </if>
+            <if test="query.sendTimeEnd!= null and query.sendTimeEnd!=''">
+                <![CDATA[ and  s.send_time< date_sub(str_to_date(#{query.sendTimeEnd},'%Y-%m-%d'),interval -1 day) ]]>
+            </if>
+            <if test="query.notificationTitleFuzzy!= null  and query.notificationTitleFuzzy!=''">
+                and s.notification_title like concat('%', #{query.notificationTitleFuzzy}, '%')
+            </if>
+        </where>
+    </sql>
+
+    <!-- 查询集合-->
+    <select id="selectList" resultMap="base_result_map">
+        SELECT
+        <include refid="base_column_list"/>
+        FROM system_notification s
+        <include refid="query_condition"/>
+        <if test="query.orderBy!=null">
+            order by ${query.orderBy}
+        </if>
+        <if test="query.simplePage!=null">
+            limit #{query.simplePage.start},#{query.simplePage.end}
+        </if>
+    </select>
+
+    <!-- 查询数量-->
+    <select id="selectCount" resultType="java.lang.Integer">
+        SELECT count(1) FROM system_notification s
+        <include refid="query_condition"/>
+    </select>
+
+    <!-- 插入 （匹配有值的字段）-->
+    <insert id="insert" parameterType="com.aba1.entity.po.SystemNotification">
+        <selectKey keyProperty="bean.messageId" resultType="Integer" order="AFTER">
+            SELECT LAST_INSERT_ID()
+        </selectKey>
+        INSERT INTO system_notification
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="bean.senderId != null">
+                sender_id,
+            </if>
+            <if test="bean.receiverId != null">
+                receiver_id,
+            </if>
+            <if test="bean.content != null">
+                content,
+            </if>
+            <if test="bean.sendTime != null">
+                send_time,
+            </if>
+            <if test="bean.readStatus != null">
+                read_status,
+            </if>
+            <if test="bean.notificationType != null">
+                notification_type,
+            </if>
+            <if test="bean.relatedId != null">
+                related_id,
+            </if>
+            <if test="bean.notificationTitle != null">
+                notification_title,
+            </if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="bean.senderId!=null">
+                #{bean.senderId},
+            </if>
+            <if test="bean.receiverId!=null">
+                #{bean.receiverId},
+            </if>
+            <if test="bean.content!=null">
+                #{bean.content},
+            </if>
+            <if test="bean.sendTime!=null">
+                #{bean.sendTime},
+            </if>
+            <if test="bean.readStatus!=null">
+                #{bean.readStatus},
+            </if>
+            <if test="bean.notificationType!=null">
+                #{bean.notificationType},
+            </if>
+            <if test="bean.relatedId!=null">
+                #{bean.relatedId},
+            </if>
+            <if test="bean.notificationTitle!=null">
+                #{bean.notificationTitle},
+            </if>
+        </trim>
+    </insert>
+
+    <!-- 插入或者更新 （匹配有值的字段）-->
+    <insert id="insertOrUpdate" parameterType="com.aba1.entity.po.SystemNotification">
+        INSERT INTO system_notification
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="bean.messageId != null">
+                message_id,
+            </if>
+            <if test="bean.senderId != null">
+                sender_id,
+            </if>
+            <if test="bean.receiverId != null">
+                receiver_id,
+            </if>
+            <if test="bean.content != null">
+                content,
+            </if>
+            <if test="bean.sendTime != null">
+                send_time,
+            </if>
+            <if test="bean.readStatus != null">
+                read_status,
+            </if>
+            <if test="bean.notificationType != null">
+                notification_type,
+            </if>
+            <if test="bean.relatedId != null">
+                related_id,
+            </if>
+            <if test="bean.notificationTitle != null">
+                notification_title,
+            </if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="bean.messageId!=null">
+                #{bean.messageId},
+            </if>
+            <if test="bean.senderId!=null">
+                #{bean.senderId},
+            </if>
+            <if test="bean.receiverId!=null">
+                #{bean.receiverId},
+            </if>
+            <if test="bean.content!=null">
+                #{bean.content},
+            </if>
+            <if test="bean.sendTime!=null">
+                #{bean.sendTime},
+            </if>
+            <if test="bean.readStatus!=null">
+                #{bean.readStatus},
+            </if>
+            <if test="bean.notificationType!=null">
+                #{bean.notificationType},
+            </if>
+            <if test="bean.relatedId!=null">
+                #{bean.relatedId},
+            </if>
+            <if test="bean.notificationTitle!=null">
+                #{bean.notificationTitle},
+            </if>
+        </trim>
+        on DUPLICATE key update
+        <trim prefix="" suffix="" suffixOverrides=",">
+            <if test="bean.senderId!=null">
+                sender_id = VALUES(sender_id),
+            </if>
+            <if test="bean.receiverId!=null">
+                receiver_id = VALUES(receiver_id),
+            </if>
+            <if test="bean.content!=null">
+                content = VALUES(content),
+            </if>
+            <if test="bean.sendTime!=null">
+                send_time = VALUES(send_time),
+            </if>
+            <if test="bean.readStatus!=null">
+                read_status = VALUES(read_status),
+            </if>
+            <if test="bean.notificationType!=null">
+                notification_type = VALUES(notification_type),
+            </if>
+            <if test="bean.relatedId!=null">
+                related_id = VALUES(related_id),
+            </if>
+            <if test="bean.notificationTitle!=null">
+                notification_title = VALUES(notification_title),
+            </if>
+        </trim>
+    </insert>
+
+    <!-- 添加 （批量插入）-->
+    <insert id="insertBatch" parameterType="com.aba1.entity.po.SystemNotification" useGeneratedKeys="true"
+            keyProperty="messageId">
+        INSERT INTO system_notification(
+        sender_id,
+        receiver_id,
+        content,
+        send_time,
+        read_status,
+        notification_type,
+        related_id,
+        notification_title
+        )values
+        <foreach collection="list" item="item" separator=",">
+            (
+            #{item.senderId},
+            #{item.receiverId},
+            #{item.content},
+            #{item.sendTime},
+            #{item.readStatus},
+            #{item.notificationType},
+            #{item.relatedId},
+            #{item.notificationTitle}
+            )
+        </foreach>
+    </insert>
+
+    <!-- 批量新增修改 （批量插入）-->
+    <insert id="insertOrUpdateBatch" parameterType="com.aba1.entity.po.SystemNotification">
+        INSERT INTO system_notification(
+        sender_id,
+        receiver_id,
+        content,
+        send_time,
+        read_status,
+        notification_type,
+        related_id,
+        notification_title
+        )values
+        <foreach collection="list" item="item" separator=",">
+            (
+            #{item.senderId},
+            #{item.receiverId},
+            #{item.content},
+            #{item.sendTime},
+            #{item.readStatus},
+            #{item.notificationType},
+            #{item.relatedId},
+            #{item.notificationTitle}
+            )
+        </foreach>
+        on DUPLICATE key update
+        sender_id = VALUES(sender_id),
+        receiver_id = VALUES(receiver_id),
+        content = VALUES(content),
+        send_time = VALUES(send_time),
+        read_status = VALUES(read_status),
+        notification_type = VALUES(notification_type),
+        related_id = VALUES(related_id),
+        notification_title = VALUES(notification_title)
+    </insert>
+
+    <!--多条件修改-->
+    <update id="updateByParam" parameterType="com.aba1.entity.query.SystemNotificationQuery">
+        UPDATE system_notification s
+        <set>
+            <if test="bean.senderId != null">
+                sender_id = #{bean.senderId},
+            </if>
+            <if test="bean.receiverId != null">
+                receiver_id = #{bean.receiverId},
+            </if>
+            <if test="bean.content != null">
+                content = #{bean.content},
+            </if>
+            <if test="bean.sendTime != null">
+                send_time = #{bean.sendTime},
+            </if>
+            <if test="bean.readStatus != null">
+                read_status = #{bean.readStatus},
+            </if>
+            <if test="bean.notificationType != null">
+                notification_type = #{bean.notificationType},
+            </if>
+            <if test="bean.relatedId != null">
+                related_id = #{bean.relatedId},
+            </if>
+            <if test="bean.notificationTitle != null">
+                notification_title = #{bean.notificationTitle},
+            </if>
+        </set>
+        <include refid="query_condition"/>
+    </update>
+
+    <!--多条件删除-->
+    <delete id="deleteByParam">
+        delete s from system_notification s
+        <include refid="query_condition"/>
+    </delete>
+
+    <!-- 根据MessageId修改-->
+    <update id="updateByMessageId" parameterType="com.aba1.entity.po.SystemNotification">
+        UPDATE system_notification
+        <set>
+            <if test="bean.senderId != null">
+                sender_id = #{bean.senderId},
+            </if>
+            <if test="bean.receiverId != null">
+                receiver_id = #{bean.receiverId},
+            </if>
+            <if test="bean.content != null">
+                content = #{bean.content},
+            </if>
+            <if test="bean.sendTime != null">
+                send_time = #{bean.sendTime},
+            </if>
+            <if test="bean.readStatus != null">
+                read_status = #{bean.readStatus},
+            </if>
+            <if test="bean.notificationType != null">
+                notification_type = #{bean.notificationType},
+            </if>
+            <if test="bean.relatedId != null">
+                related_id = #{bean.relatedId},
+            </if>
+            <if test="bean.notificationTitle != null">
+                notification_title = #{bean.notificationTitle},
+            </if>
+        </set>
+        where message_id=#{messageId}
+    </update>
+
+    <!-- 根据MessageId删除-->
+    <delete id="deleteByMessageId">
+        delete
+        from system_notification
+        where message_id = #{messageId}
+    </delete>
+
+    <!-- 根据PrimaryKey获取对象-->
+    <select id="selectByMessageId" resultMap="base_result_map">
+        select
+        <include refid="base_column_list"/>
+        from system_notification s where message_id=#{messageId}
+    </select>
+
+</mapper>

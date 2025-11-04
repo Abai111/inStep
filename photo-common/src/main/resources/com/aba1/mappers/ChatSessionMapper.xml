@@ -1,0 +1,456 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aba1.mappers.ChatSessionMapper">
+
+    <!--实体映射-->
+    <resultMap id="base_result_map" type="com.aba1.entity.po.ChatSession">
+        <!--会话ID-->
+        <id column="session_id" property="sessionId"/>
+        <!--用户1ID-->
+        <result column="user1_id" property="user1Id"/>
+        <!--用户2ID-->
+        <result column="user2_id" property="user2Id"/>
+        <!--最后一条消息ID-->
+        <result column="last_message_id" property="lastMessageId"/>
+        <!--最后消息时间-->
+        <result column="last_message_time" property="lastMessageTime"/>
+        <!--用户1未读消息数-->
+        <result column="unread_count1" property="unreadCount1"/>
+        <!--用户2未读消息数-->
+        <result column="unread_count2" property="unreadCount2"/>
+        <!--创建时间-->
+        <result column="create_time" property="createTime"/>
+        <!--更新时间-->
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+
+    <!-- 通用查询结果列-->
+    <sql id="base_column_list">
+        c
+        .
+        session_id
+        ,c.user1_id,c.user2_id,c.last_message_id,c.last_message_time,
+		 c.unread_count1,c.unread_count2,c.create_time,c.update_time
+    </sql>
+
+    <sql id="base_condition_filed">
+        <if test="query.sessionId != null">
+            and c.session_id = #{query.sessionId}
+        </if>
+        <if test="query.user1Id != null">
+            and c.user1_id = #{query.user1Id}
+        </if>
+        <if test="query.user2Id != null">
+            and c.user2_id = #{query.user2Id}
+        </if>
+        <if test="query.lastMessageId != null">
+            and c.last_message_id = #{query.lastMessageId}
+        </if>
+        <if test="query.lastMessageTime != null and query.lastMessageTime!=''">
+            <![CDATA[ and  c.last_message_time=str_to_date(#{query.lastMessageTime}, '%Y-%m-%d') ]]>
+        </if>
+        <if test="query.unreadCount1 != null">
+            and c.unread_count1 = #{query.unreadCount1}
+        </if>
+        <if test="query.unreadCount2 != null">
+            and c.unread_count2 = #{query.unreadCount2}
+        </if>
+        <if test="query.createTime != null and query.createTime!=''">
+            <![CDATA[ and  c.create_time=str_to_date(#{query.createTime}, '%Y-%m-%d') ]]>
+        </if>
+        <if test="query.updateTime != null and query.updateTime!=''">
+            <![CDATA[ and  c.update_time=str_to_date(#{query.updateTime}, '%Y-%m-%d') ]]>
+        </if>
+    </sql>
+    <!-- 通用条件列-->
+    <sql id="base_condition">
+        <where>
+            <include refid="base_condition_filed"/>
+        </where>
+    </sql>
+
+    <!-- 通用查询条件列-->
+    <sql id="query_condition">
+        <where>
+            <include refid="base_condition_filed"/>
+            <if test="query.lastMessageTimeStart!= null and query.lastMessageTimeStart!=''">
+                <![CDATA[ and  c.last_message_time>=str_to_date(#{query.lastMessageTimeStart}, '%Y-%m-%d') ]]>
+            </if>
+            <if test="query.lastMessageTimeEnd!= null and query.lastMessageTimeEnd!=''">
+                <![CDATA[ and  c.last_message_time< date_sub(str_to_date(#{query.lastMessageTimeEnd},'%Y-%m-%d'),interval -1 day) ]]>
+            </if>
+            <if test="query.createTimeStart!= null and query.createTimeStart!=''">
+                <![CDATA[ and  c.create_time>=str_to_date(#{query.createTimeStart}, '%Y-%m-%d') ]]>
+            </if>
+            <if test="query.createTimeEnd!= null and query.createTimeEnd!=''">
+                <![CDATA[ and  c.create_time< date_sub(str_to_date(#{query.createTimeEnd},'%Y-%m-%d'),interval -1 day) ]]>
+            </if>
+            <if test="query.updateTimeStart!= null and query.updateTimeStart!=''">
+                <![CDATA[ and  c.update_time>=str_to_date(#{query.updateTimeStart}, '%Y-%m-%d') ]]>
+            </if>
+            <if test="query.updateTimeEnd!= null and query.updateTimeEnd!=''">
+                <![CDATA[ and  c.update_time< date_sub(str_to_date(#{query.updateTimeEnd},'%Y-%m-%d'),interval -1 day) ]]>
+            </if>
+        </where>
+    </sql>
+
+    <!-- 查询集合-->
+    <select id="selectList" resultMap="base_result_map">
+        SELECT
+        <include refid="base_column_list"/>
+        FROM chat_session c
+        <include refid="query_condition"/>
+        <if test="query.orderBy!=null">
+            order by ${query.orderBy}
+        </if>
+        <if test="query.simplePage!=null">
+            limit #{query.simplePage.start},#{query.simplePage.end}
+        </if>
+    </select>
+
+    <!-- 查询数量-->
+    <select id="selectCount" resultType="java.lang.Integer">
+        SELECT count(1) FROM chat_session c
+        <include refid="query_condition"/>
+    </select>
+
+    <!-- 插入 （匹配有值的字段）-->
+    <insert id="insert" parameterType="com.aba1.entity.po.ChatSession">
+        <selectKey keyProperty="bean.sessionId" resultType="Integer" order="AFTER">
+            SELECT LAST_INSERT_ID()
+        </selectKey>
+        INSERT INTO chat_session
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="bean.user1Id != null">
+                user1_id,
+            </if>
+            <if test="bean.user2Id != null">
+                user2_id,
+            </if>
+            <if test="bean.lastMessageId != null">
+                last_message_id,
+            </if>
+            <if test="bean.lastMessageTime != null">
+                last_message_time,
+            </if>
+            <if test="bean.unreadCount1 != null">
+                unread_count1,
+            </if>
+            <if test="bean.unreadCount2 != null">
+                unread_count2,
+            </if>
+            <if test="bean.createTime != null">
+                create_time,
+            </if>
+            <if test="bean.updateTime != null">
+                update_time,
+            </if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="bean.user1Id!=null">
+                #{bean.user1Id},
+            </if>
+            <if test="bean.user2Id!=null">
+                #{bean.user2Id},
+            </if>
+            <if test="bean.lastMessageId!=null">
+                #{bean.lastMessageId},
+            </if>
+            <if test="bean.lastMessageTime!=null">
+                #{bean.lastMessageTime},
+            </if>
+            <if test="bean.unreadCount1!=null">
+                #{bean.unreadCount1},
+            </if>
+            <if test="bean.unreadCount2!=null">
+                #{bean.unreadCount2},
+            </if>
+            <if test="bean.createTime!=null">
+                #{bean.createTime},
+            </if>
+            <if test="bean.updateTime!=null">
+                #{bean.updateTime},
+            </if>
+        </trim>
+    </insert>
+
+    <!-- 插入或者更新 （匹配有值的字段）-->
+    <insert id="insertOrUpdate" parameterType="com.aba1.entity.po.ChatSession">
+        INSERT INTO chat_session
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="bean.sessionId != null">
+                session_id,
+            </if>
+            <if test="bean.user1Id != null">
+                user1_id,
+            </if>
+            <if test="bean.user2Id != null">
+                user2_id,
+            </if>
+            <if test="bean.lastMessageId != null">
+                last_message_id,
+            </if>
+            <if test="bean.lastMessageTime != null">
+                last_message_time,
+            </if>
+            <if test="bean.unreadCount1 != null">
+                unread_count1,
+            </if>
+            <if test="bean.unreadCount2 != null">
+                unread_count2,
+            </if>
+            <if test="bean.createTime != null">
+                create_time,
+            </if>
+            <if test="bean.updateTime != null">
+                update_time,
+            </if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="bean.sessionId!=null">
+                #{bean.sessionId},
+            </if>
+            <if test="bean.user1Id!=null">
+                #{bean.user1Id},
+            </if>
+            <if test="bean.user2Id!=null">
+                #{bean.user2Id},
+            </if>
+            <if test="bean.lastMessageId!=null">
+                #{bean.lastMessageId},
+            </if>
+            <if test="bean.lastMessageTime!=null">
+                #{bean.lastMessageTime},
+            </if>
+            <if test="bean.unreadCount1!=null">
+                #{bean.unreadCount1},
+            </if>
+            <if test="bean.unreadCount2!=null">
+                #{bean.unreadCount2},
+            </if>
+            <if test="bean.createTime!=null">
+                #{bean.createTime},
+            </if>
+            <if test="bean.updateTime!=null">
+                #{bean.updateTime},
+            </if>
+        </trim>
+        on DUPLICATE key update
+        <trim prefix="" suffix="" suffixOverrides=",">
+            <if test="bean.user1Id!=null">
+                user1_id = VALUES(user1_id),
+            </if>
+            <if test="bean.user2Id!=null">
+                user2_id = VALUES(user2_id),
+            </if>
+            <if test="bean.lastMessageId!=null">
+                last_message_id = VALUES(last_message_id),
+            </if>
+            <if test="bean.lastMessageTime!=null">
+                last_message_time = VALUES(last_message_time),
+            </if>
+            <if test="bean.unreadCount1!=null">
+                unread_count1 = VALUES(unread_count1),
+            </if>
+            <if test="bean.unreadCount2!=null">
+                unread_count2 = VALUES(unread_count2),
+            </if>
+            <if test="bean.createTime!=null">
+                create_time = VALUES(create_time),
+            </if>
+            <if test="bean.updateTime!=null">
+                update_time = VALUES(update_time),
+            </if>
+        </trim>
+    </insert>
+
+    <!-- 添加 （批量插入）-->
+    <insert id="insertBatch" parameterType="com.aba1.entity.po.ChatSession" useGeneratedKeys="true"
+            keyProperty="sessionId">
+        INSERT INTO chat_session(
+        user1_id,
+        user2_id,
+        last_message_id,
+        last_message_time,
+        unread_count1,
+        unread_count2,
+        create_time,
+        update_time
+        )values
+        <foreach collection="list" item="item" separator=",">
+            (
+            #{item.user1Id},
+            #{item.user2Id},
+            #{item.lastMessageId},
+            #{item.lastMessageTime},
+            #{item.unreadCount1},
+            #{item.unreadCount2},
+            #{item.createTime},
+            #{item.updateTime}
+            )
+        </foreach>
+    </insert>
+
+    <!-- 批量新增修改 （批量插入）-->
+    <insert id="insertOrUpdateBatch" parameterType="com.aba1.entity.po.ChatSession">
+        INSERT INTO chat_session(
+        user1_id,
+        user2_id,
+        last_message_id,
+        last_message_time,
+        unread_count1,
+        unread_count2,
+        create_time,
+        update_time
+        )values
+        <foreach collection="list" item="item" separator=",">
+            (
+            #{item.user1Id},
+            #{item.user2Id},
+            #{item.lastMessageId},
+            #{item.lastMessageTime},
+            #{item.unreadCount1},
+            #{item.unreadCount2},
+            #{item.createTime},
+            #{item.updateTime}
+            )
+        </foreach>
+        on DUPLICATE key update
+        user1_id = VALUES(user1_id),
+        user2_id = VALUES(user2_id),
+        last_message_id = VALUES(last_message_id),
+        last_message_time = VALUES(last_message_time),
+        unread_count1 = VALUES(unread_count1),
+        unread_count2 = VALUES(unread_count2),
+        create_time = VALUES(create_time),
+        update_time = VALUES(update_time)
+    </insert>
+
+    <!--多条件修改-->
+    <update id="updateByParam" parameterType="com.aba1.entity.query.ChatSessionQuery">
+        UPDATE chat_session c
+        <set>
+            <if test="bean.user1Id != null">
+                user1_id = #{bean.user1Id},
+            </if>
+            <if test="bean.user2Id != null">
+                user2_id = #{bean.user2Id},
+            </if>
+            <if test="bean.lastMessageId != null">
+                last_message_id = #{bean.lastMessageId},
+            </if>
+            <if test="bean.lastMessageTime != null">
+                last_message_time = #{bean.lastMessageTime},
+            </if>
+            <if test="bean.unreadCount1 != null">
+                unread_count1 = #{bean.unreadCount1},
+            </if>
+            <if test="bean.unreadCount2 != null">
+                unread_count2 = #{bean.unreadCount2},
+            </if>
+            <if test="bean.createTime != null">
+                create_time = #{bean.createTime},
+            </if>
+            <if test="bean.updateTime != null">
+                update_time = #{bean.updateTime},
+            </if>
+        </set>
+        <include refid="query_condition"/>
+    </update>
+
+    <!--多条件删除-->
+    <delete id="deleteByParam">
+        delete c from chat_session c
+        <include refid="query_condition"/>
+    </delete>
+
+    <!-- 根据SessionId修改-->
+    <update id="updateBySessionId" parameterType="com.aba1.entity.po.ChatSession">
+        UPDATE chat_session
+        <set>
+            <if test="bean.user1Id != null">
+                user1_id = #{bean.user1Id},
+            </if>
+            <if test="bean.user2Id != null">
+                user2_id = #{bean.user2Id},
+            </if>
+            <if test="bean.lastMessageId != null">
+                last_message_id = #{bean.lastMessageId},
+            </if>
+            <if test="bean.lastMessageTime != null">
+                last_message_time = #{bean.lastMessageTime},
+            </if>
+            <if test="bean.unreadCount1 != null">
+                unread_count1 = #{bean.unreadCount1},
+            </if>
+            <if test="bean.unreadCount2 != null">
+                unread_count2 = #{bean.unreadCount2},
+            </if>
+            <if test="bean.createTime != null">
+                create_time = #{bean.createTime},
+            </if>
+            <if test="bean.updateTime != null">
+                update_time = #{bean.updateTime},
+            </if>
+        </set>
+        where session_id=#{sessionId}
+    </update>
+
+    <!-- 根据SessionId删除-->
+    <delete id="deleteBySessionId">
+        delete
+        from chat_session
+        where session_id = #{sessionId}
+    </delete>
+
+    <!-- 根据PrimaryKey获取对象-->
+    <select id="selectBySessionId" resultMap="base_result_map">
+        select
+        <include refid="base_column_list"/>
+        from chat_session c where session_id=#{sessionId}
+    </select>
+
+    <!-- 根据User1IdAndUser2Id修改-->
+    <update id="updateByUser1IdAndUser2Id" parameterType="com.aba1.entity.po.ChatSession">
+        UPDATE chat_session
+        <set>
+            <if test="bean.lastMessageId != null">
+                last_message_id = #{bean.lastMessageId},
+            </if>
+            <if test="bean.lastMessageTime != null">
+                last_message_time = #{bean.lastMessageTime},
+            </if>
+            <if test="bean.unreadCount1 != null">
+                unread_count1 = #{bean.unreadCount1},
+            </if>
+            <if test="bean.unreadCount2 != null">
+                unread_count2 = #{bean.unreadCount2},
+            </if>
+            <if test="bean.createTime != null">
+                create_time = #{bean.createTime},
+            </if>
+            <if test="bean.updateTime != null">
+                update_time = #{bean.updateTime},
+            </if>
+        </set>
+        where user1_id=#{user1Id} and user2_id=#{user2Id}
+    </update>
+
+    <!-- 根据User1IdAndUser2Id删除-->
+    <delete id="deleteByUser1IdAndUser2Id">
+        delete
+        from chat_session
+        where user1_id = #{user1Id}
+          and user2_id = #{user2Id}
+    </delete>
+
+    <!-- 根据PrimaryKey获取对象-->
+    <select id="selectByUser1IdAndUser2Id" resultMap="base_result_map">
+        select
+        <include refid="base_column_list"/>
+        from chat_session c where user1_id=#{user1Id} and user2_id=#{user2Id}
+    </select>
+
+</mapper>
