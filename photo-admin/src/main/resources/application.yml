@@ -1,3 +1,5 @@
+ws-server:
+  port: 8888
 server:
   port: 7070
   servlet:

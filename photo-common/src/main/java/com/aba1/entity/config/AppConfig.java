@@ -18,6 +18,13 @@ public class AppConfig {
     @Value("${project.default-avatar}")
     private String defaultAvatar;
 
+    @Value("${ws-server.port}")
+    private Integer wsPort;
+
+    public Integer getWsPort() {
+        return wsPort;
+    }
+
     public String getDefaultAvatar() {
         return defaultAvatar;
     }

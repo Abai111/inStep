@@ -42,6 +42,7 @@
         <es.version>3.3.2</es.version>
         <hutool.version>5.8.38</hutool.version>
         <QLExpress.version>4.0.4</QLExpress.version>
+        <netty.version>4.1.50.Final</netty.version>
     </properties>
 
     <dependencyManagement>
@@ -149,6 +150,13 @@
                 <groupId>com.alibaba</groupId>
                 <artifactId>qlexpress4</artifactId>
                 <version>${QLExpress.version}</version>
+            </dependency>
+
+            <!-- Netty依赖 -->
+            <dependency>
+                <groupId>io.netty</groupId>
+                <artifactId>netty-all</artifactId>
+                <version>${netty.version}</version>
             </dependency>
 
         </dependencies>

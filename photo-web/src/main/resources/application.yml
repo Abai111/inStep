@@ -1,3 +1,5 @@
+ws-server:
+  port: 8888
 server:
   port: 7071
   servlet:
@@ -51,3 +53,13 @@ project:
 mybatis:
   configuration:
     log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+
+# Netty服务器配置
+netty:
+  server:
+    port: 8888
+    boss-thread-count: 1
+    worker-thread-count: 4
+    heart-beat-timeout: 60
+    max-frame-length: 1048576
+    ssl-enabled: false

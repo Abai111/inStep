@@ -35,7 +35,7 @@ public class HeatCalculationTask {
     /**
      * 每小时执行一次热度计算
      */
-    @Scheduled(cron = "0 0/2 * * * ?")
+    @Scheduled(cron = "0 0 0/1 * * ? ")
     public void calculateHeat() {
         log.info("开始执行热度计算定时任务");
 

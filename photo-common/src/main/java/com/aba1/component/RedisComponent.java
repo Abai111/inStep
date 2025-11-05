@@ -71,4 +71,8 @@ public class RedisComponent {
     public TokenUserInfoDto getTokenInfo(String token) {
         return (TokenUserInfoDto) redisUtils.get(Constants.REDIS_KEY_TOKEN_WEB + token);
     }
+
+    public TokenUserInfoDto getTokenInfoByUserId(String userId) {
+        return (TokenUserInfoDto) redisUtils.get(Constants.REDIS_KEY_TOKEN_WEB + userId);
+    }
 }
