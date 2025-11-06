@@ -63,3 +63,7 @@ netty:
     heart-beat-timeout: 60
     max-frame-length: 1048576
     ssl-enabled: false
+
+rabbitmq:
+  host: localhost
+  port: 5672

@@ -1,7 +1,7 @@
 package com.aba1.photoweb.websocket.netty;
 
 import com.aba1.component.RedisComponent;
-import com.aba1.entity.po.ChatMessage;
+import com.aba1.entity.dto.MessageDto;
 import com.aba1.utils.StringTools;
 import com.alibaba.fastjson.JSON;
 import io.netty.channel.Channel;
@@ -40,7 +40,11 @@ public class ChannelContextUtils {
         }
     }
 
-    private void sendMessage2User(ChatMessage chatMessage) {
+    public void sendMessage(MessageDto messageDto) {
+        sendMessage2User(messageDto);
+    }
+
+    private void sendMessage2User(MessageDto chatMessage) {
         if (chatMessage == null) {
             return;
         }
@@ -63,4 +67,6 @@ public class ChannelContextUtils {
             channel.close();
         }
     }
+
+
 }

@@ -43,6 +43,7 @@
         <hutool.version>5.8.38</hutool.version>
         <QLExpress.version>4.0.4</QLExpress.version>
         <netty.version>4.1.50.Final</netty.version>
+        <rabbit.version>5.25.0</rabbit.version>
     </properties>
 
     <dependencyManagement>
@@ -82,6 +83,7 @@
                 <artifactId>logback-classic</artifactId>
                 <version>${logback.version}</version>
             </dependency>
+
             <dependency>
                 <groupId>ch.qos.logback</groupId>
                 <artifactId>logback-core</artifactId>
@@ -159,6 +161,11 @@
                 <version>${netty.version}</version>
             </dependency>
 
+            <dependency>
+                <groupId>com.rabbitmq</groupId>
+                <artifactId>amqp-client</artifactId>
+                <version>${rabbit.version}</version>
+            </dependency>
         </dependencies>
     </dependencyManagement>
 </project>
