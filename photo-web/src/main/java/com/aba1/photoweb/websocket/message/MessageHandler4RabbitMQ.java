@@ -99,12 +99,13 @@ public class MessageHandler4RabbitMQ implements MessageHandler {
     public void sendMessage(MessageDto messageDto) {
         try (Connection connection = connectionFactory.newConnection(); Channel channel = connection.createChannel()) {
             channel.exchangeDeclare(RABBITMQ_EXCHANGE_NAME, BuiltinExchangeType.FANOUT);
-            String message = "这是我发布的消息" + System.currentTimeMillis();
-            channel.basicPublish(RABBITMQ_EXCHANGE_NAME, "", null, message.getBytes());
+            String message = JsonUtils.convertObj2Json(messageDto);
+            channel.basicPublish(RABBITMQ_EXCHANGE_NAME, "", null, message.getBytes("UTF-8"));
         } catch (IOException e) {
+            log.error("RabbitMq发送消息异常:{}", e.getMessage(), e);
             throw new RuntimeException(e);
         } catch (Exception e) {
-            log.error("RabbitMq发送消息异常:{}", e.getMessage());
+            log.error("RabbitMq发送消息异常:{}", e.getMessage(), e);
         }
     }
 

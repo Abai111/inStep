@@ -22,22 +22,27 @@ public class ChannelContextUtils {
     @Resource
     private RedisComponent redisComponent;
 
+    private static final AttributeKey<String> USER_ID_KEY = AttributeKey.valueOf("userId");
+
     public void addContext(String userId, Channel channel) {
         try {
-            String channelId = channel.id().toString();
-            AttributeKey<String> attributeKey = AttributeKey.valueOf("channelId");
-            if (!AttributeKey.exists(channelId)) {
-                attributeKey = AttributeKey.newInstance(channelId);
-            } else {
-                attributeKey = AttributeKey.valueOf(channelId);
-            }
-            channel.attr(attributeKey).set(userId);
-
+            // 设置channel的用户ID属性
+            channel.attr(USER_ID_KEY).set(userId);
+            // 保存到用户上下文映射
             USER_CONTEXT_MAP.put(userId, channel);
-
         } catch (Exception e) {
             log.error("添加channel上下文失败:{}", e.getMessage());
         }
+    }
+
+    /**
+     * 从channel获取用户ID
+     */
+    public String getUserId(Channel channel) {
+        if (channel == null) {
+            return null;
+        }
+        return channel.attr(USER_ID_KEY).get();
     }
 
     public void sendMessage(MessageDto messageDto) {
@@ -68,5 +73,16 @@ public class ChannelContextUtils {
         }
     }
 
-
+    /**
+     * 移除channel上下文
+     */
+    public void removeContext(Channel channel) {
+        if (channel == null) {
+            return;
+        }
+        String userId = getUserId(channel);
+        if (userId != null) {
+            USER_CONTEXT_MAP.remove(userId);
+        }
+    }
 }

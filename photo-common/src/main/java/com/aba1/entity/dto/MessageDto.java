@@ -10,6 +10,11 @@ import java.util.Date;
 @Data
 public class MessageDto implements Serializable {
     /**
+     * 消息ID
+     */
+    private Integer messageId;
+
+    /**
      * 会话ID
      */
     private Integer sessionId;
