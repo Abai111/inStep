@@ -1,0 +1,1385 @@
+<template>
+  <div class="home-container">
+    <!-- 顶部导航栏 -->
+    <header class="header">
+      <div class="header-content">
+        <div class="header-left"></div>
+        <div class="header-center">
+          <div class="search-box">
+            <input class="search-input" placeholder="搜索内容" type="text"/>
+            <span class="search-icon">
+              <svg fill="none" height="16" viewBox="0 0 16 16" width="16" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="7" cy="7" r="5" stroke="currentColor" stroke-width="1.5"/>
+                <path d="M11 11L14 14" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"/>
+              </svg>
+            </span>
+          </div>
+        </div>
+        <div class="header-right">
+          <button v-if="!currentUser" class="login-btn" @click="openLogin">登录</button>
+          <div v-else class="user-info">
+            <div class="user-trigger" @click.stop="toggleUserMenu">
+              <img :src="getAvatarUrl(currentUser && currentUser.avatar)" alt="avatar" class="user-avatar"
+                   @error="handleAvatarError"/>
+              <span class="username">{{ (currentUser && currentUser.nickName) || `用户${currentUser.userId}` }}</span>
+            </div>
+            <span class="message-icon" @click.stop>
+              <svg fill="none" height="20" viewBox="0 0 20 20" width="20" xmlns="http://www.w3.org/2000/svg">
+                <path d="M2 5L10 10L18 5M2 5H18V15H2V5Z" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"
+                      stroke-width="1.5"/>
+              </svg>
+            </span>
+            <div v-if="userMenuOpen" class="user-menu">
+              <div class="user-menu-item" @click.stop="goProfile">个人主页</div>
+              <div class="user-menu-item" @click.stop="handleLogout">退出登录</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div v-if="showLogin" class="modal-mask">
+      <div class="modal">
+        <div class="modal-header">
+          <button :class="['tab-item', { active: loginTab === 'code' }]" @click="switchLoginTab('code')">验证码登录
+          </button>
+          <button :class="['tab-item', { active: loginTab === 'password' }]" @click="switchLoginTab('password')">
+            密码登录
+          </button>
+          <button class="modal-close" @click="closeLogin">×</button>
+        </div>
+        <div class="modal-body">
+          <div class="form-item">
+            <input v-model.trim="loginPhone" class="input" placeholder="请输入手机号" type="text"/>
+          </div>
+          <div v-if="loginTab === 'code'" class="form-item code-row">
+            <input v-model.trim="loginCode" class="input" placeholder="请输入验证码" type="text"/>
+            <button :disabled="codeCooldown>0" class="code-btn" @click="sendCode">
+              {{ codeCooldown > 0 ? `${codeCooldown}s` : '获取验证码' }}
+            </button>
+          </div>
+          <div v-else class="form-item">
+            <input v-model.trim="loginPassword" class="input" placeholder="请输入密码" type="password"/>
+          </div>
+          <button class="primary-btn" @click="submitLogin">登录/注册</button>
+        </div>
+      </div>
+    </div>
+
+    <div v-if="showSetPassword" class="modal-mask">
+      <div class="modal">
+        <div class="modal-header">
+          <div class="modal-title">设置密码</div>
+          <button class="modal-close" @click="showSetPassword = false">×</button>
+        </div>
+        <div class="modal-body">
+          <div class="form-item">
+            <input v-model.trim="newPassword" class="input" placeholder="请输入新密码" type="password"/>
+          </div>
+          <div class="form-item">
+            <input v-model.trim="confirmPassword" class="input" placeholder="请再次输入新密码" type="password"/>
+          </div>
+          <button class="primary-btn" @click="submitSetPassword">确定</button>
+        </div>
+      </div>
+    </div>
+
+    <transition name="fade">
+      <div v-if="toast.visible" class="toast-mask">
+        <div class="toast-box">{{ toast.message }}</div>
+      </div>
+    </transition>
+
+    <!-- 主内容区 -->
+    <div class="main-content">
+      <!-- 左侧边栏 -->
+      <aside class="sidebar-left">
+        <nav class="sidebar-nav">
+          <a class="nav-item" href="#">
+            <span class="nav-icon icon-grid">
+              <svg fill="none" height="16" viewBox="0 0 16 16" width="16" xmlns="http://www.w3.org/2000/svg">
+                <rect fill="none" height="5" stroke="currentColor" stroke-width="1.5" width="5" x="2" y="2"/>
+                <rect fill="none" height="5" stroke="currentColor" stroke-width="1.5" width="5" x="9" y="2"/>
+                <rect fill="none" height="5" stroke="currentColor" stroke-width="1.5" width="5" x="2" y="9"/>
+                <rect fill="none" height="5" stroke="currentColor" stroke-width="1.5" width="5" x="9" y="9"/>
+              </svg>
+            </span>
+            <span class="nav-text">社区内容</span>
+          </a>
+          <a class="nav-item" href="#">
+            <span class="nav-icon icon-edit">
+              <svg fill="none" height="16" viewBox="0 0 16 16" width="16" xmlns="http://www.w3.org/2000/svg">
+                <path d="M11.5 2.5L13.5 4.5M12 2L3 11V13H5L14 4L12 2Z" stroke="currentColor" stroke-linecap="round"
+                      stroke-linejoin="round" stroke-width="1.5"/>
+              </svg>
+            </span>
+            <span class="nav-text">创作者中心</span>
+          </a>
+        </nav>
+        <button class="publish-btn">
+          <span class="publish-icon">+</span>
+          <span>发布内容</span>
+        </button>
+      </aside>
+
+      <!-- 中间内容区 -->
+      <main ref="contentMainRef" class="content-main">
+        <PostDetail v-if="detailPostId" :postId="detailPostId" @back="closeDetail"/>
+        <template v-else>
+          <!-- 标签切换 -->
+          <div class="tabs">
+            <button
+                :class="['tab-item', { active: activeTab === 'follow' }]"
+                @click="switchTab('follow')"
+            >
+              关注
+            </button>
+            <button
+                :class="['tab-item', { active: activeTab === 'latest' }]"
+                @click="switchTab('latest')"
+            >
+              最新
+            </button>
+            <button
+                :class="['tab-item', { active: activeTab === 'hot' }]"
+                @click="switchTab('hot')"
+            >
+              热度
+            </button>
+          </div>
+
+          <!-- 帖子列表 -->
+          <div class="post-list">
+            <div
+                v-for="post in postList"
+                :key="post.postId"
+                class="post-card"
+                @click="openDetail(post.postId)"
+            >
+              <div class="post-header">
+                <img
+                    :alt="post.nickName || `用户${post.userId}`"
+                    :src="getAvatarUrl(post.avatar)"
+                    class="post-avatar"
+                    @error="handleAvatarError"
+                />
+                <span class="post-author">{{ post.nickName || `用户${post.userId}` }}</span>
+              </div>
+              <h3 class="post-title">{{ post.title }}</h3>
+              <p class="post-content">{{ post.content }}</p>
+              <div
+                  v-if="post.imagePath && post.imagePath.length > 0"
+                  :class="getImageGridClass(post.imagePath.length)"
+                  class="post-images"
+              >
+                <div
+                    v-for="(img, index) in post.imagePath.slice(0, 3)"
+                    :key="img.imageId"
+                    class="post-image-wrapper"
+                >
+                  <img
+                      :alt="post.title"
+                      :src="getImageUrl(img.imagePath)"
+                      class="post-image"
+                      @error="handleImageError"
+                  />
+                  <span
+                      v-if="index === 2 && post.imagePath.length > 3"
+                      class="image-count"
+                  >
+                  共{{ post.imagePath.length }}张图片
+                </span>
+                </div>
+              </div>
+              <div class="post-footer">
+                <div class="post-tags">
+                <span
+                    v-for="tag in getTags(post.tags)"
+                    :key="tag"
+                    class="tag"
+                >
+                  {{ tag }}
+                </span>
+                </div>
+                <div class="post-stats">
+                <span class="stat-item">
+                  <span class="stat-icon icon-like"></span>
+                  <span>{{ post.likeCount || 0 }}</span>
+                </span>
+                  <span class="stat-item">
+                  <span class="stat-icon icon-comment"></span>
+                  <span>{{ post.commentCount || 0 }}</span>
+                </span>
+                </div>
+              </div>
+            </div>
+            <div v-if="loading" class="loading">加载中...</div>
+            <div v-if="noMore" class="no-more">没有更多了</div>
+          </div>
+        </template>
+      </main>
+
+      <!-- 右侧边栏 -->
+      <aside class="sidebar-right">
+        <div class="category-section">
+          <h3 class="category-title">分类</h3>
+          <ul class="category-list">
+            <li
+                v-for="category in categoryList"
+                :key="category.categoryId"
+                class="category-item"
+            >
+              <span class="category-name">{{ category.name }}</span>
+              <button :class="['view-btn', { active: selectedCategoryId === category.categoryId }]"
+                      @click="selectCategory(category.categoryId)">查看
+              </button>
+            </li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+  </div>
+</template>
+
+<script>
+import {nextTick, onMounted, onUnmounted, reactive, ref} from 'vue'
+import PostDetail from './PostDetail.vue'
+import {getFollowPostList, getPostList} from '../api/post'
+import {getCategoryList} from '../api/category'
+import {autoLogin, getSmsCode as getSmsCodeApi, loginByPassword, logout, registerLoginByCode} from '../api/account'
+import {updateUserInfo} from '../api/userCenter'
+
+export default {
+  name: 'Home',
+  components: {PostDetail},
+  setup() {
+    const activeTab = ref('latest')
+    const postList = ref([])
+    const categoryList = ref([])
+    const loading = ref(false)
+    const noMore = ref(false)
+    const pageNo = ref(1)
+    const pageSize = ref(15)
+    const contentMainRef = ref(null)
+    const selectedCategoryId = ref(null)
+    const detailPostId = ref(null)
+    const currentUser = ref(null)
+
+    // 登录弹窗
+    const showLogin = ref(false)
+    const loginTab = ref('code')
+    const loginPhone = ref('')
+    const loginCode = ref('')
+    const loginPassword = ref('')
+    const codeCooldown = ref(0)
+    let codeTimer = null
+
+    // 中央提示 Toast
+    const toast = reactive({visible: false, message: ''})
+    let toastTimer = null
+    const showToast = (msg, duration = 2000) => {
+      toast.message = msg
+      toast.visible = true
+      if (toastTimer) clearTimeout(toastTimer)
+      toastTimer = setTimeout(() => {
+        toast.visible = false
+        toast.message = ''
+      }, duration)
+    }
+
+    // 右上角用户菜单
+    const userMenuOpen = ref(false)
+
+    // 设置密码弹窗
+    const showSetPassword = ref(false)
+    const newPassword = ref('')
+    const confirmPassword = ref('')
+
+    // 获取图片完整URL
+    const getImageUrl = (path) => {
+      if (!path) return ''
+      // 使用 /web/file/getResource 接口获取图片（路径参数方式）
+      return `/web/file/getResource/${path}`
+    }
+
+    // 获取头像URL
+    const getAvatarUrl = (avatar) => {
+      if (!avatar) {
+        // 如果头像为空，使用默认头像路径
+        return '/web/file/getResource/image/avatar/default.jpg'
+      }
+      // 使用 /web/file/getResource 接口获取头像（路径参数方式）
+      return `/web/file/getResource/${avatar}`
+    }
+
+    // 头像加载错误处理
+    const handleAvatarError = (e) => {
+      // 设置为默认头像
+      e.target.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzIiIGhlaWdodD0iMzIiIHZpZXdCb3g9IjAgMCAzMiAzMiIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48Y2lyY2xlIGN4PSIxNiIgY3k9IjE2IiByPSIxNiIgZmlsbD0iI2UwZTBlMCIvPjxwYXRoIGQ9Ik0xNiAxMEMxOC4yMDkxIDEwIDIwIDguMjA5MTQgMjAgNkMyMCAzLjc5MDg2IDE4LjIwOTEgMiAxNiAyQzEzLjc5MDkgMiAxMiAzLjc5MDg2IDEyIDZDMTIgOC4yMDkxNCAxMy43OTA5IDEwIDE2IDEwWk0xNiAxMkMxMi42ODYzIDEyIDEwIDE0LjY4NjMgMTAgMThWMjBIMjJWMThDMjIgMTQuNjg2MyAxOS4zMTM3IDEyIDE2IDEyWiIgZmlsbD0iIzk5OTk5OSIvPjwvc3ZnPg=='
+    }
+
+    // 解析tags
+    const getTags = (tags) => {
+      if (!tags) return []
+      return tags.split('，').filter(tag => tag.trim())
+    }
+
+    // 获取图片网格类名
+    const getImageGridClass = (imageCount) => {
+      if (imageCount === 1) return 'image-grid-1'
+      if (imageCount === 2) return 'image-grid-2'
+      return 'image-grid-3'
+    }
+
+    // 图片加载错误处理
+    const handleImageError = (e) => {
+      e.target.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgZmlsbD0iI2UwZTBlMCIvPjx0ZXh0IHg9IjUwJSIgeT0iNTAlIiBmb250LXNpemU9IjE0IiBmaWxsPSIjOTk5IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBkeT0iLjNlbSI+5Zu+54mH5pyq5Yqg6L29PC90ZXh0Pjwvc3ZnPg=='
+    }
+
+    // 打开/关闭登录弹窗
+    const resetLoginFields = () => {
+      loginPhone.value = ''
+      loginCode.value = ''
+      loginPassword.value = ''
+      loginTab.value = 'code'
+      if (codeTimer) {
+        clearInterval(codeTimer)
+        codeTimer = null
+      }
+      codeCooldown.value = 0
+    }
+
+    const openLogin = () => {
+      resetLoginFields()
+      showLogin.value = true
+    }
+
+    const closeLogin = () => {
+      showLogin.value = false
+      resetLoginFields()
+    }
+
+    const switchLoginTab = (tab) => {
+      if (loginTab.value === tab) return
+      loginTab.value = tab
+      loginCode.value = ''
+      loginPassword.value = ''
+    }
+
+    // 发送验证码
+    const sendCode = async () => {
+      if (codeCooldown.value > 0) return
+      if (!/^1\d{10}$/.test(loginPhone.value)) {
+        showToast('请输入有效的手机号')
+        return
+      }
+      try {
+        await getSmsCodeApi(loginPhone.value)
+        codeCooldown.value = 60
+        codeTimer = setInterval(() => {
+          codeCooldown.value--
+          if (codeCooldown.value <= 0) {
+            clearInterval(codeTimer)
+            codeTimer = null
+            codeCooldown.value = 0
+          }
+        }, 1000)
+      } catch (e) {
+        showToast((e && e.message) || '发送验证码失败')
+      }
+    }
+
+    // 登录/注册（验证码 或 密码）
+    const submitLogin = async () => {
+      if (!/^1\d{10}$/.test(loginPhone.value)) {
+        showToast('请输入有效的手机号')
+        return
+      }
+      try {
+        if (loginTab.value === 'code') {
+          if (!loginCode.value) {
+            showToast('请输入验证码')
+            return
+          }
+          const res = await registerLoginByCode({phone: loginPhone.value, checkCode: loginCode.value})
+          if (res && res.tokenUserInfoDto) {
+            const token = res.tokenUserInfoDto.token
+            if (token) window.localStorage.setItem('token', token)
+            currentUser.value = res.tokenUserInfoDto
+            closeLogin()
+            if (res.firstLoginFlag) {
+              showSetPassword.value = true
+            }
+          }
+        } else {
+          if (!loginPassword.value) {
+            showToast('请输入密码')
+            return
+          }
+          const res = await loginByPassword({phone: loginPhone.value, password: loginPassword.value})
+          if (res && res.token) {
+            window.localStorage.setItem('token', res.token)
+            currentUser.value = res
+            closeLogin()
+          }
+        }
+      } catch (e) {
+        showToast((e && e.message) || '请求失败')
+      }
+    }
+
+    const openSetPassword = () => {
+      showSetPassword.value = true
+    }
+
+    const submitSetPassword = async () => {
+      if (!newPassword.value || newPassword.value !== confirmPassword.value) {
+        showToast('两次输入的密码不一致')
+        return
+      }
+      try {
+        await updateUserInfo({password: newPassword.value})
+        showSetPassword.value = false
+        newPassword.value = ''
+        confirmPassword.value = ''
+      } catch (e) {
+        showToast((e && e.message) || '设置密码失败')
+      }
+    }
+
+    const handleLogout = async () => {
+      try {
+        const token = window.localStorage.getItem('token')
+        if (token) {
+          await logout(token)
+        }
+      } catch (e) {
+        // ignore
+      } finally {
+        window.localStorage.removeItem('token')
+        currentUser.value = null
+      }
+    }
+
+    // 加载分类列表
+    const loadCategoryList = async () => {
+      try {
+        const res = await getCategoryList()
+        if (res && res.list) {
+          categoryList.value = res.list
+        }
+      } catch (error) {
+        console.error('加载分类失败:', error)
+      }
+    }
+
+    // 加载帖子列表
+    const loadPostList = async (reset = false) => {
+      if (loading.value || noMore.value) return
+
+      loading.value = true
+      try {
+        const params = {
+          pageNo: reset ? 1 : pageNo.value,
+          pageSize: pageSize.value,
+          orderBy: 'post_time desc'
+        }
+
+        if (selectedCategoryId.value) {
+          params.categoryId = selectedCategoryId.value
+        }
+
+        let res
+        if (activeTab.value === 'follow') {
+          res = await getFollowPostList(params)
+        } else if (activeTab.value === 'latest') {
+          res = await getPostList(params)
+        } else if (activeTab.value === 'hot') {
+          // 热度排序
+          params.orderBy = 'heat desc'
+          res = await getPostList(params)
+        } else {
+          res = await getPostList(params)
+        }
+
+        if (res && res.list) {
+          if (reset) {
+            postList.value = res.list
+            pageNo.value = res.pageNo || 1
+            pageNo.value++
+          } else {
+            postList.value.push(...res.list)
+            pageNo.value++
+          }
+
+          if (res.list.length < pageSize.value || (res.pageNo && res.pageNo >= res.pageTotal)) {
+            noMore.value = true
+          }
+        } else {
+          noMore.value = true
+        }
+      } catch (error) {
+        console.error('加载帖子失败:', error)
+      } finally {
+        loading.value = false
+      }
+    }
+
+    // 切换标签
+    const switchTab = (tab) => {
+      if (activeTab.value === tab) return
+      activeTab.value = tab
+      postList.value = []
+      pageNo.value = 1
+      noMore.value = false
+      loadPostList(true)
+    }
+
+    const selectCategory = (categoryId) => {
+      const nextId = selectedCategoryId.value === categoryId ? null : categoryId
+      if (selectedCategoryId.value === nextId) return
+      selectedCategoryId.value = nextId
+      postList.value = []
+      pageNo.value = 1
+      noMore.value = false
+      loadPostList(true)
+    }
+
+    // 打开/关闭帖子详情
+    const openDetail = (postId) => {
+      detailPostId.value = postId
+      // 回到顶部，便于从图片开始浏览
+      const el = contentMainRef.value
+      if (el) el.scrollTo({top: 0, behavior: 'auto'})
+    }
+
+    const closeDetail = () => {
+      detailPostId.value = null
+      // 关闭详情后回到顶部
+      const el = contentMainRef.value
+      if (el) el.scrollTo({top: 0, behavior: 'auto'})
+    }
+
+    // 滚动加载
+    const handleScroll = () => {
+      if (detailPostId.value) return
+      if (loading.value || noMore.value) return
+
+      const container = contentMainRef.value
+      if (!container) return
+
+      const scrollTop = container.scrollTop
+      const scrollHeight = container.scrollHeight
+      const clientHeight = container.clientHeight
+
+      if (scrollTop + clientHeight >= scrollHeight - 100) {
+        loadPostList()
+      }
+    }
+
+    const closeUserMenu = () => {
+      userMenuOpen.value = false
+    }
+    const toggleUserMenu = () => {
+      userMenuOpen.value = !userMenuOpen.value
+    }
+    const goProfile = () => { /* 保留点击功能 */
+    }
+
+    onMounted(async () => {
+      loadCategoryList()
+      loadPostList(true)
+
+      // 自动登录（若本地已有 token）
+      try {
+        const token = window.localStorage.getItem('token')
+        if (token) {
+          const res = await autoLogin()
+          if (res && res.token) {
+            window.localStorage.setItem('token', res.token)
+            currentUser.value = res
+          }
+        }
+      } catch (e) {
+      }
+
+      nextTick(() => {
+        const container = contentMainRef.value
+        if (container) {
+          container.addEventListener('scroll', handleScroll)
+        }
+        document.addEventListener('click', closeUserMenu)
+      })
+    })
+
+    onUnmounted(() => {
+      const container = contentMainRef.value
+      if (container) {
+        container.removeEventListener('scroll', handleScroll)
+      }
+      if (codeTimer) {
+        clearInterval(codeTimer)
+        codeTimer = null
+      }
+      if (toastTimer) {
+        clearTimeout(toastTimer)
+        toastTimer = null
+      }
+      document.removeEventListener('click', closeUserMenu)
+    })
+
+    return {
+      activeTab,
+      postList,
+      categoryList,
+      selectedCategoryId,
+      detailPostId,
+      currentUser,
+      userMenuOpen,
+      toggleUserMenu,
+      goProfile,
+      openLogin,
+      closeLogin,
+      switchLoginTab,
+      showLogin,
+      loginTab,
+      loginPhone,
+      loginCode,
+      loginPassword,
+      codeCooldown,
+      toast,
+      showToast,
+      showSetPassword,
+      newPassword,
+      confirmPassword,
+      loading,
+      noMore,
+      contentMainRef,
+      switchTab,
+      selectCategory,
+      openDetail,
+      closeDetail,
+      sendCode,
+      submitLogin,
+      openSetPassword,
+      submitSetPassword,
+      handleLogout,
+      getImageUrl,
+      getAvatarUrl,
+      getTags,
+      getImageGridClass,
+      handleImageError,
+      handleAvatarError
+    }
+  }
+}
+</script>
+
+<style scoped>
+.home-container {
+  min-height: 100vh;
+  background-color: #f5f5f5;
+}
+
+.header {
+  background-color: #fff;
+  border-bottom: 1px solid #e0e0e0;
+  padding: 12px 0;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.header-content {
+  max-width: 1200px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+}
+
+.header-left {
+  width: 200px;
+}
+
+.header-center {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+}
+
+.search-box {
+  position: relative;
+  width: 100%;
+  max-width: 500px;
+}
+
+.search-input {
+  width: 100%;
+  padding: 8px 40px 8px 16px;
+  border: 1px solid #e0e0e0;
+  border-radius: 20px;
+  font-size: 14px;
+  outline: none;
+}
+
+.search-input:focus {
+  border-color: #333;
+}
+
+.search-icon {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  cursor: pointer;
+  color: #999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.search-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.header-right {
+  width: 200px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.user-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  position: relative;
+}
+
+.user-trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.user-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background-color: #e0e0e0;
+  flex-shrink: 0;
+}
+
+.username {
+  font-size: 14px;
+  color: #333;
+}
+
+.message-icon {
+  cursor: default;
+  color: #333;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+}
+
+.message-icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.login-btn {
+  padding: 6px 14px;
+  background-color: #333;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.link-btn {
+  background: none;
+  border: none;
+  color: #333;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.modal-mask {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2000;
+}
+
+.modal {
+  width: 380px;
+  background: #fff;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid #eee;
+}
+
+.modal-close {
+  margin-left: auto;
+  background: none;
+  border: none;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.modal-title {
+  font-weight: bold;
+}
+
+.modal-body {
+  padding: 16px;
+}
+
+.form-item {
+  margin-bottom: 12px;
+}
+
+.input {
+  width: 100%;
+  height: 40px;
+  border: 1px solid #e0e0e0;
+  border-radius: 6px;
+  padding: 0 12px;
+  outline: none;
+}
+
+.code-row {
+  display: flex;
+  gap: 8px;
+}
+
+.code-btn {
+  padding: 0 12px;
+  min-width: 96px;
+  background: #f0f0f0;
+  border: 1px solid #e0e0e0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.primary-btn {
+  width: 100%;
+  height: 40px;
+  background: #333;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.error-tip {
+  background: #ffecec;
+  color: #d93025;
+  border: 1px solid #ffd1d1;
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+
+.user-menu {
+  position: absolute;
+  right: 0;
+  top: 110%;
+  width: 140px;
+  background: #fff;
+  border: 1px solid #eee;
+  border-radius: 10px;
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.08);
+  padding: 8px 0;
+  z-index: 101;
+}
+
+.user-menu-item {
+  padding: 10px 12px;
+  text-align: center;
+  color: #111;
+  cursor: pointer;
+}
+
+.user-menu-item:hover {
+  background: #f7f7f7;
+}
+
+.main-content {
+  max-width: 1200px;
+  margin: 20px auto;
+  display: flex;
+  gap: 20px;
+  padding: 0 20px;
+}
+
+.sidebar-left {
+  width: 200px;
+  background-color: #fff;
+  border-radius: 8px;
+  padding: 20px;
+  height: fit-content;
+  position: sticky;
+  top: 80px;
+}
+
+.sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  color: #333;
+  text-decoration: none;
+  border-radius: 6px;
+  transition: background-color 0.2s;
+}
+
+.nav-item:hover {
+  background-color: #f5f5f5;
+}
+
+.nav-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  color: #666;
+  flex-shrink: 0;
+}
+
+.nav-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.nav-text {
+  font-size: 14px;
+}
+
+.publish-btn {
+  width: 100%;
+  padding: 12px;
+  background-color: #333;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  font-size: 14px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: background-color 0.2s;
+}
+
+.publish-btn:hover {
+  background-color: #555;
+}
+
+.publish-icon {
+  font-size: 18px;
+  font-weight: bold;
+}
+
+.content-main {
+  flex: 1;
+  background-color: #fff;
+  border-radius: 8px;
+  padding: 20px;
+  max-height: calc(100vh - 120px);
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.tabs {
+  display: flex;
+  gap: 20px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid #e0e0e0;
+  padding-bottom: 12px;
+}
+
+.tab-item {
+  padding: 8px 16px;
+  background: none;
+  border: none;
+  font-size: 16px;
+  color: #666;
+  cursor: pointer;
+  position: relative;
+}
+
+.tab-item:hover {
+  color: #333;
+}
+
+.tab-item.active {
+  color: #333;
+  font-weight: bold;
+}
+
+.tab-item.active::after {
+  content: '';
+  position: absolute;
+  bottom: -13px;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background-color: #333;
+}
+
+.post-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.post-card {
+  padding: 20px;
+  background-color: #fafafa;
+  border-radius: 8px;
+  border: 1px solid #e0e0e0;
+}
+
+.post-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.post-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background-color: #e0e0e0;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.post-author {
+  font-size: 14px;
+  color: #333;
+  font-weight: 500;
+}
+
+.post-title {
+  font-size: 18px;
+  font-weight: bold;
+  color: #333;
+  margin-bottom: 12px;
+  line-height: 1.4;
+}
+
+.post-content {
+  font-size: 14px;
+  color: #666;
+  line-height: 1.6;
+  margin-bottom: 12px;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.post-images {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.post-images.image-grid-1 {
+  grid-template-columns: 1fr;
+  max-width: 400px;
+}
+
+.post-images.image-grid-2 {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.post-images.image-grid-3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.post-image-wrapper {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.post-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.image-count {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background-color: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+}
+
+.post-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 12px;
+  min-height: 24px;
+}
+
+.post-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex: 1;
+}
+
+.tag {
+  padding: 4px 8px;
+  background-color: #e0e0e0;
+  color: #666;
+  border-radius: 4px;
+  font-size: 12px;
+}
+
+.post-stats {
+  display: flex;
+  gap: 16px;
+}
+
+.stat-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+  color: #666;
+}
+
+.stat-icon {
+  width: 16px;
+  height: 16px;
+  display: inline-block;
+  background-color: currentColor;
+  vertical-align: middle;
+}
+
+/* 使用 CSS mask 引用本地 SVG 图标，保持与文字同色系的深灰 */
+.icon-like {
+  -webkit-mask: url('../static/icon/like.svg') no-repeat center / contain;
+  mask: url('../static/icon/like.svg') no-repeat center / contain;
+}
+
+.icon-comment {
+  -webkit-mask: url('../static/icon/comment.svg') no-repeat center / contain;
+  mask: url('../static/icon/comment.svg') no-repeat center / contain;
+  -webkit-mask-size: 120% 120%;
+  mask-size: 120% 120%;
+}
+
+.loading, .no-more {
+  text-align: center;
+  padding: 20px;
+  color: #999;
+  font-size: 14px;
+}
+
+.sidebar-right {
+  width: 280px;
+  background-color: #fff;
+  border-radius: 8px;
+  padding: 20px;
+  height: fit-content;
+  position: sticky;
+  top: 80px;
+}
+
+.category-section {
+  margin-bottom: 20px;
+}
+
+.category-title {
+  font-size: 16px;
+  font-weight: bold;
+  color: #333;
+  margin-bottom: 16px;
+}
+
+.category-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.category-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 0;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.category-item:last-child {
+  border-bottom: none;
+}
+
+.category-name {
+  font-size: 14px;
+  color: #333;
+}
+
+.view-btn {
+  padding: 4px 12px;
+  background-color: #333;
+  color: #fff;
+  border: none;
+  border-radius: 4px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.view-btn:hover {
+  background-color: #555;
+}
+
+.view-btn.active {
+  background-color: #111;
+}
+
+/* Toast 居中遮罩与外观 */
+.toast-mask {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 3000;
+  pointer-events: none;
+}
+
+.toast-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 18px;
+  min-width: 180px;
+  max-width: 320px;
+  text-align: center;
+  color: #fff;
+  background: rgba(33, 33, 33, 0.92);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+}
+
+.toast-box::before {
+  content: '!';
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* Fade 过渡动画 */
+.fade-enter-active, .fade-leave-active {
+  transition: opacity .2s ease, transform .2s ease;
+}
+
+.fade-enter-from, .fade-leave-to {
+  opacity: 0;
+  transform: translateY(6px) scale(.98);
+}
+</style>
+
+<style>
+/* 全局兜底样式，确保 Toast 与过渡在任何作用域下都正确显示 */
+.toast-mask {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 3000;
+  pointer-events: none;
+}
+
+.toast-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 18px;
+  min-width: 180px;
+  max-width: 320px;
+  text-align: center;
+  color: #fff;
+  background: rgba(33, 33, 33, 0.92);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+}
+
+.toast-box::before {
+  content: '!';
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.fade-enter-active, .fade-leave-active {
+  transition: opacity .2s ease, transform .2s ease;
+}
+
+.fade-enter-from, .fade-leave-to {
+  opacity: 0;
+  transform: translateY(6px) scale(.98);
+}
+</style>
+
