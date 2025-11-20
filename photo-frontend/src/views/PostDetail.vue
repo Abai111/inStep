@@ -61,7 +61,8 @@
         </div>
 
         <div class="comment-list">
-          <div v-for="parent in comments" :key="parent.commentId" class="comment-card">
+          <div v-for="parent in comments" :key="parent.commentId" :data-comment-id="parent.commentId"
+               class="comment-card" @click.self="replyToComment(parent)">
             <div class="comment-top">
               <img :src="getAvatarUrl(parent.avatar)" class="c-avatar" @error="handleAvatarError"/>
               <div class="c-meta">
@@ -69,15 +70,16 @@
                 <div class="c-time">{{ parent.postTime }}</div>
               </div>
               <div :class="{ active: commentLikeMap[parent.commentId] }" class="c-like"
-                   @click="toggleCommentLike(parent)">
+                   @click.stop="toggleCommentLike(parent)">
                 <span class="stat-icon icon-like"></span>
                 <span>{{ parent.likeCount || 0 }}</span>
               </div>
             </div>
-            <div class="c-content">{{ parent.content }}</div>
+            <div class="c-content" @click="replyToComment(parent)">{{ parent.content }}</div>
 
             <div v-if="parent.children && parent.children.length" class="child-list">
-              <div v-for="child in parent.children" :key="child.commentId" class="child-item">
+              <div v-for="child in parent.children" :key="child.commentId" class="child-item"
+                   @click="replyToComment(child, parent)">
                 <span class="child-name">{{ child.nickName }}</span>
                 <span v-if="child.replyNickName" class="child-reply"> 回复 {{ child.replyNickName }}</span>
                 <span class="child-reply">：</span>
@@ -95,8 +97,30 @@
     </div>
 
     <!-- 底部固定栏：评论输入 + 操作按钮 -->
-    <div class="detail-bottom-bar">
-      <input class="comment-input" placeholder="参与讨论"/>
+    <div :class="{ 'input-active': isInputActive }" class="detail-bottom-bar">
+      <div :class="{ 'expanded': isInputActive }" class="input-container">
+        <div :class="{ 'active': isInputActive }" class="comment-input-wrapper">
+          <div v-if="replyTo" class="reply-info">
+            <span class="reply-text">回复 <span class="reply-name">{{ replyTo.nickName }}</span>: <span
+                class="reply-content">{{ replyTo.content }}</span></span>
+            <button class="close-reply" @click="cancelReply">×</button>
+          </div>
+          <textarea
+              ref="commentInput"
+              v-model="commentText"
+              :placeholder="replyTo ? '请输入回复' : '参与讨论'"
+              class="comment-input"
+              rows="1"
+              @blur="handleInputBlur"
+              @focus="activateInput"
+              @input="adjustHeight"
+          ></textarea>
+          <div v-show="isInputActive" class="input-actions">
+            <button class="action-btn cancel" @click="deactivateInput">取消</button>
+            <button class="action-btn send" @click="sendComment">发送</button>
+          </div>
+        </div>
+      </div>
       <div class="bottom-actions">
         <div :class="{ active: isPostLiked }" class="action-item" @click="togglePostLike">
           <span class="action-icon icon-like"></span>
@@ -118,7 +142,7 @@
 <script>
 import {computed, onMounted, ref, watch} from 'vue'
 import {getPostDetail} from '../api/post'
-import {loadComment, loadMoreChildComments} from '../api/comment'
+import {loadComment, loadMoreChildComments, postComment} from '../api/comment'
 import {cancelFocus, focusUser, isFocus} from '../api/userCenter'
 import {doAction} from '../api/userAction'
 
@@ -145,6 +169,13 @@ export default {
     const isPostLiked = ref(false) // 是否点赞帖子
     const isPostCollected = ref(false) // 是否收藏帖子
     const commentLikeMap = ref({}) // 评论点赞状态映射 { commentId: true/false }
+
+    // 评论输入相关
+    const commentInput = ref(null)
+    const isInputActive = ref(false) // 评论输入框是否激活
+    const commentText = ref('') // 评论内容
+    const replyTo = ref(null) // 回复的评论
+    const parentComment = ref(null) // 父评论（如果回复的是子评论）
 
     const getImageUrl = (path) => (path ? `/web/file/getResource/${path}` : '')
     const getAvatarUrl = (avatar) => avatar ? `/web/file/getResource/${avatar}` : '/web/file/getResource/image/avatar/default.jpg'
@@ -352,6 +383,139 @@ export default {
       if (scrollAreaRef.value) scrollAreaRef.value.scrollTo({top: 0})
     })
 
+    // 激活输入框
+    const activateInput = () => {
+      isInputActive.value = true
+      // 稍后调整高度，确保元素已经得到了正确渲染
+      setTimeout(adjustHeight, 10)
+    }
+
+    // 处理输入框失焦事件
+    const handleInputBlur = (e) => {
+      // 如果点击的是输入框内的按钮，不要关闭输入框
+      if (e.relatedTarget && e.relatedTarget.classList.contains('action-btn')) {
+        return
+      }
+      // 如果没有输入内容，则关闭输入框
+      if (!commentText.value.trim()) {
+        deactivateInput()
+      }
+    }
+
+    // 回复评论
+    const replyToComment = (comment, parent = null) => {
+      replyTo.value = comment
+      parentComment.value = parent
+      activateInput()
+      // 将焦点设置到输入框
+      setTimeout(() => {
+        commentInput.value?.focus()
+      }, 100)
+    }
+
+    // 取消回复
+    const cancelReply = () => {
+      replyTo.value = null
+      parentComment.value = null
+    }
+
+    // 关闭输入框
+    const deactivateInput = () => {
+      isInputActive.value = false
+      commentText.value = ''
+      replyTo.value = null
+      parentComment.value = null
+      // 重置输入框高度
+      if (commentInput.value) {
+        commentInput.value.style.height = '42px'
+      }
+    }
+
+    // 发送评论
+    const sendComment = async () => {
+      if (!commentText.value.trim()) return
+      try {
+        const data = await postComment({
+          postId: props.postId,
+          content: commentText.value,
+          replyCommentId: replyTo.value ? replyTo.value.commentId : undefined
+        })
+        if (data) {
+          addNewCommentToList(data)
+          if (detail.value?.postInfoVO) {
+            detail.value.postInfoVO.commentCount++
+          }
+        }
+      } catch (e) {
+        console.error('发送评论失败:', e)
+      } finally {
+        commentText.value = ''
+        deactivateInput()
+      }
+    }
+
+    // 添加新评论到列表
+    const addNewCommentToList = (newComment) => {
+      // 目标父评论（用于展示子评论的位置判断）
+      const targetParent = parentComment.value || replyTo.value
+      if (targetParent) {
+        // 回复主/子评论 => 作为该主评论的子评论插入
+        if (!targetParent.children) targetParent.children = []
+        // 插入到子评论最前面
+        targetParent.children.unshift(newComment)
+        // 更新子评论总数
+        targetParent.childCommentCount = (targetParent.childCommentCount || 0) + 1
+        // 若当前仅展示首批（未翻页），最多展示2条
+        const pageNo = targetParent.childCommentPageNo || 1
+        if (pageNo === 1 && targetParent.children.length > 2) {
+          targetParent.children = targetParent.children.slice(0, 2)
+        }
+        scrollToComment(targetParent)
+        return
+      }
+      // 新的主评论 => 插入到最顶
+      comments.value.unshift(newComment)
+      if (scrollAreaRef.value) {
+        const commentSection = document.querySelector('.comment-section')
+        if (commentSection) {
+          scrollAreaRef.value.scrollTo({top: commentSection.offsetTop, behavior: 'smooth'})
+        }
+      }
+    }
+
+    // 滚动到评论位置
+    const scrollToComment = (comment) => {
+      if (!scrollAreaRef.value) return
+
+      // 等待DOM更新
+      setTimeout(() => {
+        // 找到评论元素
+        const commentElement = document.querySelector(`[data-comment-id="${comment.commentId}"]`)
+        if (commentElement) {
+          scrollAreaRef.value.scrollTo({
+            top: commentElement.offsetTop - 100, // 偏移量留出一些空间
+            behavior: 'smooth'
+          })
+        }
+      }, 100)
+    }
+
+    // 自动调整输入框高度
+    const adjustHeight = () => {
+      if (!commentInput.value || !isInputActive.value) return
+
+      // 先将高度设为自动，让浏览器计算出实际内容高度
+      commentInput.value.style.height = 'auto'
+
+      // 然后设置高度为实际内容高度
+      const scrollHeight = commentInput.value.scrollHeight
+
+      // 确保最小高度为42px
+      const minHeight = 42
+      const newHeight = Math.max(scrollHeight, minHeight)
+      commentInput.value.style.height = newHeight + 'px'
+    }
+
     return {
       detail,
       images,
@@ -366,6 +530,9 @@ export default {
       isPostLiked,
       isPostCollected,
       commentLikeMap,
+      isInputActive,
+      commentInput,
+      commentText,
       getImageUrl,
       getAvatarUrl,
       handleAvatarError,
@@ -380,7 +547,16 @@ export default {
       handleFollow,
       togglePostLike,
       togglePostCollect,
-      toggleCommentLike
+      toggleCommentLike,
+      activateInput,
+      handleInputBlur,
+      deactivateInput,
+      sendComment,
+      adjustHeight,
+      replyToComment,
+      cancelReply,
+      replyTo,
+      parentComment
     }
   }
 }
@@ -629,6 +805,13 @@ export default {
   padding: 16px 0;
   background: #fff;
   border-bottom: 1px solid #f0f0f0;
+  transition: all 0.2s ease;
+  border-radius: 4px;
+}
+
+.comment-card:hover {
+  background-color: #f9f9f9;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
 }
 
 .comment-card:last-child {
@@ -706,6 +889,15 @@ export default {
   color: #333;
   font-size: 14px;
   line-height: 1.6;
+  transition: all 0.2s ease;
+  padding: 6px;
+  margin: -6px;
+  border-radius: 4px;
+}
+
+.child-item:hover {
+  background-color: #f0f0f0;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
 }
 
 .child-name {
@@ -741,21 +933,147 @@ export default {
   background: #fff;
   border-top: 1px solid #eee;
   z-index: 100;
+  transition: all 0.3s ease;
+}
+
+.input-container {
+  position: relative;
+  flex: 1;
+  transition: all 0.3s ease;
+}
+
+.comment-input-wrapper {
+  position: relative;
+  width: 100%;
+  border-radius: 8px;
+  transition: all 0.3s ease;
+}
+
+.comment-input-wrapper.active {
+  background: #f7f7f7;
+  /* 移除边框，添加轻微阴影效果替代 */
+  border: none;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
 }
 
 .comment-input {
-  flex: 1;
-  height: 36px;
+  width: 100%;
   border: 1px solid #eee;
   border-radius: 8px;
-  padding: 0 12px;
   background: #f7f7f7;
   font-size: 14px;
+  transition: all 0.3s ease;
+  resize: none;
+  line-height: 1.4;
+  overflow: hidden; /* 隐藏滚动条 */
+  outline: none; /* 移除选中时的黑色轮廓 */
+}
+
+.input-container:not(.expanded) .comment-input {
+  height: 42px; /* 增加初始高度 */
+  padding: 10px 12px;
+}
+
+/* 激活状态下的输入框样式 */
+.reply-info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px 4px;
+  font-size: 13px;
+  color: #666;
+  border-bottom: 1px solid #eee;
+}
+
+.reply-text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 90%;
+}
+
+.reply-name {
+  color: #0958d9;
+  font-weight: 500;
+}
+
+.reply-content {
+  color: #666;
+}
+
+.close-reply {
+  background: none;
+  border: none;
+  color: #999;
+  font-size: 16px;
+  cursor: pointer;
+  padding: 0;
+  margin: 0;
+  line-height: 1;
+}
+
+.close-reply:hover {
+  color: #333;
+}
+
+.comment-input-wrapper.active .comment-input {
+  border: none;
+  border-radius: 0;
+  padding: 10px 12px 4px; /* 减少底部内边距 */
+  background: transparent;
+}
+
+/* 按钮区域 */
+.input-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 4px 10px 6px; /* 减少顶部内边距 */
+  animation: slideIn 0.3s ease forwards;
+  background: #f7f7f7;
+  border-radius: 0 0 8px 8px;
+}
+
+.action-btn {
+  border: none;
+  padding: 4px 10px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 13px;
+  transition: all 0.2s;
+  line-height: 1.2;
+}
+
+.action-btn.cancel {
+  background: #f0f0f0;
+  color: #666;
+}
+
+.action-btn.send {
+  background: #333;
+  color: #fff;
+}
+
+/* 输入框激活状态 */
+.detail-bottom-bar.input-active {
+  padding: 10px 16px;
+}
+
+.detail-bottom-bar.input-active .bottom-actions {
+  max-width: 0;
+  opacity: 0;
+  margin-right: -24px;
+  pointer-events: none;
+  overflow: hidden;
 }
 
 .bottom-actions {
   display: flex;
   gap: 20px;
+  transition: all 0.3s ease;
+  max-width: 300px;
+  opacity: 1;
+  overflow: hidden;
 }
 
 .action-item {
@@ -824,5 +1142,17 @@ export default {
 .action-icon.icon-collect {
   -webkit-mask: url('../static/icon/collection.svg') no-repeat center/contain;
   mask: url('../static/icon/collection.svg') no-repeat center/contain;
+}
+
+/* 动画 */
+@keyframes slideIn {
+  from {
+    transform: translateX(20px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
 }
 </style>
