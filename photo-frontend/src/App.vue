@@ -1,16 +1,30 @@
 <template>
   <div id="app">
-    <Home/>
+    <WantedDetail v-if="wantedId" :wantedId="wantedId"/>
+    <Home v-else/>
   </div>
 </template>
 
 <script>
 import Home from './views/Home.vue'
+import WantedDetail from './views/WantedDetail.vue'
 
 export default {
   name: 'App',
   components: {
-    Home
+    Home,
+    WantedDetail
+  },
+  data() {
+    return {wantedId: null}
+  },
+  mounted() {
+    try {
+      const params = new URLSearchParams(window.location.search)
+      const wid = params.get('wantedId')
+      if (wid) this.wantedId = Number(wid)
+    } catch (e) {
+    }
   }
 }
 </script>

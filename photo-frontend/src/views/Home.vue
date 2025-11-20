@@ -95,7 +95,7 @@
       <!-- 左侧边栏 -->
       <aside class="sidebar-left">
         <nav class="sidebar-nav">
-          <a class="nav-item" href="#">
+          <a :class="['nav-item', { active: !detailPostId && !wantedMode }]" href="#" @click.prevent="goHomeList">
             <span class="nav-icon icon-grid">
               <svg fill="none" height="16" viewBox="0 0 16 16" width="16" xmlns="http://www.w3.org/2000/svg">
                 <rect fill="none" height="5" stroke="currentColor" stroke-width="1.5" width="5" x="2" y="2"/>
@@ -105,6 +105,17 @@
               </svg>
             </span>
             <span class="nav-text">社区内容</span>
+          </a>
+          <a :class="['nav-item', { active: !detailPostId && wantedMode } ]" href="#" @click.prevent="goWantedList">
+            <span class="nav-icon icon-grid">
+              <svg fill="none" height="16" viewBox="0 0 16 16" width="16" xmlns="http://www.w3.org/2000/svg">
+                <rect fill="none" height="5" stroke="currentColor" stroke-width="1.5" width="5" x="2" y="2"/>
+                <rect fill="none" height="5" stroke="currentColor" stroke-width="1.5" width="5" x="9" y="2"/>
+                <rect fill="none" height="5" stroke="currentColor" stroke-width="1.5" width="5" x="2" y="9"/>
+                <rect fill="none" height="5" stroke="currentColor" stroke-width="1.5" width="5" x="9" y="9"/>
+              </svg>
+            </span>
+            <span class="nav-text">合作招募</span>
           </a>
           <a class="nav-item" href="#">
             <span class="nav-icon icon-edit">
@@ -125,6 +136,49 @@
       <!-- 中间内容区 -->
       <main ref="contentMainRef" class="content-main">
         <PostDetail v-if="detailPostId" :postId="detailPostId" @back="closeDetail"/>
+        <template v-else-if="wantedMode">
+          <div class="tabs">
+            <button :class="['tab-item', { active: filterWantedType === 'all' }]" @click="switchWantedType('all')">
+              全部
+            </button>
+            <button :class="['tab-item', { active: filterWantedType === 'mutual' }]"
+                    @click="switchWantedType('mutual')">互勉
+            </button>
+            <button :class="['tab-item', { active: filterWantedType === 'paid' }]" @click="switchWantedType('paid')">
+              接单
+            </button>
+            <button :title="needTypeLabel" class="need-toggle" @click="cycleNeedType">
+              <span class="need-text">{{ needTypeLabel }}</span>
+              <svg class="need-icon" fill="none" height="14" viewBox="0 0 24 24" width="14"
+                   xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 5v2a5 5 0 1 1-5 5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"
+                      stroke-width="1.6"/>
+                <path d="M12 5l-2 2M12 5l2 2" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"
+                      stroke-width="1.6"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="wanted-masonry">
+            <div v-for="item in wantedList" :key="item.wantedId" class="wanted-card"
+                 @click="openWantedDetail(item.wantedId)">
+              <img v-if="item.wantedImagesPath && item.wantedImagesPath.length>0"
+                   :src="getImageUrl(item.wantedImagesPath[0].imagePath)" class="wanted-image"
+                   @error="handleImageError"/>
+              <div class="wanted-body">
+                <div class="wanted-category">{{ item.categoryName }}</div>
+                <div class="wanted-title">{{ item.title || item.content }}</div>
+                <div v-if="item.wantedType === 1" class="wanted-money">¥{{ item.money }}</div>
+              </div>
+              <div class="wanted-user">
+                <img :src="getAvatarUrl(item.avatar)" class="wanted-avatar" @error="handleAvatarError"/>
+                <span class="wanted-nick">{{ item.nickName }}</span>
+              </div>
+            </div>
+          </div>
+          <div v-if="wantedLoading" class="loading">加载中...</div>
+          <div v-if="wantedNoMore" class="no-more">没有更多了</div>
+        </template>
         <template v-else>
           <!-- 标签切换 -->
           <div class="tabs">
@@ -242,12 +296,13 @@
 </template>
 
 <script>
-import {nextTick, onMounted, onUnmounted, reactive, ref} from 'vue'
+import {computed, nextTick, onMounted, onUnmounted, reactive, ref} from 'vue'
 import PostDetail from './PostDetail.vue'
 import {getFollowPostList, getPostList} from '../api/post'
 import {getCategoryList} from '../api/category'
 import {autoLogin, getSmsCode as getSmsCodeApi, loginByPassword, logout, registerLoginByCode} from '../api/account'
 import {updateUserInfo} from '../api/userCenter'
+import {findWantedListByParam} from '../api/wanted'
 
 export default {
   name: 'Home',
@@ -261,8 +316,21 @@ export default {
     const pageNo = ref(1)
     const pageSize = ref(15)
     const contentMainRef = ref(null)
+    const listScrollTop = ref(0)
+    const wantedScrollTop = ref(0)
     const selectedCategoryId = ref(null)
     const detailPostId = ref(null)
+    const wantedMode = ref(false)
+
+    // 招募模块状态
+    const wantedList = ref([])
+    const wantedLoading = ref(false)
+    const wantedNoMore = ref(false)
+    const wantedPageNo = ref(1)
+    const wantedPageSize = ref(15)
+    // 招募筛选：类型（全部/互勉/接单）与对象（摄影/模特/随便）
+    const filterWantedType = ref('all') // all | mutual(0) | paid(1)
+    const filterNeedType = ref('any')   // any | photo(1) | model(0)
     const currentUser = ref(null)
 
     // 登录弹窗
@@ -386,6 +454,17 @@ export default {
         }, 1000)
       } catch (e) {
         showToast((e && e.message) || '发送验证码失败')
+      }
+    }
+
+    // 打开招募详情（新窗口）
+    const openWantedDetail = (wantedId) => {
+      try {
+        const url = new URL(window.location.href)
+        url.searchParams.set('wantedId', wantedId)
+        window.open(url.toString(), '_blank')
+      } catch (e) {
+        window.open(window.location.pathname + `?wantedId=${wantedId}`, '_blank')
       }
     }
 
@@ -539,31 +618,157 @@ export default {
       const nextId = selectedCategoryId.value === categoryId ? null : categoryId
       if (selectedCategoryId.value === nextId) return
       selectedCategoryId.value = nextId
-      postList.value = []
-      pageNo.value = 1
-      noMore.value = false
-      loadPostList(true)
+
+      if (wantedMode.value) {
+        // 招募模式下使用分类筛选招募列表
+        wantedList.value = []
+        wantedPageNo.value = 1
+        wantedNoMore.value = false
+        loadWantedList(true)
+      } else {
+        // 社区内容模式
+        postList.value = []
+        pageNo.value = 1
+        noMore.value = false
+        loadPostList(true)
+      }
     }
 
     // 打开/关闭帖子详情
     const openDetail = (postId) => {
-      detailPostId.value = postId
-      // 回到顶部，便于从图片开始浏览
+      // 记录当前模块的滚动位置
       const el = contentMainRef.value
+      if (el) {
+        if (wantedMode.value) wantedScrollTop.value = el.scrollTop || 0
+        else listScrollTop.value = el.scrollTop || 0
+      }
+
+      detailPostId.value = postId
+      // 进入详情后回到顶部，便于从图片开始浏览
       if (el) el.scrollTo({top: 0, behavior: 'auto'})
     }
 
     const closeDetail = () => {
       detailPostId.value = null
-      // 关闭详情后回到顶部
-      const el = contentMainRef.value
-      if (el) el.scrollTo({top: 0, behavior: 'auto'})
+      // 等待列表重新渲染后再恢复滚动位置（根据当前模式选择对应的scrollTop）
+      nextTick(() => {
+        const el = contentMainRef.value
+        if (!el) return
+        requestAnimationFrame(() => {
+          const target = wantedMode.value ? wantedScrollTop.value : listScrollTop.value
+          el.scrollTo({top: target || 0, behavior: 'auto'})
+        })
+      })
+    }
+
+    // 左侧“社区内容”点击：返回首页并恢复滚动位置，不重新请求
+    const goHomeList = () => {
+      wantedMode.value = false
+      if (detailPostId.value) {
+        closeDetail()
+      } else {
+        const el = contentMainRef.value
+        if (el) {
+          requestAnimationFrame(() => {
+            el.scrollTo({top: listScrollTop.value || 0, behavior: 'auto'})
+          })
+        }
+      }
+    }
+
+    // 进入合作招募模块
+    const goWantedList = () => {
+      wantedMode.value = true
+      if (detailPostId.value) {
+        closeDetail()
+      } else {
+        // 首次进入时加载
+        if (wantedList.value.length === 0) {
+          loadWantedList(true)
+        } else {
+          const el = contentMainRef.value
+          if (el) {
+            requestAnimationFrame(() => {
+              el.scrollTo({top: wantedScrollTop.value || 0, behavior: 'auto'})
+            })
+          }
+        }
+      }
+    }
+
+    const switchWantedType = (type) => {
+      if (filterWantedType.value === type) return
+      filterWantedType.value = type
+      wantedList.value = []
+      wantedPageNo.value = 1
+      wantedNoMore.value = false
+      loadWantedList(true)
+    }
+
+    const switchNeedType = (type) => {
+      if (filterNeedType.value === type) return
+      filterNeedType.value = type
+      wantedList.value = []
+      wantedPageNo.value = 1
+      wantedNoMore.value = false
+      loadWantedList(true)
+    }
+
+    // 右侧切换按钮：在 摄影 -> 模特 -> 随便看看 之间循环
+    const cycleNeedType = () => {
+      const order = ['photo', 'model', 'any']
+      const idx = order.indexOf(filterNeedType.value)
+      const next = order[(idx + 1) % order.length]
+      switchNeedType(next)
+    }
+
+    const needTypeLabel = computed(() => {
+      if (filterNeedType.value === 'photo') return '我是摄影'
+      if (filterNeedType.value === 'model') return '我是模特'
+      return '随便看看'
+    })
+
+    const loadWantedList = async (reset = false) => {
+      if (wantedLoading.value || wantedNoMore.value) return
+      wantedLoading.value = true
+      try {
+        const params = {
+          pageNo: reset ? 1 : wantedPageNo.value,
+          pageSize: wantedPageSize.value
+        }
+        // 分类筛选（共用右侧分类）
+        if (selectedCategoryId.value) params.categoryId = selectedCategoryId.value
+        // 招募类型筛选：0互勉 1接单
+        if (filterWantedType.value === 'mutual') params.wantedType = 0
+        else if (filterWantedType.value === 'paid') params.wantedType = 1
+        // 需求对象筛选：0模特 1摄影
+        if (filterNeedType.value === 'model') params.needType = 0
+        else if (filterNeedType.value === 'photo') params.needType = 1
+
+        const res = await findWantedListByParam(params)
+        if (res && res.list) {
+          if (reset) {
+            wantedList.value = res.list
+            wantedPageNo.value = res.pageNo || 1
+            wantedPageNo.value++
+          } else {
+            wantedList.value.push(...res.list)
+            wantedPageNo.value++
+          }
+          if (res.list.length < wantedPageSize.value || (res.pageNo && res.pageNo >= res.pageTotal)) {
+            wantedNoMore.value = true
+          }
+        } else {
+          wantedNoMore.value = true
+        }
+      } finally {
+        wantedLoading.value = false
+      }
     }
 
     // 滚动加载
     const handleScroll = () => {
       if (detailPostId.value) return
-      if (loading.value || noMore.value) return
 
       const container = contentMainRef.value
       if (!container) return
@@ -573,7 +778,11 @@ export default {
       const clientHeight = container.clientHeight
 
       if (scrollTop + clientHeight >= scrollHeight - 100) {
-        loadPostList()
+        if (wantedMode.value) {
+          if (!wantedLoading.value && !wantedNoMore.value) loadWantedList()
+        } else {
+          if (!loading.value && !noMore.value) loadPostList()
+        }
       }
     }
 
@@ -634,10 +843,25 @@ export default {
       categoryList,
       selectedCategoryId,
       detailPostId,
+      listScrollTop,
+      wantedScrollTop,
+      wantedMode,
+      wantedList,
+      wantedLoading,
+      wantedNoMore,
+      filterWantedType,
+      filterNeedType,
+      needTypeLabel,
+      cycleNeedType,
       currentUser,
       userMenuOpen,
       toggleUserMenu,
       goProfile,
+      goHomeList,
+      goWantedList,
+      openWantedDetail,
+      switchWantedType,
+      switchNeedType,
       openLogin,
       closeLogin,
       switchLoginTab,
@@ -964,6 +1188,20 @@ export default {
   background-color: #f5f5f5;
 }
 
+/* 选中态样式 */
+.nav-item.active {
+  background-color: #f7f7f7;
+}
+
+.nav-item.active .nav-text {
+  color: #111;
+  font-weight: 600;
+}
+
+.nav-item.active .nav-icon {
+  color: #333;
+}
+
 .nav-icon {
   display: inline-flex;
   align-items: center;
@@ -1024,6 +1262,7 @@ export default {
   margin-bottom: 20px;
   border-bottom: 1px solid #e0e0e0;
   padding-bottom: 12px;
+  align-items: center;
 }
 
 .tab-item {
@@ -1053,6 +1292,35 @@ export default {
   right: 0;
   height: 2px;
   background-color: #333;
+}
+
+/* 招募筛选：tabs 右侧状态切换按钮（摄影/模特/随便看看） */
+.need-toggle {
+  margin-left: auto; /* 推到最右侧 */
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 14px;
+  background: #fff;
+  border: 1px solid #e0e0e0;
+  border-radius: 18px;
+  color: #333;
+  cursor: pointer;
+  font-size: 14px;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.02);
+  transition: background .2s ease, color .2s ease, border-color .2s ease, box-shadow .2s ease;
+}
+
+.need-toggle:hover {
+  background: #f7f7f7;
+  border-color: #d9d9d9;
+}
+
+.need-toggle:active {
+  background: #f0f0f0;
+  border-color: #ccc;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.05);
 }
 
 .post-list {
@@ -1103,6 +1371,7 @@ export default {
   color: #666;
   line-height: 1.6;
   margin-bottom: 12px;
+  line-clamp: 3;
   display: -webkit-box;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
@@ -1216,6 +1485,130 @@ export default {
   padding: 20px;
   color: #999;
   font-size: 14px;
+}
+
+/* 合作招募 - 分段控件 */
+.segmented {
+  display: inline-flex;
+  background: #f7f7f7;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+
+.seg-option {
+  padding: 8px 14px;
+  color: #666;
+  cursor: pointer;
+  user-select: none;
+}
+
+.seg-option + .seg-option {
+  border-left: 1px solid #e0e0e0;
+}
+
+.seg-option.active {
+  background: #fff;
+  color: #333;
+  font-weight: 600;
+}
+
+/* 合作招募 - 列表与卡片 */
+.wanted-list {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
+.wanted-masonry {
+  column-count: 2;
+  column-gap: 16px;
+}
+
+@media (max-width: 900px) {
+  .wanted-masonry {
+    column-count: 2;
+  }
+}
+
+@media (max-width: 600px) {
+  .wanted-masonry {
+    column-count: 1;
+  }
+}
+
+.wanted-card {
+  background: #fafafa;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 防止卡片在多列布局中被拆分，确保独立高度 */
+.wanted-masonry .wanted-card {
+  break-inside: avoid;
+  -webkit-column-break-inside: avoid;
+  margin-bottom: 16px;
+}
+
+.wanted-image {
+  width: 100%;
+  height: 180px;
+  object-fit: cover;
+  background: #eee;
+}
+
+.wanted-body {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.wanted-category {
+  font-size: 12px;
+  color: #666;
+}
+
+.wanted-title {
+  font-size: 15px;
+  color: #333;
+  line-height: 1.5;
+  line-clamp: 2;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wanted-money {
+  color: #fa541c;
+  font-weight: 600;
+}
+
+.wanted-user {
+  margin-top: auto;
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.wanted-avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #e0e0e0;
+  object-fit: cover;
+}
+
+.wanted-nick {
+  font-size: 13px;
+  color: #333;
 }
 
 .sidebar-right {
