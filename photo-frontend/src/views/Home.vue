@@ -23,7 +23,7 @@
                    @error="handleAvatarError"/>
               <span class="username">{{ (currentUser && currentUser.nickName) || `用户${currentUser.userId}` }}</span>
             </div>
-            <span class="message-icon" @click.stop>
+            <span class="message-icon" @click.stop="openChat">
               <svg fill="none" height="20" viewBox="0 0 20 20" width="20" xmlns="http://www.w3.org/2000/svg">
                 <path d="M2 5L10 10L18 5M2 5H18V15H2V5Z" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"
                       stroke-width="1.5"/>
@@ -485,6 +485,10 @@ export default {
             const token = res.tokenUserInfoDto.token
             if (token) window.localStorage.setItem('token', token)
             currentUser.value = res.tokenUserInfoDto
+            try {
+              window.localStorage.setItem('tokenUserInfoDto', JSON.stringify(res.tokenUserInfoDto))
+            } catch (e) {
+            }
             closeLogin()
             if (res.firstLoginFlag) {
               showSetPassword.value = true
@@ -499,6 +503,10 @@ export default {
           if (res && res.token) {
             window.localStorage.setItem('token', res.token)
             currentUser.value = res
+            try {
+              window.localStorage.setItem('tokenUserInfoDto', JSON.stringify(res))
+            } catch (e) {
+            }
             closeLogin()
           }
         }
@@ -536,6 +544,7 @@ export default {
         // ignore
       } finally {
         window.localStorage.removeItem('token')
+        window.localStorage.removeItem('tokenUserInfoDto')
         currentUser.value = null
       }
     }
@@ -795,9 +804,34 @@ export default {
     const goProfile = () => { /* 保留点击功能 */
     }
 
+    // 右上角私信：跳转到聊天界面（使用 /chat 路径）
+    const openChat = () => {
+      try {
+        const url = new URL(window.location.href)
+        url.pathname = '/chat'
+        url.search = ''
+        window.location.href = url.toString()
+      } catch (e) {
+        window.location.href = '/chat'
+      }
+    }
+
     onMounted(async () => {
       loadCategoryList()
-      loadPostList(true)
+
+      // 根据 URL 决定默认模块
+      try {
+        const params = new URLSearchParams(window.location.search)
+        const wantedModeQuery = params.get('wantedMode')
+        if (wantedModeQuery === '1') {
+          wantedMode.value = true
+          loadWantedList(true)
+        } else {
+          loadPostList(true)
+        }
+      } catch (e) {
+        loadPostList(true)
+      }
 
       // 自动登录（若本地已有 token）
       try {
@@ -862,6 +896,7 @@ export default {
       openWantedDetail,
       switchWantedType,
       switchNeedType,
+      openChat,
       openLogin,
       closeLogin,
       switchLoginTab,
@@ -1003,13 +1038,19 @@ export default {
 }
 
 .message-icon {
-  cursor: default;
+  cursor: pointer;
   color: #333;
   display: flex;
   align-items: center;
   justify-content: center;
   width: 24px;
   height: 24px;
+  border-radius: 6px;
+  transition: background-color .15s ease;
+}
+
+.message-icon:hover {
+  background-color: #f5f5f5;
 }
 
 .message-icon svg {

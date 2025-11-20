@@ -1,0 +1,887 @@
+<template>
+  <div class="chat-page">
+    <!-- 顶部导航栏（风格对齐 Home） -->
+    <header class="header">
+      <div class="header-content">
+        <div class="header-left"></div>
+        <div class="header-center">
+          <div class="search-box">
+            <input v-model="searchText" class="search-input" placeholder="搜索聊天/用户" type="text"/>
+            <span class="search-icon">
+              <svg fill="none" height="16" viewBox="0 0 16 16" width="16" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="7" cy="7" r="5" stroke="currentColor" stroke-width="1.5"/>
+                <path d="M11 11L14 14" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"/>
+              </svg>
+            </span>
+          </div>
+        </div>
+        <div class="header-right">
+          <button v-if="!currentUser" class="login-btn" @click="goHomeLogin">登录</button>
+          <div v-else class="user-info">
+            <div class="user-trigger" @click.stop="toggleUserMenu">
+              <img :src="getAvatarUrl(currentUser && currentUser.avatar)" alt="avatar" class="user-avatar"
+                   @error="handleAvatarError"/>
+              <span class="username">{{ (currentUser && currentUser.nickName) || `用户${currentUser.userId}` }}</span>
+            </div>
+            <span class="message-icon" @click.stop="openChatIcon">
+              <svg fill="none" height="20" viewBox="0 0 20 20" width="20" xmlns="http://www.w3.org/2000/svg">
+                <path d="M2 5L10 10L18 5M2 5H18V15H2V5Z" stroke="currentColor" stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="1.5"/>
+              </svg>
+            </span>
+            <div v-if="userMenuOpen" class="user-menu">
+              <div class="user-menu-item" @click.stop="goProfile">个人主页</div>
+              <div class="user-menu-item" @click.stop="handleLogout">退出登录</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="chat-main">
+      <!-- 左侧边栏，与 Home 统一 -->
+      <aside class="sidebar-left">
+        <nav class="sidebar-nav">
+          <a class="nav-item" href="#" @click.prevent="goHomeCommunity">
+            <span class="nav-icon icon-grid">
+              <svg fill="none" height="16" viewBox="0 0 16 16" width="16" xmlns="http://www.w3.org/2000/svg">
+                <rect fill="none" height="5" stroke="currentColor" stroke-width="1.5" width="5" x="2" y="2"/>
+                <rect fill="none" height="5" stroke="currentColor" stroke-width="1.5" width="5" x="9" y="2"/>
+                <rect fill="none" height="5" stroke="currentColor" stroke-width="1.5" width="5" x="2" y="9"/>
+                <rect fill="none" height="5" stroke="currentColor" stroke-width="1.5" width="5" x="9" y="9"/>
+              </svg>
+            </span>
+            <span class="nav-text">社区内容</span>
+          </a>
+          <a class="nav-item" href="#" @click.prevent="goHomeWanted">
+            <span class="nav-icon icon-grid">
+              <svg fill="none" height="16" viewBox="0 0 16 16" width="16" xmlns="http://www.w3.org/2000/svg">
+                <rect fill="none" height="5" stroke="currentColor" stroke-width="1.5" width="5" x="2" y="2"/>
+                <rect fill="none" height="5" stroke="currentColor" stroke-width="1.5" width="5" x="9" y="2"/>
+                <rect fill="none" height="5" stroke="currentColor" stroke-width="1.5" width="5" x="2" y="9"/>
+                <rect fill="none" height="5" stroke="currentColor" stroke-width="1.5" width="5" x="9" y="9"/>
+              </svg>
+            </span>
+            <span class="nav-text">合作招募</span>
+          </a>
+          <a class="nav-item" href="#">
+            <span class="nav-icon icon-edit">
+              <svg fill="none" height="16" viewBox="0 0 16 16" width="16" xmlns="http://www.w3.org/2000/svg">
+                <path d="M11.5 2.5L13.5 4.5M12 2L3 11V13H5L14 4L12 2Z" stroke="currentColor" stroke-linecap="round"
+                      stroke-linejoin="round" stroke-width="1.5"/>
+              </svg>
+            </span>
+            <span class="nav-text">创作者中心</span>
+          </a>
+        </nav>
+        <button class="publish-btn">
+          <span class="publish-icon">+</span>
+          <span>发布内容</span>
+        </button>
+      </aside>
+
+      <!-- 聊天主体 -->
+      <main class="chat-content">
+        <!-- 会话列表 -->
+        <aside class="session-list">
+          <div class="session-header">
+            <input v-model="searchText" class="session-search" placeholder="搜索好友/会话"/>
+          </div>
+          <div class="session-items">
+            <div v-if="loadingSessions" class="session-placeholder">会话加载中...</div>
+            <div v-else-if="sessionsError" class="session-placeholder error">{{ sessionsError }}</div>
+            <div v-else-if="!filteredSessions.length" class="session-placeholder">暂无会话</div>
+            <template v-else>
+              <div
+                  v-for="s in filteredSessions"
+                  :key="s.id"
+                  :class="['session-item', {active: s.id === activeSessionId}]"
+                  @click="activateSession(s.id)"
+              >
+                <img :src="getAvatarUrl(s.avatar)" class="session-avatar" @error="handleAvatarError"/>
+                <div class="session-meta">
+                  <div class="session-title">{{ s.name }}</div>
+                  <div class="session-sub">{{ s.lastMsg || '点击开始聊天' }}</div>
+                </div>
+                <div class="session-time">
+                  <span>{{ s.time || '' }}</span>
+                  <span v-if="s.unreadCount" class="session-unread">{{ formatUnread(s.unreadCount) }}</span>
+                </div>
+              </div>
+            </template>
+          </div>
+        </aside>
+
+        <!-- 聊天窗口 -->
+        <section class="dialog">
+          <div class="dialog-header">{{ activeSession ? activeSession.name : '请选择会话' }}</div>
+          <div ref="dialogBodyRef" class="dialog-body">
+            <div v-if="loadingMessages" class="dialog-status">消息加载中...</div>
+            <div v-else-if="messageError" class="dialog-status error">{{ messageError }}</div>
+            <div v-else-if="!activeSession" class="dialog-empty">请选择左侧会话开始聊天</div>
+            <template v-else>
+              <template v-if="activeMessages.length">
+                <div v-for="(m, idx) in activeMessages" :key="idx" :class="['msg', m.mine ? 'mine' : 'other']">
+                  <img
+                      :src="getAvatarUrl(m.mine ? (currentUser && currentUser.avatar) : activeSession && activeSession.avatar)"
+                      class="msg-avatar" @error="handleAvatarError"/>
+                  <div class="bubble">{{ m.text }}</div>
+                </div>
+              </template>
+              <div v-else class="dialog-empty">暂无消息，发送第一条吧</div>
+            </template>
+          </div>
+          <div v-if="activeReceiverId" class="dialog-input">
+            <textarea
+                v-model.trim="draft"
+                placeholder="输入消息..."
+                @keydown.enter.exact.prevent="send"
+            />
+            <button :disabled="!draft || sending" class="send-btn" @click="send">
+              {{ sending ? '发送中' : '发送' }}
+            </button>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+</template>
+
+<script>
+import {computed, nextTick, onMounted, onUnmounted, ref, watch} from 'vue'
+import {getHistoryMessages, getSessionList, markAsRead, sendMessage as sendMessageApi} from '../api/chat'
+
+export default {
+  name: 'Chat',
+  props: {
+    chatWith: {type: Number, default: null},
+    chatNick: {type: String, default: ''},
+    chatAvatar: {type: String, default: ''}
+  },
+  setup(props) {
+    const currentUser = ref(null)
+    try {
+      const tokenUserInfo = window.localStorage.getItem('tokenUserInfoDto')
+      if (tokenUserInfo) currentUser.value = JSON.parse(tokenUserInfo)
+    } catch (e) {
+    }
+
+    const getAvatarUrl = (avatar) => avatar ? `/web/file/getResource/${avatar}` : '/web/file/getResource/image/avatar/default.jpg'
+    const handleAvatarError = (e) => {
+      e.target.src = '/web/file/getResource/image/avatar/default.jpg'
+    }
+
+    // 会话与消息状态（当前仍为前端内存，后续可接入真实接口）
+    const sessions = ref([])
+    const messagesMap = ref({})
+    const loadingSessions = ref(false)
+    const sessionsError = ref('')
+    const loadingMessages = ref(false)
+    const messageError = ref('')
+    const sending = ref(false)
+
+    // 先定义 activeSessionId，避免在 ensureSessionFromProps 中提前访问
+    const activeSessionId = ref(props.chatWith)
+
+    const ensureSessionFromProps = () => {
+      if (!props.chatWith) {
+        return
+      }
+      const exists = sessions.value.find(s => s.id === props.chatWith)
+      const sessionPayload = {
+        id: props.chatWith,
+        name: props.chatNick || `用户${props.chatWith}`,
+        avatar: props.chatAvatar || 'image/avatar/default.jpg',
+        lastMsg: '',
+        time: ''
+      }
+      if (exists) {
+        Object.assign(exists, sessionPayload)
+      } else {
+        sessions.value.push(sessionPayload)
+      }
+      if (!messagesMap.value[props.chatWith]) {
+        messagesMap.value[props.chatWith] = []
+      }
+      activeSessionId.value = props.chatWith
+    }
+
+    watch(() => [props.chatWith, props.chatNick, props.chatAvatar], ensureSessionFromProps, {immediate: true})
+    const activeSession = computed(() => sessions.value.find(s => s.id === activeSessionId.value))
+    const activeMessages = computed(() => messagesMap.value[activeSessionId.value] || [])
+    const activeReceiverId = computed(() => activeSession.value ? activeSession.value.id : null)
+
+    const draft = ref('')
+    const searchText = ref('')
+    const filteredSessions = computed(() => {
+      if (!searchText.value) return sessions.value
+      return sessions.value.filter(s => s.name && s.name.includes(searchText.value))
+    })
+    const formatUnread = (n) => {
+      if (!n) return ''
+      return n > 99 ? '99+' : String(n)
+    }
+
+    const formatTime = (time) => {
+      if (!time) return ''
+      try {
+        const date = new Date(time)
+        const pad = (v) => String(v).padStart(2, '0')
+        return `${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`
+      } catch (e) {
+        return ''
+      }
+    }
+
+    const mergeSessionsFromServer = (list = []) => {
+      const selfId = currentUser.value && currentUser.value.userId
+      const serverSessions = list
+          .filter(item => item && item.sessionId)
+          .map(item => {
+            const otherUserId = selfId
+                ? (item.user1Id === selfId ? item.user2Id : item.user1Id)
+                : null
+            return {
+              id: item.sessionId,
+              sessionId: item.sessionId,
+              otherUserId,
+              name: otherUserId ? `用户${otherUserId}` : `会话${item.sessionId}`,
+              avatar: '',
+              lastMsg: '',
+              time: formatTime(item.lastMessageTime),
+              unreadCount: selfId
+                  ? (item.user1Id === selfId ? item.unreadCount1 : item.unreadCount2)
+                  : 0,
+              isTemp: false,
+              raw: item
+            }
+          })
+      const tempSessions = sessions.value.filter(s => s.isTemp)
+      sessions.value = [...tempSessions, ...serverSessions]
+    }
+
+    const loadSessions = async () => {
+      loadingSessions.value = true
+      sessionsError.value = ''
+      try {
+        const res = await getSessionList({pageNo: 1, pageSize: 50})
+        const list = Array.isArray(res) ? res : []
+        mergeSessionsFromServer(list)
+      } catch (e) {
+        sessionsError.value = e.message || '会话加载失败'
+      } finally {
+        loadingSessions.value = false
+      }
+    }
+
+    const dialogBodyRef = ref(null)
+    const scrollToBottom = () => nextTick(() => {
+      if (dialogBodyRef.value) dialogBodyRef.value.scrollTop = dialogBodyRef.value.scrollHeight
+    })
+
+    const loadMessages = async (session) => {
+      if (!session || !session.sessionId) return
+      loadingMessages.value = true
+      messageError.value = ''
+      try {
+        const res = await getHistoryMessages({sessionId: session.sessionId, pageNo: 1, pageSize: 50})
+        const list = res && Array.isArray(res.list) ? res.list : []
+        const key = session.id
+        const selfId = currentUser.value && currentUser.value.userId
+        messagesMap.value[key] = list.map(m => ({
+          mine: selfId && m.senderId === selfId,
+          text: m.content || (m.fileUrl ? '[图片]' : ''),
+          raw: m
+        }))
+        scrollToBottom()
+        try {
+          await markAsRead({sessionId: session.sessionId})
+        } catch (e) {
+        }
+      } catch (e) {
+        messageError.value = e.message || '消息加载失败'
+      } finally {
+        loadingMessages.value = false
+      }
+    }
+
+    const activateSession = (id) => {
+      activeSessionId.value = id
+      const session = sessions.value.find(s => s.id === id)
+      if (session && session.sessionId && !messagesMap.value[id]) {
+        loadMessages(session)
+      } else {
+        scrollToBottom()
+      }
+    }
+
+    const send = async () => {
+      if (!draft.value || !activeReceiverId.value || sending.value) return
+      const currentKey = activeSessionId.value
+      const receiverId = activeReceiverId.value
+      const content = draft.value
+      sending.value = true
+      messageError.value = ''
+      try {
+        const res = await sendMessageApi({receiverId, content})
+        const newSessionId = res && res.sessionId
+
+        // 如果当前是临时会话，拿到 sessionId 后升级为真实会话
+        let session = sessions.value.find(s => s.id === currentKey)
+        if (session && session.isTemp && newSessionId) {
+          const oldKey = session.id
+          const newKey = newSessionId
+          session.id = newKey
+          session.sessionId = newSessionId
+          session.isTemp = false
+          if (messagesMap.value[oldKey]) {
+            messagesMap.value[newKey] = messagesMap.value[oldKey]
+            delete messagesMap.value[oldKey]
+          }
+          activeSessionId.value = newKey
+          session = sessions.value.find(s => s.id === newKey)
+        } else if (!session && newSessionId) {
+          // 没有任何本地会话时，创建一个简单会话
+          const simpleSession = {
+            id: newSessionId,
+            sessionId: newSessionId,
+            otherUserId: receiverId,
+            name: `用户${receiverId}`,
+            avatar: '',
+            lastMsg: '',
+            time: '',
+            unreadCount: 0,
+            isTemp: false
+          }
+          sessions.value.unshift(simpleSession)
+          activeSessionId.value = simpleSession.id
+          session = simpleSession
+        }
+
+        const key = activeSessionId.value
+        if (!messagesMap.value[key]) messagesMap.value[key] = []
+        messagesMap.value[key].push({mine: true, text: content, raw: res})
+        sessions.value = sessions.value.map(s => s.id === key ? ({
+          ...s,
+          lastMsg: content,
+          time: formatTime(res && res.sendTime)
+        }) : s)
+        draft.value = ''
+        scrollToBottom()
+      } catch (e) {
+        messageError.value = e.message || '消息发送失败'
+      } finally {
+        sending.value = false
+      }
+    }
+
+    // 顶部用户区域交互
+    const userMenuOpen = ref(false)
+    const closeUserMenu = () => {
+      userMenuOpen.value = false
+    }
+    const toggleUserMenu = () => {
+      userMenuOpen.value = !userMenuOpen.value
+    }
+    const goProfile = () => {
+    }
+    const handleLogout = () => {
+      window.localStorage.removeItem('token')
+      window.localStorage.removeItem('tokenUserInfoDto')
+      currentUser.value = null
+      closeUserMenu()
+    }
+    const goHomeLogin = () => {
+      try {
+        const url = new URL(window.location.href)
+        url.search = ''
+        window.location.href = url.toString()
+      } catch (e) {
+        window.location.href = window.location.pathname
+      }
+    }
+    const openChatIcon = () => {
+      try {
+        const url = new URL(window.location.href)
+        url.pathname = '/chat'
+        url.search = ''
+        window.location.href = url.toString()
+      } catch (e) {
+        window.location.href = '/chat'
+      }
+    }
+
+    // 从私信左侧导航返回首页对应模块
+    const goHomeCommunity = () => {
+      try {
+        const url = new URL(window.location.origin + '/')
+        url.search = ''
+        window.location.href = url.toString()
+      } catch (e) {
+        window.location.href = '/'
+      }
+    }
+
+    const goHomeWanted = () => {
+      try {
+        const url = new URL(window.location.origin + '/')
+        url.searchParams.set('wantedMode', '1')
+        window.location.href = url.toString()
+      } catch (e) {
+        window.location.href = '/?wantedMode=1'
+      }
+    }
+
+    onMounted(() => {
+      document.addEventListener('click', closeUserMenu)
+      loadSessions()
+    })
+
+    onUnmounted(() => {
+      document.removeEventListener('click', closeUserMenu)
+    })
+
+    return {
+      currentUser,
+      getAvatarUrl,
+      handleAvatarError,
+      sessions,
+      filteredSessions,
+      loadingSessions,
+      sessionsError,
+      loadingMessages,
+      messageError,
+      sending,
+      activeSessionId,
+      activeSession,
+      activeMessages,
+      activeReceiverId,
+      activateSession,
+      dialogBodyRef,
+      draft,
+      send,
+      searchText,
+      formatUnread,
+      userMenuOpen,
+      toggleUserMenu,
+      goProfile,
+      handleLogout,
+      goHomeLogin,
+      openChatIcon,
+      goHomeCommunity,
+      goHomeWanted
+    }
+  }
+}
+</script>
+
+<style scoped>
+.chat-page {
+  min-height: 100vh;
+  background-color: #f5f5f5;
+}
+
+/* 顶部导航，与 Home 保持一致 */
+.header {
+  background-color: #fff;
+  border-bottom: 1px solid #e0e0e0;
+  padding: 12px 0;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.header-content {
+  max-width: 1200px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+}
+
+.header-left {
+  width: 200px;
+}
+
+.header-center {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+}
+
+.search-box {
+  position: relative;
+  width: 100%;
+  max-width: 500px;
+}
+
+.search-input {
+  width: 100%;
+  padding: 8px 40px 8px 16px;
+  border: 1px solid #e0e0e0;
+  border-radius: 20px;
+  font-size: 14px;
+  outline: none;
+}
+
+.search-input:focus {
+  border-color: #333;
+}
+
+.search-icon {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  cursor: pointer;
+  color: #999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.search-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.header-right {
+  width: 200px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.login-btn {
+  padding: 6px 14px;
+  background-color: #333;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.user-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  position: relative;
+}
+
+.user-trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.user-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background-color: #e0e0e0;
+  flex-shrink: 0;
+}
+
+.username {
+  font-size: 14px;
+  color: #333;
+}
+
+.message-icon {
+  cursor: pointer;
+  color: #333;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  transition: background-color .15s ease;
+}
+
+.message-icon:hover {
+  background-color: #f5f5f5;
+}
+
+.message-icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.user-menu {
+  position: absolute;
+  right: 0;
+  top: 110%;
+  width: 140px;
+  background: #fff;
+  border: 1px solid #eee;
+  border-radius: 10px;
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.08);
+  padding: 8px 0;
+  z-index: 101;
+}
+
+.user-menu-item {
+  padding: 10px 12px;
+  text-align: center;
+  color: #111;
+  cursor: pointer;
+}
+
+.user-menu-item:hover {
+  background: #f7f7f7;
+}
+
+/* 主体区域与左侧导航，与 Home 一致 */
+.chat-main {
+  max-width: 1200px;
+  margin: 20px auto;
+  display: flex;
+  gap: 20px;
+  padding: 0 20px;
+}
+
+.sidebar-left {
+  width: 200px;
+  background-color: #fff;
+  border-radius: 8px;
+  padding: 20px;
+  height: fit-content;
+  position: sticky;
+  top: 80px;
+}
+
+.sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  color: #333;
+  text-decoration: none;
+  border-radius: 6px;
+  transition: background-color 0.2s;
+}
+
+.nav-item:hover {
+  background-color: #f5f5f5;
+}
+
+.nav-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  color: #666;
+  flex-shrink: 0;
+}
+
+.nav-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.nav-text {
+  font-size: 14px;
+}
+
+.publish-btn {
+  width: 100%;
+  padding: 12px;
+  background-color: #333;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  font-size: 14px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: background-color 0.2s;
+}
+
+.publish-btn:hover {
+  background-color: #555;
+}
+
+.publish-icon {
+  font-size: 18px;
+  font-weight: bold;
+}
+
+/* 聊天布局保持原有样式 */
+.chat-content {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  gap: 16px;
+}
+
+.session-list {
+  background: #fff;
+  border: 1px solid #eee;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+}
+
+.session-header {
+  padding: 12px;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.session-search {
+  width: 100%;
+  height: 34px;
+  border: 1px solid #e0e0e0;
+  border-radius: 6px;
+  padding: 0 10px;
+  font-size: 14px;
+}
+
+.session-items {
+  overflow-y: auto;
+}
+
+.session-item {
+  display: grid;
+  grid-template-columns: 40px 1fr auto;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 12px;
+  cursor: pointer;
+}
+
+.session-item.active,
+.session-item:hover {
+  background: #f7f7f7;
+}
+
+.session-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #e0e0e0;
+  object-fit: cover;
+}
+
+.session-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.session-title {
+  color: #111;
+  font-weight: 600;
+}
+
+.session-sub {
+  font-size: 12px;
+  color: #999;
+}
+
+.session-time {
+  font-size: 12px;
+  color: #bbb;
+}
+
+.dialog {
+  background: #fff;
+  border: 1px solid #eee;
+  border-radius: 10px;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+}
+
+.dialog-header {
+  padding: 12px 16px;
+  border-bottom: 1px solid #f0f0f0;
+  font-weight: 600;
+}
+
+.dialog-body {
+  padding: 16px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dialog-empty {
+  padding: 40px 0;
+  text-align: center;
+  color: #999;
+}
+
+.msg {
+  display: grid;
+  grid-template-columns: 32px 1fr;
+  gap: 8px;
+  align-items: flex-end;
+}
+
+.msg.mine {
+  grid-template-columns: 1fr 32px;
+}
+
+.msg .bubble {
+  background: #f5f5f5;
+  border: 1px solid #eee;
+  border-radius: 8px;
+  padding: 8px 10px;
+  color: #333;
+  max-width: 60%;
+}
+
+.msg.mine .bubble {
+  background: #e6f4ff;
+  border-color: #d0e7ff;
+  margin-left: auto;
+}
+
+.msg-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #e0e0e0;
+  object-fit: cover;
+}
+
+.dialog-input {
+  border-top: 1px solid #f0f0f0;
+  padding: 10px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+}
+
+.dialog-input textarea {
+  height: 60px;
+  padding: 8px;
+  resize: none;
+  border: 1px solid #e0e0e0;
+  border-radius: 6px;
+  outline: none;
+}
+
+.send-btn {
+  padding: 0 16px;
+  background: #333;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+</style>

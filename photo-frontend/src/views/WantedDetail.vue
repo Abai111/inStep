@@ -40,7 +40,7 @@
           </div>
           <div class="wd-title">{{ (detail && detail.title) || '' }}</div>
           <div class="wd-content">{{ (detail && detail.content) || '' }}</div>
-          <button class="wd-chat">聊一聊</button>
+          <button class="wd-chat" @click="openChat">聊一聊</button>
         </aside>
       </div>
     </section>
@@ -88,6 +88,19 @@ export default {
       currentIndex.value = (currentIndex.value + 1) % images.value.length
     }
 
+    const openChat = () => {
+      if (!detail.value) return
+      try {
+        const params = new URLSearchParams()
+        params.set('chatWith', detail.value.userId)
+        if (detail.value.nickName) params.set('chatNick', detail.value.nickName)
+        if (detail.value.avatar) params.set('chatAvatar', detail.value.avatar)
+        window.location.href = `${window.location.pathname}?${params.toString()}`
+      } catch (e) {
+        window.location.href = `${window.location.pathname}?chatWith=${detail.value.userId}`
+      }
+    }
+
     onMounted(loadDetail)
 
     return {
@@ -100,6 +113,7 @@ export default {
       handleImageError,
       prev,
       next
+      , openChat
     }
   }
 }
