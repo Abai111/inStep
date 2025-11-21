@@ -8,6 +8,7 @@ import com.aba1.entity.enums.DateTimePatternEnum;
 import com.aba1.entity.enums.ReadStatusEnum;
 import com.aba1.entity.po.ChatMessage;
 import com.aba1.entity.po.ChatSession;
+import com.aba1.entity.po.UserInfo;
 import com.aba1.entity.query.ChatMessageQuery;
 import com.aba1.entity.query.ChatSessionQuery;
 import com.aba1.entity.vo.PaginationResultVO;
@@ -15,6 +16,7 @@ import com.aba1.entity.vo.ResponseVO;
 import com.aba1.photoweb.websocket.message.MessageHandler;
 import com.aba1.service.ChatMessageService;
 import com.aba1.service.ChatSessionService;
+import com.aba1.service.UserInfoService;
 import com.aba1.utils.DateUtil;
 import com.aba1.utils.StringTools;
 import lombok.extern.slf4j.Slf4j;
@@ -47,6 +49,9 @@ public class ChatController extends ABaseController {
 
     @Resource
     private ChatSessionService chatSessionService;
+
+    @Resource
+    private UserInfoService userInfoService;
 
     @Resource
     private AppConfig appConfig;
@@ -208,6 +213,27 @@ public class ChatController extends ABaseController {
 
         // 合并两个列表（这里简化处理，实际应该合并并排序）
         list1.addAll(list2);
+
+        // 为每个会话补充对方用户的昵称和头像
+        for (ChatSession session : list1) {
+            if (session == null) {
+                continue;
+            }
+            Integer otherUserId = null;
+            if (userId.equals(session.getUser1Id())) {
+                otherUserId = session.getUser2Id();
+            } else if (userId.equals(session.getUser2Id())) {
+                otherUserId = session.getUser1Id();
+            }
+            session.setOtherUserId(otherUserId);
+            if (otherUserId != null) {
+                UserInfo otherUser = userInfoService.getUserInfoByUserId(otherUserId);
+                if (otherUser != null) {
+                    session.setOtherNickName(otherUser.getNickName());
+                    session.setOtherAvatar(otherUser.getAvatar());
+                }
+            }
+        }
 
         return getSuccessResponseVO(list1);
     }

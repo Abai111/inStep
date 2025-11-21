@@ -121,18 +121,35 @@
             <div v-else-if="messageError" class="dialog-status error">{{ messageError }}</div>
             <div v-else-if="!activeSession" class="dialog-empty">请选择左侧会话开始聊天</div>
             <template v-else>
-              <template v-if="activeMessages.length">
-                <div v-for="(m, idx) in activeMessages" :key="idx" :class="['msg', m.mine ? 'mine' : 'other']">
-                  <img
+              <template v-if="computedMessages.length">
+                <template v-for="(m, idx) in computedMessages" :key="idx">
+                  <div v-if="m.showTime" class="message-time">{{ m.timeDisplay }}</div>
+                  <div
+                      :class="['msg', m.mine ? 'mine' : 'other']"
+                  >
+                    <img
                       :src="getAvatarUrl(m.mine ? (currentUser && currentUser.avatar) : activeSession && activeSession.avatar)"
                       class="msg-avatar" @error="handleAvatarError"/>
-                  <div class="bubble">{{ m.text }}</div>
-                </div>
+                    <div class="msg-content">
+                      <template v-if="m.isImage && m.imagePath">
+                        <img
+                            :src="'/web/file/getResource/' + m.imagePath"
+                            alt="图片"
+                            class="msg-image"
+                        />
+                      </template>
+                      <template v-else>
+                        <div class="bubble">{{ m.text }}</div>
+                      </template>
+                    </div>
+                  </div>
+                </template>
               </template>
               <div v-else class="dialog-empty">暂无消息，发送第一条吧</div>
             </template>
           </div>
           <div v-if="activeReceiverId" class="dialog-input">
+            <button class="image-btn" type="button" @click="triggerSelectImage">图片</button>
             <textarea
                 v-model.trim="draft"
                 placeholder="输入消息..."
@@ -141,6 +158,7 @@
             <button :disabled="!draft || sending" class="send-btn" @click="send">
               {{ sending ? '发送中' : '发送' }}
             </button>
+            <input ref="imageInputRef" accept="image/*" style="display: none" type="file" @change="handleImageChange"/>
           </div>
         </section>
       </main>
@@ -150,7 +168,14 @@
 
 <script>
 import {computed, nextTick, onMounted, onUnmounted, ref, watch} from 'vue'
-import {getHistoryMessages, getSessionList, markAsRead, sendMessage as sendMessageApi} from '../api/chat'
+import {
+  getHistoryMessages,
+  getSessionList,
+  markAsRead,
+  sendImage as sendImageApi,
+  sendMessage as sendMessageApi,
+  uploadChatImage
+} from '../api/chat'
 
 export default {
   name: 'Chat',
@@ -180,6 +205,7 @@ export default {
     const loadingMessages = ref(false)
     const messageError = ref('')
     const sending = ref(false)
+    const imageInputRef = ref(null)
 
     // 先定义 activeSessionId，避免在 ensureSessionFromProps 中提前访问
     const activeSessionId = ref(props.chatWith)
@@ -191,6 +217,7 @@ export default {
       const exists = sessions.value.find(s => s.id === props.chatWith)
       const sessionPayload = {
         id: props.chatWith,
+        otherUserId: props.chatWith,
         name: props.chatNick || `用户${props.chatWith}`,
         avatar: props.chatAvatar || 'image/avatar/default.jpg',
         lastMsg: '',
@@ -210,7 +237,46 @@ export default {
     watch(() => [props.chatWith, props.chatNick, props.chatAvatar], ensureSessionFromProps, {immediate: true})
     const activeSession = computed(() => sessions.value.find(s => s.id === activeSessionId.value))
     const activeMessages = computed(() => messagesMap.value[activeSessionId.value] || [])
-    const activeReceiverId = computed(() => activeSession.value ? activeSession.value.id : null)
+
+    // 处理消息列表，计算是否显示时间
+    const computedMessages = computed(() => {
+      const msgs = activeMessages.value
+      if (!msgs.length) return []
+
+      const result = []
+      for (let i = 0; i < msgs.length; i++) {
+        const current = msgs[i]
+        const rawTime = current.raw.sendTime || current.raw.createTime
+        const currentTime = rawTime ? new Date(rawTime).getTime() : 0
+
+        let showTime = false
+        if (i === 0) {
+          // 第一条消息总是显示时间
+          showTime = true
+        } else {
+          const prev = msgs[i - 1]
+          const prevRawTime = prev.raw.sendTime || prev.raw.createTime
+          const prevTime = prevRawTime ? new Date(prevRawTime).getTime() : 0
+          // 间隔大于5分钟 (5 * 60 * 1000 ms)
+          if (currentTime - prevTime > 5 * 60 * 1000) {
+            showTime = true
+          }
+        }
+
+        result.push({
+          ...current,
+          showTime,
+          timeDisplay: formatTime(currentTime)
+        })
+      }
+      return result
+    })
+
+    // receiverId 必须是会话对象（对方用户）的 userId，而不是会话本身的 id
+    const activeReceiverId = computed(() => {
+      if (!activeSession.value) return null
+      return activeSession.value.otherUserId || activeSession.value.id
+    })
 
     const draft = ref('')
     const searchText = ref('')
@@ -227,7 +293,16 @@ export default {
       if (!time) return ''
       try {
         const date = new Date(time)
+        const now = new Date()
         const pad = (v) => String(v).padStart(2, '0')
+
+        // 如果是当天，只显示 HH:mm
+        if (date.getFullYear() === now.getFullYear() &&
+            date.getMonth() === now.getMonth() &&
+            date.getDate() === now.getDate()) {
+          return `${pad(date.getHours())}:${pad(date.getMinutes())}`
+        }
+        
         return `${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`
       } catch (e) {
         return ''
@@ -239,15 +314,19 @@ export default {
       const serverSessions = list
           .filter(item => item && item.sessionId)
           .map(item => {
-            const otherUserId = selfId
-                ? (item.user1Id === selfId ? item.user2Id : item.user1Id)
-                : null
+            const otherUserId = item.otherUserId
+                || (selfId
+                    ? (item.user1Id === selfId ? item.user2Id : item.user1Id)
+                    : null)
+            const name = item.otherNickName
+                || (otherUserId ? `用户${otherUserId}` : `会话${item.sessionId}`)
+            const avatar = item.otherAvatar || ''
             return {
               id: item.sessionId,
               sessionId: item.sessionId,
               otherUserId,
-              name: otherUserId ? `用户${otherUserId}` : `会话${item.sessionId}`,
-              avatar: '',
+              name,
+              avatar,
               lastMsg: '',
               time: formatTime(item.lastMessageTime),
               unreadCount: selfId
@@ -286,14 +365,22 @@ export default {
       messageError.value = ''
       try {
         const res = await getHistoryMessages({sessionId: session.sessionId, pageNo: 1, pageSize: 50})
-        const list = res && Array.isArray(res.list) ? res.list : []
+        let list = res && Array.isArray(res.list) ? res.list : []
+        // 后端按 send_time desc 返回，这里反转为时间从早到晚，最新消息在底部
+        list = list.slice().reverse()
         const key = session.id
         const selfId = currentUser.value && currentUser.value.userId
-        messagesMap.value[key] = list.map(m => ({
-          mine: selfId && m.senderId === selfId,
-          text: m.content || (m.fileUrl ? '[图片]' : ''),
-          raw: m
-        }))
+        messagesMap.value[key] = list.map(m => {
+          const isMine = !!(selfId && m.senderId === selfId)
+          const isImage = !!m.fileUrl
+          return {
+            mine: isMine,
+            text: isImage ? '' : (m.content || ''),
+            isImage,
+            imagePath: m.fileUrl || '',
+            raw: m
+          }
+        })
         scrollToBottom()
         try {
           await markAsRead({sessionId: session.sessionId})
@@ -361,7 +448,13 @@ export default {
 
         const key = activeSessionId.value
         if (!messagesMap.value[key]) messagesMap.value[key] = []
-        messagesMap.value[key].push({mine: true, text: content, raw: res})
+        messagesMap.value[key].push({
+          mine: true,
+          text: content,
+          isImage: false,
+          imagePath: '',
+          raw: res
+        })
         sessions.value = sessions.value.map(s => s.id === key ? ({
           ...s,
           lastMsg: content,
@@ -373,6 +466,52 @@ export default {
         messageError.value = e.message || '消息发送失败'
       } finally {
         sending.value = false
+      }
+    }
+
+    const triggerSelectImage = () => {
+      if (!activeReceiverId.value || !imageInputRef.value || sending.value) return
+      imageInputRef.value.click()
+    }
+
+    const handleImageChange = async (event) => {
+      const files = event.target.files
+      const file = files && files[0]
+      if (!file || !activeReceiverId.value) return
+      sending.value = true
+      messageError.value = ''
+      try {
+        const uploadRes = await uploadChatImage(file)
+        if (!uploadRes || !uploadRes.fileUrl) {
+          throw new Error('图片上传失败')
+        }
+        const fileUrl = uploadRes.fileUrl
+        const fileName = uploadRes.fileName || file.name
+        const fileSize = uploadRes.fileSize || file.size
+        const receiverId = activeReceiverId.value
+        const res = await sendImageApi({receiverId, fileUrl, content: '', fileName, fileSize})
+        const key = activeSessionId.value
+        if (!messagesMap.value[key]) messagesMap.value[key] = []
+        messagesMap.value[key].push({
+          mine: true,
+          text: '',
+          isImage: true,
+          imagePath: fileUrl,
+          raw: res
+        })
+        sessions.value = sessions.value.map(s => s.id === key ? ({
+          ...s,
+          lastMsg: '[图片]',
+          time: formatTime(res && res.sendTime)
+        }) : s)
+        scrollToBottom()
+      } catch (e) {
+        messageError.value = e.message || '图片发送失败'
+      } finally {
+        sending.value = false
+        if (imageInputRef.value) {
+          imageInputRef.value.value = ''
+        }
       }
     }
 
@@ -456,6 +595,7 @@ export default {
       activeSessionId,
       activeSession,
       activeMessages,
+      computedMessages,
       activeReceiverId,
       activateSession,
       dialogBodyRef,
@@ -463,6 +603,7 @@ export default {
       send,
       searchText,
       formatUnread,
+      imageInputRef,
       userMenuOpen,
       toggleUserMenu,
       goProfile,
@@ -470,7 +611,9 @@ export default {
       goHomeLogin,
       openChatIcon,
       goHomeCommunity,
-      goHomeWanted
+      goHomeWanted,
+      triggerSelectImage,
+      handleImageChange
     }
   }
 }
@@ -726,6 +869,10 @@ export default {
   display: grid;
   grid-template-columns: 320px 1fr;
   gap: 16px;
+  /* 固定聊天区域高度：随视口高度变化，但不随内容增高 */
+  height: calc(100vh - 160px);
+  min-height: 480px;
+  overflow: hidden;
 }
 
 .session-list {
@@ -734,6 +881,8 @@ export default {
   border-radius: 10px;
   display: flex;
   flex-direction: column;
+  height: 100%;
+  overflow: hidden;
 }
 
 .session-header {
@@ -751,7 +900,10 @@ export default {
 }
 
 .session-items {
+  flex: 1;
   overflow-y: auto;
+  /* 确保滚动条在会话列表内部生效 */
+  min-height: 0;
 }
 
 .session-item {
@@ -803,6 +955,8 @@ export default {
   border-radius: 10px;
   display: grid;
   grid-template-rows: auto 1fr auto;
+  height: 100%;
+  overflow: hidden;
 }
 
 .dialog-header {
@@ -817,6 +971,8 @@ export default {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  /* 确保滚动条在消息区域内部生效 */
+  min-height: 0;
 }
 
 .dialog-empty {
@@ -825,30 +981,71 @@ export default {
   color: #999;
 }
 
+.message-time {
+  text-align: center;
+  font-size: 12px;
+  color: #999;
+  margin: 4px 0;
+}
+
 .msg {
-  display: grid;
-  grid-template-columns: 32px 1fr;
-  gap: 8px;
-  align-items: flex-end;
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
 }
 
 .msg.mine {
-  grid-template-columns: 1fr 32px;
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+  /* 整条我方消息靠右对齐 */
+  margin-left: auto;
+}
+
+.msg-content {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.msg.mine .msg-content {
+  align-items: flex-end;
 }
 
 .msg .bubble {
+  display: inline-block;
   background: #f5f5f5;
   border: 1px solid #eee;
   border-radius: 8px;
   padding: 8px 10px;
   color: #333;
-  max-width: 60%;
+  line-height: 1.5;
+  box-sizing: border-box;
+  white-space: pre-wrap;
+  word-break: break-word; /* 只在接近容器边界时换行，不主动截断短文本 */
+  max-width: 100%; /* 由外层对话窗口控制最大宽度，气泡随内容自然增大 */
 }
 
 .msg.mine .bubble {
   background: #e6f4ff;
   border-color: #d0e7ff;
-  margin-left: auto;
+  margin-left: 0;
+}
+
+.msg-image {
+  display: block;
+  max-width: 220px;
+  max-height: 220px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+/* 图片消息不需要气泡背景和内边距，只保留图片本身
+   这里用更高优先级的选择器覆盖前面的 .msg .bubble/.msg.mine .bubble 样式 */
+.msg .image-bubble,
+.msg.mine .image-bubble {
+  background: transparent !important;
+  border: none !important;
+  padding: 0 !important;
 }
 
 .msg-avatar {
@@ -857,14 +1054,24 @@ export default {
   border-radius: 50%;
   background: #e0e0e0;
   object-fit: cover;
+  flex-shrink: 0;
 }
 
 .dialog-input {
   border-top: 1px solid #f0f0f0;
   padding: 10px;
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: auto 1fr auto;
   gap: 10px;
+}
+
+.image-btn {
+  padding: 0 10px;
+  background: #f5f5f5;
+  border: 1px solid #e0e0e0;
+  border-radius: 6px;
+  font-size: 13px;
+  cursor: pointer;
 }
 
 .dialog-input textarea {

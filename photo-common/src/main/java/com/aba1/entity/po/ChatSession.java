@@ -66,6 +66,21 @@ public class ChatSession implements Serializable {
     @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private Date updateTime;
 
+    /**
+     * 会话中与当前登录用户对话的对方用户ID（仅用于接口返回，不参与持久化）
+     */
+    private Integer otherUserId;
+
+    /**
+     * 对方用户昵称（仅用于接口返回，不参与持久化）
+     */
+    private String otherNickName;
+
+    /**
+     * 对方用户头像（仅用于接口返回，不参与持久化）
+     */
+    private String otherAvatar;
+
     public Integer getSessionId() {
         return this.sessionId;
     }
@@ -136,6 +151,30 @@ public class ChatSession implements Serializable {
 
     public void setUpdateTime(Date updateTime) {
         this.updateTime = updateTime;
+    }
+
+    public Integer getOtherUserId() {
+        return otherUserId;
+    }
+
+    public void setOtherUserId(Integer otherUserId) {
+        this.otherUserId = otherUserId;
+    }
+
+    public String getOtherNickName() {
+        return otherNickName;
+    }
+
+    public void setOtherNickName(String otherNickName) {
+        this.otherNickName = otherNickName;
+    }
+
+    public String getOtherAvatar() {
+        return otherAvatar;
+    }
+
+    public void setOtherAvatar(String otherAvatar) {
+        this.otherAvatar = otherAvatar;
     }
 
     @Override
