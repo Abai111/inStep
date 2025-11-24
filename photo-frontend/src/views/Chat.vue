@@ -86,6 +86,11 @@
         <!-- 会话列表 -->
         <aside class="session-list">
           <div class="session-header">
+            <div class="session-tabs">
+              <span :class="['tab', {active: currentTab==='all'}]" @click="currentTab='all'">全部</span>
+              <span :class="['tab', {active: currentTab==='personal'}]" @click="currentTab='personal'">个人</span>
+              <span :class="['tab', {active: currentTab==='wanted'}]" @click="currentTab='wanted'">合作</span>
+            </div>
             <input v-model="searchText" class="session-search" placeholder="搜索好友/会话"/>
           </div>
           <div class="session-items">
@@ -183,7 +188,8 @@ export default {
   props: {
     chatWith: {type: Number, default: null},
     chatNick: {type: String, default: ''},
-    chatAvatar: {type: String, default: ''}
+    chatAvatar: {type: String, default: ''},
+    wantedInfoId: {type: Number, default: null}
   },
   setup(props) {
     const currentUser = ref(null)
@@ -209,33 +215,53 @@ export default {
     const imageInputRef = ref(null)
 
     // 先定义 activeSessionId，避免在 ensureSessionFromProps 中提前访问
-    const activeSessionId = ref(props.chatWith)
+    const activeSessionId = ref(null)
 
     const ensureSessionFromProps = () => {
       if (!props.chatWith) {
         return
       }
-      const exists = sessions.value.find(s => s.id === props.chatWith)
-      const sessionPayload = {
-        id: props.chatWith,
-        otherUserId: props.chatWith,
-        name: props.chatNick || `用户${props.chatWith}`,
-        avatar: props.chatAvatar || 'image/avatar/default.jpg',
-        lastMsg: '',
-        time: ''
-      }
+      // 查找是否存在匹配的会话（匹配对方ID和招募ID）
+      const exists = sessions.value.find(s =>
+          s.otherUserId === props.chatWith &&
+          (s.wantedInfoId === props.wantedInfoId || (!s.wantedInfoId && !props.wantedInfoId))
+      )
+
       if (exists) {
-        Object.assign(exists, sessionPayload)
+        activeSessionId.value = exists.id
+        // 如果该会话没有加载过消息，触发加载
+        if (!messagesMap.value[exists.id]) {
+          // 这里不直接调用loadMessages，因为loadMessages需要session对象，而activeSessionId改变后watch或computed会自动处理？
+          // 实际上 activeSession 是 computed，依赖 activeSessionId。
+          // 我们需要手动触发加载，或者依赖 activateSession 的逻辑。
+          // 但这是初始化逻辑。我们可以简单地 let activeSession handle it via user interaction,
+          // OR explicitly load it.
+          // 这里的逻辑主要是选中它。
+          // 之前的逻辑是 assign payload。
+          loadMessages(exists)
+        }
       } else {
-        sessions.value.push(sessionPayload)
+        // 创建临时会话，使用负的时间戳作为临时ID，避免冲突
+        const tempId = -Date.now()
+        const sessionPayload = {
+          id: tempId,
+          sessionId: null,
+          otherUserId: props.chatWith,
+          name: props.chatNick || `用户${props.chatWith}`,
+          avatar: props.chatAvatar || 'image/avatar/default.jpg',
+          lastMsg: '',
+          time: '',
+          wantedInfoId: props.wantedInfoId,
+          unreadCount: 0,
+          isTemp: true
+        }
+        sessions.value.unshift(sessionPayload)
+        messagesMap.value[tempId] = []
+        activeSessionId.value = tempId
       }
-      if (!messagesMap.value[props.chatWith]) {
-        messagesMap.value[props.chatWith] = []
-      }
-      activeSessionId.value = props.chatWith
     }
 
-    watch(() => [props.chatWith, props.chatNick, props.chatAvatar], ensureSessionFromProps, {immediate: true})
+    watch(() => [props.chatWith, props.chatNick, props.chatAvatar, props.wantedInfoId], ensureSessionFromProps, {immediate: true})
     const activeSession = computed(() => sessions.value.find(s => s.id === activeSessionId.value))
     const activeMessages = computed(() => messagesMap.value[activeSessionId.value] || [])
 
@@ -281,9 +307,18 @@ export default {
 
     const draft = ref('')
     const searchText = ref('')
+    const currentTab = ref('all')
+
     const filteredSessions = computed(() => {
-      if (!searchText.value) return sessions.value
-      return sessions.value.filter(s => s.name && s.name.includes(searchText.value))
+      let list = sessions.value
+      if (currentTab.value === 'personal') {
+        list = list.filter(s => !s.wantedInfoId)
+      } else if (currentTab.value === 'wanted') {
+        list = list.filter(s => s.wantedInfoId)
+      }
+
+      if (!searchText.value) return list
+      return list.filter(s => s.name && s.name.includes(searchText.value))
     })
     const formatUnread = (n) => {
       if (!n) return ''
@@ -334,10 +369,39 @@ export default {
                   ? (item.user1Id === selfId ? item.unreadCount1 : item.unreadCount2)
                   : 0,
               isTemp: false,
+              wantedInfoId: item.wantedInfoId,
               raw: item
             }
           })
-      const tempSessions = sessions.value.filter(s => s.isTemp)
+
+      // 过滤掉已经存在于服务端返回列表中的临时会话
+      const tempSessions = sessions.value.filter(s => {
+        if (!s.isTemp) return false
+        // 检查服务端列表中是否存在相同的会话
+        const existsInServer = serverSessions.find(serverS =>
+            serverS.otherUserId === s.otherUserId &&
+            (serverS.wantedInfoId === s.wantedInfoId || (!serverS.wantedInfoId && !s.wantedInfoId))
+        )
+        // 如果存在对应服务端会话，且当前激活的是这个临时会话，则切换激活ID到真实会话ID
+        if (existsInServer) {
+          if (activeSessionId.value === s.id) {
+            activeSessionId.value = existsInServer.id
+            // 迁移可能已有的消息记录（如果有的话，虽然后端会返回历史消息，但前端可能刚发了消息）
+            if (messagesMap.value[s.id]) {
+              // 简单处理：重新加载真实会话的消息，因为后端才是权威
+              // 但如果刚才发的 pending 消息还在本地？
+              // 这里的逻辑比较复杂，简化处理：直接切换ID，让用户看真实会话
+              // 触发加载真实会话消息
+              if (!messagesMap.value[existsInServer.id]) {
+                loadMessages(existsInServer)
+              }
+            }
+          }
+          return false // 移除该临时会话
+        }
+        return true // 保留该临时会话
+      })
+      
       sessions.value = [...tempSessions, ...serverSessions]
     }
 
@@ -433,10 +497,11 @@ export default {
       const currentKey = activeSessionId.value
       const receiverId = activeReceiverId.value
       const content = draft.value
+      const wantedInfoId = activeSession.value ? activeSession.value.wantedInfoId : null
       sending.value = true
       messageError.value = ''
       try {
-        const res = await sendMessageApi({receiverId, content})
+        const res = await sendMessageApi({receiverId, content, wantedInfoId})
         const newSessionId = res && res.sessionId
 
         // 如果当前是临时会话，拿到 sessionId 后升级为真实会话
@@ -464,7 +529,8 @@ export default {
             lastMsg: '',
             time: '',
             unreadCount: 0,
-            isTemp: false
+            isTemp: false,
+            wantedInfoId
           }
           sessions.value.unshift(simpleSession)
           activeSessionId.value = simpleSession.id
@@ -514,7 +580,8 @@ export default {
         const fileName = uploadRes.fileName || file.name
         const fileSize = uploadRes.fileSize || file.size
         const receiverId = activeReceiverId.value
-        const res = await sendImageApi({receiverId, fileUrl, content: '', fileName, fileSize})
+        const wantedInfoId = activeSession.value ? activeSession.value.wantedInfoId : null
+        const res = await sendImageApi({receiverId, fileUrl, content: '', fileName, fileSize, wantedInfoId})
         const key = activeSessionId.value
         if (!messagesMap.value[key]) messagesMap.value[key] = []
         messagesMap.value[key].push({
@@ -627,6 +694,7 @@ export default {
       draft,
       send,
       searchText,
+      currentTab,
       formatUnread,
       imageInputRef,
       userMenuOpen,
@@ -913,6 +981,38 @@ export default {
 .session-header {
   padding: 12px;
   border-bottom: 1px solid #f0f0f0;
+}
+
+.session-tabs {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 12px;
+  padding: 0 4px;
+}
+
+.tab {
+  font-size: 14px;
+  color: #666;
+  cursor: pointer;
+  padding-bottom: 4px;
+  position: relative;
+}
+
+.tab.active {
+  color: #333;
+  font-weight: 600;
+}
+
+.tab.active::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 16px;
+  height: 2px;
+  background-color: #333;
+  border-radius: 1px;
 }
 
 .session-search {

@@ -135,6 +135,14 @@ public class ChatSessionServiceImpl implements ChatSessionService {
     }
 
     /**
+     * 根据User1IdAndUser2IdAndWantedInfoId获取对象
+     */
+    @Override
+    public ChatSession getChatSessionBySessionKey(Integer user1Id, Integer user2Id, Integer wantedInfoId) {
+        return this.chatSessionMapper.selectBySessionKey(user1Id, user2Id, wantedInfoId);
+    }
+
+    /**
      * 根据User1IdAndUser2Id修改
      */
     @Override

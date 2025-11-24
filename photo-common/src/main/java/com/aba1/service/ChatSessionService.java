@@ -71,10 +71,14 @@ public interface ChatSessionService {
 
 
     /**
-     * 根据User1IdAndUser2Id查询对象
+     * 根据User1IdAndUser2Id获取对象
      */
     ChatSession getChatSessionByUser1IdAndUser2Id(Integer user1Id, Integer user2Id);
 
+    /**
+     * 根据User1IdAndUser2IdAndWantedInfoId获取对象
+     */
+    ChatSession getChatSessionBySessionKey(Integer user1Id, Integer user2Id, Integer wantedInfoId);
 
     /**
      * 根据User1IdAndUser2Id修改

@@ -62,11 +62,12 @@ public class ChatController extends ABaseController {
     @RequestMapping("/sendMessage")
     @Transactional
     public ResponseVO sendMessage(@RequestParam("receiverId") @NotEmpty Integer receiverId,
-                                  @RequestParam("content") String content) {
+                                  @RequestParam("content") String content,
+                                  @RequestParam(value = "wantedInfoId", required = false) Integer wantedInfoId) {
         Integer senderId = getTokenUserInfoDto().getUserId();
 
         // 获取或创建会话
-        Integer sessionId = getOrCreateSession(senderId, receiverId);
+        Integer sessionId = getOrCreateSession(senderId, receiverId, wantedInfoId);
 
         // 创建消息对象
         ChatMessage chatMessage = new ChatMessage();
@@ -130,11 +131,12 @@ public class ChatController extends ABaseController {
                                 @RequestParam("fileUrl") @NotEmpty String fileUrl,
                                 @RequestParam(value = "content", required = false) String content,
                                 @RequestParam("fileName") String fileName,
-                                @RequestParam("fileSize") Integer fileSize) {
+                                @RequestParam("fileSize") Integer fileSize,
+                                @RequestParam(value = "wantedInfoId", required = false) Integer wantedInfoId) {
         Integer senderId = getTokenUserInfoDto().getUserId();
 
         // 获取或创建会话
-        Integer sessionId = getOrCreateSession(senderId, receiverId);
+        Integer sessionId = getOrCreateSession(senderId, receiverId, wantedInfoId);
 
         // 创建消息对象
         ChatMessage chatMessage = new ChatMessage();
@@ -281,7 +283,7 @@ public class ChatController extends ABaseController {
     /**
      * 获取或创建会话
      */
-    private Integer getOrCreateSession(Integer user1Id, Integer user2Id) {
+    private Integer getOrCreateSession(Integer user1Id, Integer user2Id, Integer wantedInfoId) {
         // 确保user1Id < user2Id，保证会话的唯一性
         if (user1Id > user2Id) {
             int temp = user1Id;
@@ -289,19 +291,20 @@ public class ChatController extends ABaseController {
             user2Id = temp;
         }
 
-        ChatSession session = chatSessionService.getChatSessionByUser1IdAndUser2Id(user1Id, user2Id);
+        ChatSession session = chatSessionService.getChatSessionBySessionKey(user1Id, user2Id, wantedInfoId);
         if (session == null) {
             // 创建新会话
             session = new ChatSession();
             session.setUser1Id(user1Id);
             session.setUser2Id(user2Id);
+            session.setWantedInfoId(wantedInfoId);
             session.setUnreadCount1(0);
             session.setUnreadCount2(0);
             session.setCreateTime(new Date());
             session.setUpdateTime(new Date());
             chatSessionService.add(session);
             // 注意：需要重新查询获取sessionId
-            session = chatSessionService.getChatSessionByUser1IdAndUser2Id(user1Id, user2Id);
+            session = chatSessionService.getChatSessionBySessionKey(user1Id, user2Id, wantedInfoId);
         }
 
         return session.getSessionId();

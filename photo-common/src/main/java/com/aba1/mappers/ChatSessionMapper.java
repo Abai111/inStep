@@ -43,4 +43,9 @@ public interface ChatSessionMapper<T, P> extends BaseMapper<T, P> {
     T selectByUser1IdAndUser2Id(@Param("user1Id") Integer user1Id, @Param("user2Id") Integer user2Id);
 
 
+    /**
+     * 根据User1IdAndUser2IdAndWantedInfoId获取对象
+     */
+    T selectBySessionKey(@Param("user1Id") Integer user1Id, @Param("user2Id") Integer user2Id, @Param("wantedInfoId") Integer wantedInfoId);
+
 }

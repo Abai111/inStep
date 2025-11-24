@@ -1,6 +1,7 @@
 <template>
   <div id="app">
-    <Chat v-if="chat || chatWith" :chatAvatar="chatAvatar" :chatNick="chatNick" :chatWith="chatWith"/>
+    <Chat v-if="chat || chatWith" :chatAvatar="chatAvatar" :chatNick="chatNick" :chatWith="chatWith"
+          :wantedInfoId="wantedInfoId"/>
     <WantedDetail v-else-if="wantedId" :wantedId="wantedId"/>
     <Home v-else/>
   </div>
@@ -19,7 +20,7 @@ export default {
     Chat
   },
   data() {
-    return {wantedId: null, chat: false, chatWith: null, chatNick: '', chatAvatar: ''}
+    return {wantedId: null, chat: false, chatWith: null, chatNick: '', chatAvatar: '', wantedInfoId: null}
   },
   mounted() {
     try {
@@ -30,11 +31,15 @@ export default {
       const chatNick = params.get('chatNick')
       const chatAvatar = params.get('chatAvatar')
       const chat = params.get('chat')
+      const wantedInfoId = params.get('wantedInfoId')
       const isChatPath = path === '/chat'
       if (chatWith) {
         this.chatWith = Number(chatWith)
         this.chatNick = chatNick || ''
         this.chatAvatar = chatAvatar || ''
+        if (wantedInfoId) {
+          this.wantedInfoId = Number(wantedInfoId)
+        }
       } else if (isChatPath || chat) {
         this.chat = true
       } else if (wid) {

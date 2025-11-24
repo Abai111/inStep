@@ -34,7 +34,7 @@
         .
         session_id
         ,c.user1_id,c.user2_id,c.last_message_id,c.last_message_time,
-		 c.unread_count1,c.unread_count2,c.create_time,c.update_time
+		 c.unread_count1,c.unread_count2,c.create_time,c.update_time,c.wanted_info_id
     </sql>
 
     <sql id="base_condition_filed">
@@ -46,6 +46,9 @@
         </if>
         <if test="query.user2Id != null">
             and c.user2_id = #{query.user2Id}
+        </if>
+        <if test="query.wantedInfoId != null">
+            and c.wanted_info_id = #{query.wantedInfoId}
         </if>
         <if test="query.lastMessageId != null">
             and c.last_message_id = #{query.lastMessageId}
@@ -149,6 +152,9 @@
             <if test="bean.updateTime != null">
                 update_time,
             </if>
+            <if test="bean.wantedInfoId != null">
+                wanted_info_id,
+            </if>
         </trim>
         <trim prefix="values (" suffix=")" suffixOverrides=",">
             <if test="bean.user1Id!=null">
@@ -174,6 +180,9 @@
             </if>
             <if test="bean.updateTime!=null">
                 #{bean.updateTime},
+            </if>
+            <if test="bean.wantedInfoId!=null">
+                #{bean.wantedInfoId},
             </if>
         </trim>
     </insert>
@@ -209,6 +218,9 @@
             <if test="bean.updateTime != null">
                 update_time,
             </if>
+            <if test="bean.wantedInfoId != null">
+                wanted_info_id,
+            </if>
         </trim>
         <trim prefix="values (" suffix=")" suffixOverrides=",">
             <if test="bean.sessionId!=null">
@@ -238,6 +250,9 @@
             <if test="bean.updateTime!=null">
                 #{bean.updateTime},
             </if>
+            <if test="bean.wantedInfoId!=null">
+                #{bean.wantedInfoId},
+            </if>
         </trim>
         on DUPLICATE key update
         <trim prefix="" suffix="" suffixOverrides=",">
@@ -265,6 +280,9 @@
             <if test="bean.updateTime!=null">
                 update_time = VALUES(update_time),
             </if>
+            <if test="bean.wantedInfoId!=null">
+                wanted_info_id = VALUES(wanted_info_id),
+            </if>
         </trim>
     </insert>
 
@@ -279,7 +297,8 @@
         unread_count1,
         unread_count2,
         create_time,
-        update_time
+        update_time,
+        wanted_info_id
         )values
         <foreach collection="list" item="item" separator=",">
             (
@@ -290,7 +309,8 @@
             #{item.unreadCount1},
             #{item.unreadCount2},
             #{item.createTime},
-            #{item.updateTime}
+            #{item.updateTime},
+            #{item.wantedInfoId}
             )
         </foreach>
     </insert>
@@ -305,7 +325,8 @@
         unread_count1,
         unread_count2,
         create_time,
-        update_time
+        update_time,
+        wanted_info_id
         )values
         <foreach collection="list" item="item" separator=",">
             (
@@ -316,7 +337,8 @@
             #{item.unreadCount1},
             #{item.unreadCount2},
             #{item.createTime},
-            #{item.updateTime}
+            #{item.updateTime},
+            #{item.wantedInfoId}
             )
         </foreach>
         on DUPLICATE key update
@@ -327,7 +349,8 @@
         unread_count1 = VALUES(unread_count1),
         unread_count2 = VALUES(unread_count2),
         create_time = VALUES(create_time),
-        update_time = VALUES(update_time)
+        update_time = VALUES(update_time),
+        wanted_info_id = VALUES(wanted_info_id)
     </insert>
 
     <!--多条件修改-->
@@ -357,6 +380,9 @@
             </if>
             <if test="bean.updateTime != null">
                 update_time = #{bean.updateTime},
+            </if>
+            <if test="bean.wantedInfoId != null">
+                wanted_info_id = #{bean.wantedInfoId},
             </if>
         </set>
         <include refid="query_condition"/>
@@ -395,6 +421,9 @@
             </if>
             <if test="bean.updateTime != null">
                 update_time = #{bean.updateTime},
+            </if>
+            <if test="bean.wantedInfoId != null">
+                wanted_info_id = #{bean.wantedInfoId},
             </if>
         </set>
         where session_id=#{sessionId}
@@ -436,6 +465,9 @@
             <if test="bean.updateTime != null">
                 update_time = #{bean.updateTime},
             </if>
+            <if test="bean.wantedInfoId != null">
+                wanted_info_id = #{bean.wantedInfoId},
+            </if>
         </set>
         where user1_id=#{user1Id} and user2_id=#{user2Id}
     </update>
@@ -453,6 +485,21 @@
         select
         <include refid="base_column_list"/>
         from chat_session c where user1_id=#{user1Id} and user2_id=#{user2Id}
+    </select>
+
+    <!-- 根据User1IdAndUser2IdAndWantedInfoId获取对象 -->
+    <select id="selectBySessionKey" resultMap="base_result_map">
+        select
+        <include refid="base_column_list"/>
+        from chat_session c
+        where user1_id=#{user1Id}
+        and user2_id=#{user2Id}
+        <if test="wantedInfoId == null">
+            and wanted_info_id is null
+        </if>
+        <if test="wantedInfoId != null">
+            and wanted_info_id = #{wantedInfoId}
+        </if>
     </select>
 
 </mapper>

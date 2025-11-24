@@ -95,9 +95,10 @@ export default {
         params.set('chatWith', detail.value.userId)
         if (detail.value.nickName) params.set('chatNick', detail.value.nickName)
         if (detail.value.avatar) params.set('chatAvatar', detail.value.avatar)
+        params.set('wantedInfoId', props.wantedId)
         window.location.href = `${window.location.pathname}?${params.toString()}`
       } catch (e) {
-        window.location.href = `${window.location.pathname}?chatWith=${detail.value.userId}`
+        window.location.href = `${window.location.pathname}?chatWith=${detail.value.userId}&wantedInfoId=${props.wantedId}`
       }
     }
 

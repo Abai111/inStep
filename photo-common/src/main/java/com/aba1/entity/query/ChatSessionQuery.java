@@ -7,6 +7,19 @@ public class ChatSessionQuery extends BaseParam {
 
 
     /**
+     * 招募信息ID
+     */
+    private Integer wantedInfoId;
+
+    public Integer getWantedInfoId() {
+        return wantedInfoId;
+    }
+
+    public void setWantedInfoId(Integer wantedInfoId) {
+        this.wantedInfoId = wantedInfoId;
+    }
+
+    /**
      * 会话ID
      */
     private Integer sessionId;
