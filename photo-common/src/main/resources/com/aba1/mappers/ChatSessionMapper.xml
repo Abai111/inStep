@@ -23,6 +23,8 @@
         <result column="create_time" property="createTime"/>
         <!--更新时间-->
         <result column="update_time" property="updateTime"/>
+        <!--招募信息ID-->
+        <result column="wanted_info_id" property="wantedInfoId"/>
     </resultMap>
 
 

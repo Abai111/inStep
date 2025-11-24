@@ -125,6 +125,7 @@
                 <template v-for="(m, idx) in computedMessages" :key="idx">
                   <div v-if="m.showTime" class="message-time">{{ m.timeDisplay }}</div>
                   <div
+                      :id="'msg-' + idx"
                       :class="['msg', m.mine ? 'mine' : 'other']"
                   >
                     <img
@@ -363,6 +364,7 @@ export default {
       if (!session || !session.sessionId) return
       loadingMessages.value = true
       messageError.value = ''
+      const unreadCount = session.unreadCount || 0
       try {
         const res = await getHistoryMessages({sessionId: session.sessionId, pageNo: 1, pageSize: 50})
         let list = res && Array.isArray(res.list) ? res.list : []
@@ -381,9 +383,32 @@ export default {
             raw: m
           }
         })
-        scrollToBottom()
+
+        nextTick(() => {
+          if (unreadCount > 0) {
+            // 有未读消息，定位到第一条未读
+            // 计算索引：总数 - 未读数。如果未读数大于当前加载数，则定位到第一条(索引0)
+            const targetIndex = Math.max(0, list.length - unreadCount)
+            const targetEl = document.getElementById('msg-' + targetIndex)
+
+            if (targetEl && dialogBodyRef.value) {
+              // 计算目标元素相对于滚动容器的顶部距离
+              // offsetTop 是相对于 offsetParent (即设置了 relative 的 dialog-body)
+              const top = targetEl.offsetTop
+              dialogBodyRef.value.scrollTop = top - 20 // 留出20px顶部余量，体验更好
+            } else {
+              scrollToBottom()
+            }
+          } else {
+            // 没有未读消息，默认到底部
+            scrollToBottom()
+          }
+        })
+
         try {
           await markAsRead({sessionId: session.sessionId})
+          // 本地清除未读数
+          session.unreadCount = 0
         } catch (e) {
         }
       } catch (e) {
@@ -945,8 +970,25 @@ export default {
 }
 
 .session-time {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
   font-size: 12px;
   color: #bbb;
+}
+
+.session-unread {
+  background-color: #ff4d4f;
+  color: white;
+  border-radius: 10px;
+  padding: 0 6px;
+  font-size: 11px;
+  height: 16px;
+  line-height: 16px;
+  min-width: 16px;
+  text-align: center;
+  display: inline-block;
 }
 
 .dialog {
@@ -966,6 +1008,7 @@ export default {
 }
 
 .dialog-body {
+  position: relative;
   padding: 16px;
   overflow-y: auto;
   display: flex;

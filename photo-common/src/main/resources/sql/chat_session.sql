@@ -9,6 +9,7 @@ CREATE TABLE `chat_session`
     `unread_count2`     int      DEFAULT '0' COMMENT '用户2未读消息数',
     `create_time`       datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     `update_time`       datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    `wanted_info_id` int DEFAULT NULL COMMENT '招募信息ID',
     PRIMARY KEY (`session_id`),
     UNIQUE KEY `uk_user_pair` (`user1_id`,`user2_id`),
     KEY                 `idx_user1` (`user1_id`),

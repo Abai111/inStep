@@ -67,6 +67,11 @@ public class ChatSession implements Serializable {
     private Date updateTime;
 
     /**
+     * 招募信息ID
+     */
+    private Integer wantedInfoId;
+
+    /**
      * 会话中与当前登录用户对话的对方用户ID（仅用于接口返回，不参与持久化）
      */
     private Integer otherUserId;
@@ -80,6 +85,14 @@ public class ChatSession implements Serializable {
      * 对方用户头像（仅用于接口返回，不参与持久化）
      */
     private String otherAvatar;
+
+    public Integer getWantedInfoId() {
+        return wantedInfoId;
+    }
+
+    public void setWantedInfoId(Integer wantedInfoId) {
+        this.wantedInfoId = wantedInfoId;
+    }
 
     public Integer getSessionId() {
         return this.sessionId;
