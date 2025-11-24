@@ -66,6 +66,26 @@ public class UserInfo implements Serializable {
 
     private Integer identify;
 
+    private Boolean haveFocus;
+
+    private Boolean isFan;
+
+    public Boolean getIsFan() {
+        return isFan;
+    }
+
+    public void setIsFan(Boolean fan) {
+        isFan = fan;
+    }
+
+    public Boolean getHaveFocus() {
+        return haveFocus;
+    }
+
+    public void setHaveFocus(Boolean haveFocus) {
+        this.haveFocus = haveFocus;
+    }
+
     //todo 点赞收藏等计数
 
     public Integer getIdentify() {

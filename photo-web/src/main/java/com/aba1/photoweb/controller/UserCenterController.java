@@ -9,6 +9,7 @@ import com.aba1.exception.BusinessException;
 import com.aba1.service.UserActionService;
 import com.aba1.service.UserFocusService;
 import com.aba1.service.UserInfoService;
+import com.aba1.utils.StringTools;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -131,8 +132,8 @@ public class UserCenterController extends ABaseController {
         if (String.valueOf(getTokenUserInfoDto().getUserId()).equals(focusUserId)) {
             return getSuccessResponseVO(null);
         }
-        Boolean isFocus = userFocusService.isFocus(String.valueOf(getTokenUserInfoDto().getUserId()), focusUserId);
-        return getSuccessResponseVO(isFocus);
+        Integer status = userFocusService.getFocusStatus(String.valueOf(getTokenUserInfoDto().getUserId()), focusUserId);
+        return getSuccessResponseVO(status);
     }
 
 
@@ -140,8 +141,19 @@ public class UserCenterController extends ABaseController {
      * 加载关注列表
      */
     @RequestMapping("/loadFocusList")
-    public ResponseVO loadFocusList() {
-        return getSuccessResponseVO(null);
+    public ResponseVO loadFocusList(String userId, String nickName, Integer pageNo, Integer pageSize) {
+        String currentUserId = null;
+        if (getTokenUserInfoDto() != null) {
+            currentUserId = String.valueOf(getTokenUserInfoDto().getUserId());
+        }
+        if (StringTools.isEmpty(userId)) {
+            if (currentUserId != null) {
+                userId = currentUserId;
+            } else {
+                return getBusinessErrorResponseVO(new BusinessException("UserId不能为空"), null);
+            }
+        }
+        return getSuccessResponseVO(userFocusService.loadFocusList(userId, nickName, pageNo, pageSize, currentUserId));
     }
 
 
@@ -149,8 +161,19 @@ public class UserCenterController extends ABaseController {
      * 加载粉丝列表
      */
     @RequestMapping("/loadFansList")
-    public ResponseVO loadFansList() {
-        return getSuccessResponseVO(null);
+    public ResponseVO loadFansList(String userId, String nickName, Integer pageNo, Integer pageSize) {
+        String currentUserId = null;
+        if (getTokenUserInfoDto() != null) {
+            currentUserId = String.valueOf(getTokenUserInfoDto().getUserId());
+        }
+        if (StringTools.isEmpty(userId)) {
+            if (currentUserId != null) {
+                userId = currentUserId;
+            } else {
+                return getBusinessErrorResponseVO(new BusinessException("UserId不能为空"), null);
+            }
+        }
+        return getSuccessResponseVO(userFocusService.loadFansList(userId, nickName, pageNo, pageSize, currentUserId));
     }
 
 

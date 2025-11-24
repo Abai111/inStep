@@ -34,7 +34,7 @@
             <div class="author-name">{{ detail?.postInfoVO?.nickName }}</div>
           </div>
           <button v-if="showFollowBtn" :class="['follow-btn', { followed: isFocused }]" @click="handleFollow">
-            {{ isFocused ? '已关注' : '+ 关注' }}
+            {{ focusStatus === 2 ? '互相关注' : (isFocused ? '已关注' : (focusStatus === 3 ? '回关' : '+ 关注')) }}
           </button>
         </div>
         <h1 class="post-title">{{ detail?.postInfoVO?.title }}</h1>
@@ -163,6 +163,7 @@ export default {
 
     const scrollAreaRef = ref(null)
     const isFocused = ref(false) // 是否已关注
+    const focusStatus = ref(0) // 0: None, 1: Followed, 2: Mutual, 3: Fan
     const showFollowBtn = ref(true) // 是否显示关注按钮（自己的帖子不显示）
 
     // 用户行为状态
@@ -227,17 +228,21 @@ export default {
     const checkFollowStatus = async (userId) => {
       try {
         const res = await isFocus(userId)
-        if (res === null || res.data === null) {
+        const status = (res !== null && typeof res === 'object' && res.data !== undefined) ? res.data : res
+
+        if (status === null) {
           // 自己的帖子，不显示关注按钮
           showFollowBtn.value = false
         } else {
           showFollowBtn.value = true
-          isFocused.value = res === true || res.data === true
+          focusStatus.value = Number(status)
+          isFocused.value = (focusStatus.value === 1 || focusStatus.value === 2)
         }
       } catch (error) {
         console.error('检查关注状态失败:', error)
         showFollowBtn.value = true
         isFocused.value = false
+        focusStatus.value = 0
       }
     }
 
@@ -250,10 +255,12 @@ export default {
           // 取消关注
           await cancelFocus(userId)
           isFocused.value = false
+          focusStatus.value = (focusStatus.value === 2) ? 3 : 0
         } else {
           // 关注
           await focusUser(userId)
           isFocused.value = true
+          focusStatus.value = (focusStatus.value === 3) ? 2 : 1
         }
       } catch (error) {
         console.error('关注操作失败:', error)
@@ -526,6 +533,7 @@ export default {
       orderType,
       scrollAreaRef,
       isFocused,
+      focusStatus,
       showFollowBtn,
       isPostLiked,
       isPostCollected,

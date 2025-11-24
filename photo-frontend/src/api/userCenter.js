@@ -42,3 +42,19 @@ export function cancelFocus(focusUserId) {
         params: {focusUserId}
     })
 }
+
+export function loadFocusList(params) {
+    return request({
+        url: '/web/UserCenter/loadFocusList',
+        method: 'post',
+        params
+    })
+}
+
+export function loadFansList(params) {
+    return request({
+        url: '/web/UserCenter/loadFansList',
+        method: 'post',
+        params
+    })
+}

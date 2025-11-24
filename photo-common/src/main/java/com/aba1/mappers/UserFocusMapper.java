@@ -1,6 +1,9 @@
 package com.aba1.mappers;
 
+import com.aba1.entity.po.UserInfo;
 import org.apache.ibatis.annotations.Param;
+
+import java.util.List;
 
 /**
  * 数据库操作接口
@@ -24,5 +27,11 @@ public interface UserFocusMapper<T, P> extends BaseMapper<T, P> {
      */
     T selectByUserIdAndFocusUserId(@Param("userId") String userId, @Param("focusUserId") String focusUserId);
 
+    List<UserInfo> selectFocusList(@Param("userId") String userId, @Param("nickName") String nickName, @Param("start") Integer start, @Param("pageSize") Integer pageSize, @Param("currentUserId") String currentUserId);
 
+    Integer selectFocusCount(@Param("userId") String userId, @Param("nickName") String nickName);
+
+    List<UserInfo> selectFansList(@Param("userId") String userId, @Param("nickName") String nickName, @Param("start") Integer start, @Param("pageSize") Integer pageSize, @Param("currentUserId") String currentUserId);
+
+    Integer selectFansCount(@Param("userId") String userId, @Param("nickName") String nickName);
 }

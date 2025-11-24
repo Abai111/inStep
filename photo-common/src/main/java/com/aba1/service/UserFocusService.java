@@ -1,11 +1,11 @@
 package com.aba1.service;
 
 import com.aba1.entity.po.UserFocus;
+import com.aba1.entity.po.UserInfo;
 import com.aba1.entity.query.UserFocusQuery;
 import com.aba1.entity.vo.PaginationResultVO;
 
 import java.util.List;
-
 
 /**
  * 业务接口
@@ -74,4 +74,10 @@ public interface UserFocusService {
     void cancelFocus(String userId, String focusUserId);
 
     Boolean isFocus(String userId, String focusUserId);
+
+    Integer getFocusStatus(String userId, String focusUserId);
+
+    PaginationResultVO<UserInfo> loadFocusList(String userId, String nickName, Integer pageNo, Integer pageSize, String currentUserId);
+
+    PaginationResultVO<UserInfo> loadFansList(String userId, String nickName, Integer pageNo, Integer pageSize, String currentUserId);
 }

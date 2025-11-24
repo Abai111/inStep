@@ -230,4 +230,62 @@
         from user_focus u where user_id=#{userId} and focus_user_id=#{focusUserId}
     </select>
 
+    <!-- 查询关注列表（关联用户信息） -->
+    <select id="selectFocusList" resultType="com.aba1.entity.po.UserInfo">
+        SELECT u.user_id as userId, u.nick_name as nickName, u.avatar as avatar, u.person_introduction as
+        personIntroduction,
+        (SELECT count(1) FROM user_focus WHERE user_id = #{currentUserId} AND focus_user_id = u.user_id) > 0 as
+        haveFocus,
+        (SELECT count(1) FROM user_focus WHERE user_id = u.user_id AND focus_user_id = #{currentUserId}) > 0 as isFan
+        FROM user_focus f
+        JOIN user_info u ON f.focus_user_id = u.user_id
+        WHERE f.user_id = #{userId}
+        <if test="nickName != null and nickName != ''">
+            AND u.nick_name LIKE concat('%', #{nickName}, '%')
+        </if>
+        ORDER BY f.focus_time DESC
+        <if test="start != null">
+            LIMIT #{start}, #{pageSize}
+        </if>
+    </select>
+
+    <select id="selectFocusCount" resultType="java.lang.Integer">
+        SELECT count(1)
+        FROM user_focus f
+        JOIN user_info u ON f.focus_user_id = u.user_id
+        WHERE f.user_id = #{userId}
+        <if test="nickName != null and nickName != ''">
+            AND u.nick_name LIKE concat('%', #{nickName}, '%')
+        </if>
+    </select>
+
+    <!-- 查询粉丝列表（关联用户信息） -->
+    <select id="selectFansList" resultType="com.aba1.entity.po.UserInfo">
+        SELECT u.user_id as userId, u.nick_name as nickName, u.avatar as avatar, u.person_introduction as
+        personIntroduction,
+        (SELECT count(1) FROM user_focus WHERE user_id = #{currentUserId} AND focus_user_id = u.user_id) > 0 as
+        haveFocus,
+        (SELECT count(1) FROM user_focus WHERE user_id = u.user_id AND focus_user_id = #{currentUserId}) > 0 as isFan
+        FROM user_focus f
+        JOIN user_info u ON f.user_id = u.user_id
+        WHERE f.focus_user_id = #{userId}
+        <if test="nickName != null and nickName != ''">
+            AND u.nick_name LIKE concat('%', #{nickName}, '%')
+        </if>
+        ORDER BY f.focus_time DESC
+        <if test="start != null">
+            LIMIT #{start}, #{pageSize}
+        </if>
+    </select>
+
+    <select id="selectFansCount" resultType="java.lang.Integer">
+        SELECT count(1)
+        FROM user_focus f
+        JOIN user_info u ON f.user_id = u.user_id
+        WHERE f.focus_user_id = #{userId}
+        <if test="nickName != null and nickName != ''">
+            AND u.nick_name LIKE concat('%', #{nickName}, '%')
+        </if>
+    </select>
+
 </mapper>

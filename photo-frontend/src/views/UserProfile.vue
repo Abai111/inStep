@@ -81,6 +81,49 @@
 
       <!-- 中间内容区 -->
       <main class="content-main">
+        <div v-if="showFollowList" class="follow-list-view">
+          <div class="follow-header">
+            <button class="back-btn" @click="closeFollowList"> &lt; 返回</button>
+          </div>
+          <div class="follow-tabs">
+            <div :class="['follow-tab', {active: followTab==='focus'}]" @click="switchFollowTab('focus')">
+              关注 {{ stats.focusCount || 0 }}
+            </div>
+            <div :class="['follow-tab', {active: followTab==='fans'}]" @click="switchFollowTab('fans')">
+              粉丝 {{ stats.fansCount || 0 }}
+            </div>
+          </div>
+          <div class="follow-search">
+            <div class="search-box-inner">
+              <svg class="search-icon-inner" fill="none" height="16" viewBox="0 0 16 16" width="16"
+                   xmlns="http://www.w3.org/2000/svg">
+                <circle cx="7" cy="7" r="5" stroke="#999" stroke-width="1.5"/>
+                <path d="M11 11L14 14" stroke="#999" stroke-linecap="round" stroke-width="1.5"/>
+              </svg>
+              <input v-model="followSearchKeyword" class="follow-search-input" placeholder="输入昵称搜索"
+                     @keyup.enter="reloadFollowList"/>
+            </div>
+          </div>
+          <div class="follow-list" @scroll="handleFollowScroll">
+            <div v-for="user in followList" :key="user.userId" class="follow-item">
+              <img :src="getAvatarUrl(user.avatar)" class="follow-avatar" @error="handleAvatarError"/>
+              <div class="follow-info">
+                <div class="follow-name">{{ user.nickName }}</div>
+                <div v-if="user.personIntroduction" class="follow-intro">{{ user.personIntroduction }}</div>
+              </div>
+              <button v-if="currentUser && user.userId !== currentUser.userId"
+                      :class="['follow-action-btn', {'active': !user.haveFocus}]"
+                      @click.stop="handleFollow(user)">
+                {{
+                  (user.haveFocus && user.isFan) ? '互相关注' : (user.haveFocus ? '已关注' : (user.isFan ? '回关' : '关注'))
+                }}
+              </button>
+            </div>
+            <div v-if="followList.length === 0 && !followLoading" class="empty-state">暂无更多内容</div>
+          </div>
+        </div>
+
+        <div v-else class="profile-wrapper">
         <!-- 用户信息头部 -->
         <div class="profile-header">
           <div class="profile-info">
@@ -91,11 +134,11 @@
             </div>
           </div>
           <div class="profile-stats">
-            <div class="profile-stat-item">
+            <div class="profile-stat-item" style="cursor: pointer" @click="openFollowList('focus')">
               <div class="stat-num">{{ stats.focusCount || 0 }}</div>
               <div class="stat-label">关注</div>
             </div>
-            <div class="profile-stat-item">
+            <div class="profile-stat-item" style="cursor: pointer" @click="openFollowList('fans')">
               <div class="stat-num">{{ stats.fansCount || 0 }}</div>
               <div class="stat-label">粉丝</div>
             </div>
@@ -179,6 +222,7 @@
         </div>
 
         <div v-if="loading" class="loading">加载中...</div>
+        </div>
       </main>
     </div>
   </div>
@@ -186,7 +230,7 @@
 
 <script>
 import {onMounted, onUnmounted, ref, watch} from 'vue'
-import {getUserInfo} from '../api/userCenter'
+import {cancelFocus, focusUser, getUserInfo, loadFansList, loadFocusList} from '../api/userCenter'
 import {getPostList} from '../api/post'
 import {findWantedListByParam} from '../api/wanted'
 
@@ -217,6 +261,91 @@ export default {
       window.localStorage.removeItem('token')
       window.localStorage.removeItem('tokenUserInfoDto')
       window.location.href = '/'
+    }
+
+    // Follow List Logic
+    const showFollowList = ref(false)
+    const followTab = ref('focus')
+    const followList = ref([])
+    const followLoading = ref(false)
+    const followPageNo = ref(1)
+    const followPageSize = ref(20)
+    const followNoMore = ref(false)
+    const followSearchKeyword = ref('')
+
+    const openFollowList = (type) => {
+      showFollowList.value = true
+      switchFollowTab(type)
+    }
+
+    const closeFollowList = () => {
+      showFollowList.value = false
+    }
+
+    const switchFollowTab = (type) => {
+      followTab.value = type
+      followSearchKeyword.value = ''
+      reloadFollowList()
+    }
+
+    const reloadFollowList = () => {
+      followList.value = []
+      followPageNo.value = 1
+      followNoMore.value = false
+      loadFollowData()
+    }
+
+    const loadFollowData = async () => {
+      if (followLoading.value || followNoMore.value) return
+      followLoading.value = true
+      try {
+        const params = {
+          userId: props.userId,
+          nickName: followSearchKeyword.value,
+          pageNo: followPageNo.value,
+          pageSize: followPageSize.value
+        }
+        let res
+        if (followTab.value === 'focus') {
+          res = await loadFocusList(params)
+        } else {
+          res = await loadFansList(params)
+        }
+
+        if (res && res.list) {
+          followList.value.push(...res.list)
+          followPageNo.value++
+          if (res.pageNo >= res.pageTotal) {
+            followNoMore.value = true
+          }
+        } else {
+          followNoMore.value = true
+        }
+      } finally {
+        followLoading.value = false
+      }
+    }
+
+    const handleFollowScroll = (e) => {
+      const {scrollTop, scrollHeight, clientHeight} = e.target
+      if (scrollTop + clientHeight >= scrollHeight - 50) {
+        loadFollowData()
+      }
+    }
+
+    const handleFollow = async (user) => {
+      if (!currentUser.value || user.userId === currentUser.value.userId) return
+      try {
+        if (user.haveFocus) {
+          await cancelFocus(user.userId)
+          user.haveFocus = false
+        } else {
+          await focusUser(user.userId)
+          user.haveFocus = true
+        }
+      } catch (e) {
+        // error handling
+      }
     }
 
     const getImageUrl = (path) => path ? `/web/file/getResource/${path}` : ''
@@ -283,7 +412,22 @@ export default {
       currentUser, userInfo, stats, activeTab, postList, wantedList, loading,
       getAvatarUrl, getImageUrl, handleAvatarError, handleImageError, getTags, getImageGridClass,
       switchTab, userMenuOpen, toggleUserMenu, handleLogout,
-      goHomeLogin, goHomeCommunity, goHomeWanted, goProfile, openChatIcon, openWantedDetail
+      goHomeLogin,
+      goHomeCommunity,
+      goHomeWanted,
+      goProfile,
+      openChatIcon,
+      openWantedDetail,
+      showFollowList,
+      followTab,
+      followList,
+      followSearchKeyword,
+      openFollowList,
+      closeFollowList,
+      switchFollowTab,
+      reloadFollowList,
+      handleFollowScroll,
+      handleFollow
     }
   }
 }
@@ -811,5 +955,132 @@ export default {
   text-align: center;
   padding: 20px;
   color: #999;
+}
+
+/* Follow List Styles */
+.follow-list-view {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 0 20px;
+}
+
+.follow-header {
+  padding: 10px 0;
+}
+
+.back-btn {
+  background: #f5f5f5;
+  border: none;
+  font-size: 14px;
+  cursor: pointer;
+  color: #333;
+  padding: 6px 12px;
+  border-radius: 4px;
+}
+
+.follow-tabs {
+  display: flex;
+  border-bottom: 1px solid #eee;
+  background: #f5f5f5;
+  border-radius: 6px;
+  margin-bottom: 10px;
+}
+
+.follow-tab {
+  flex: 1;
+  text-align: center;
+  padding: 10px 0;
+  cursor: pointer;
+  font-size: 14px;
+  color: #666;
+}
+
+.follow-tab.active {
+  color: #333;
+  font-weight: 600;
+  background: #fff;
+  border-radius: 6px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+.follow-search {
+  padding: 10px 0;
+}
+
+.search-box-inner {
+  position: relative;
+  background: #f5f5f5;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+}
+
+.search-icon-inner {
+  margin-left: 10px;
+}
+
+.follow-search-input {
+  width: 100%;
+  padding: 10px;
+  border: none;
+  background: transparent;
+  outline: none;
+  font-size: 14px;
+}
+
+.follow-list {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.follow-item {
+  display: flex;
+  align-items: center;
+  padding: 15px 0;
+  border-bottom: 1px solid #f5f5f5;
+}
+
+.follow-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  margin-right: 12px;
+  object-fit: cover;
+}
+
+.follow-info {
+  flex: 1;
+}
+
+.follow-name {
+  font-size: 15px;
+  color: #333;
+  font-weight: 500;
+  margin-bottom: 4px;
+}
+
+.follow-intro {
+  font-size: 12px;
+  color: #999;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 300px;
+}
+
+.follow-action-btn {
+  padding: 6px 12px;
+  border-radius: 4px;
+  font-size: 12px;
+  cursor: pointer;
+  border: none;
+  background: #f5f5f5;
+  color: #666;
+}
+
+.follow-action-btn.active {
+  background: #333;
+  color: #fff;
 }
 </style>

@@ -165,4 +165,50 @@ public class UserFocusServiceImpl implements UserFocusService {
         UserFocus dbInfo = this.userFocusMapper.selectByUserIdAndFocusUserId(userId, focusUserId);
         return dbInfo != null;
     }
+
+    @Override
+    public Integer getFocusStatus(String userId, String focusUserId) {
+        if (userId.equals(focusUserId)) {
+            return 0;
+        }
+        // 确认当前用户是否关注了被关注用户
+        UserFocus focus = this.userFocusMapper.selectByUserIdAndFocusUserId(userId, focusUserId);
+        boolean hasFocus = (focus != null);
+
+        // 确认被关注用户是否关注当前用户
+        UserFocus fan = this.userFocusMapper.selectByUserIdAndFocusUserId(focusUserId, userId);
+        boolean isFan = (fan != null);
+
+        if (hasFocus && isFan) {
+            return 2; // Mutual
+        } else if (hasFocus) {
+            return 1; // Followed
+        } else if (isFan) {
+            return 3; // Fan
+        } else {
+            return 0; // None
+        }
+    }
+
+    @Override
+    public PaginationResultVO<UserInfo> loadFocusList(String userId, String nickName, Integer pageNo, Integer pageSize, String currentUserId) {
+        pageSize = pageSize == null ? PageSize.SIZE15.getSize() : pageSize;
+        pageNo = pageNo == null ? 1 : pageNo;
+        int count = this.userFocusMapper.selectFocusCount(userId, nickName);
+        SimplePage page = new SimplePage(pageNo, count, pageSize);
+        List<UserInfo> list = this.userFocusMapper.selectFocusList(userId, nickName, page.getStart(), pageSize, currentUserId);
+        PaginationResultVO<UserInfo> result = new PaginationResultVO<>(count, pageSize, pageNo, page.getPageTotal(), list);
+        return result;
+    }
+
+    @Override
+    public PaginationResultVO<UserInfo> loadFansList(String userId, String nickName, Integer pageNo, Integer pageSize, String currentUserId) {
+        pageSize = pageSize == null ? PageSize.SIZE15.getSize() : pageSize;
+        pageNo = pageNo == null ? 1 : pageNo;
+        int count = this.userFocusMapper.selectFansCount(userId, nickName);
+        SimplePage page = new SimplePage(pageNo, count, pageSize);
+        List<UserInfo> list = this.userFocusMapper.selectFansList(userId, nickName, page.getStart(), pageSize, currentUserId);
+        PaginationResultVO<UserInfo> result = new PaginationResultVO<>(count, pageSize, pageNo, page.getPageTotal(), list);
+        return result;
+    }
 }
