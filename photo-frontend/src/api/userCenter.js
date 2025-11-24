@@ -1,5 +1,13 @@
 import request from '../utils/request'
 
+export function getUserInfo(userId) {
+    return request({
+        url: '/web/UserCenter/getUserInfo',
+        method: 'post',
+        params: {userId}
+    })
+}
+
 export function updateUserInfo(data) {
     return request({
         url: '/web/UserCenter/updateUserInfo',

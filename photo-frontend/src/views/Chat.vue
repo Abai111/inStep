@@ -616,6 +616,9 @@ export default {
       userMenuOpen.value = !userMenuOpen.value
     }
     const goProfile = () => {
+      if (currentUser.value) {
+        window.location.href = `/?userId=${currentUser.value.userId}`
+      }
     }
     const handleLogout = () => {
       window.localStorage.removeItem('token')

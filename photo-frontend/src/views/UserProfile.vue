@@ -1,0 +1,815 @@
+<template>
+  <div class="profile-container">
+    <header class="header">
+      <div class="header-content">
+        <div class="header-left"></div>
+        <div class="header-center">
+          <div class="search-box">
+            <input class="search-input" placeholder="搜索内容" type="text"/>
+            <span class="search-icon">
+              <svg fill="none" height="16" viewBox="0 0 16 16" width="16" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="7" cy="7" r="5" stroke="currentColor" stroke-width="1.5"/>
+                <path d="M11 11L14 14" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"/>
+              </svg>
+            </span>
+          </div>
+        </div>
+        <div class="header-right">
+          <button v-if="!currentUser" class="login-btn" @click="goHomeLogin">登录</button>
+          <div v-else class="user-info">
+            <div class="user-trigger" @click.stop="toggleUserMenu">
+              <img :src="getAvatarUrl(currentUser && currentUser.avatar)" alt="avatar" class="user-avatar"
+                   @error="handleAvatarError"/>
+              <span class="username">{{ (currentUser && currentUser.nickName) || `用户${currentUser.userId}` }}</span>
+            </div>
+            <span class="message-icon" @click.stop="openChatIcon">
+              <svg fill="none" height="20" viewBox="0 0 20 20" width="20" xmlns="http://www.w3.org/2000/svg">
+                <path d="M2 5L10 10L18 5M2 5H18V15H2V5Z" stroke="currentColor" stroke-linecap="round"
+                      stroke-linejoin="round" stroke-width="1.5"/>
+              </svg>
+            </span>
+            <div v-if="userMenuOpen" class="user-menu">
+              <div class="user-menu-item" @click.stop="goProfile">个人主页</div>
+              <div class="user-menu-item" @click.stop="handleLogout">退出登录</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="main-content">
+      <!-- 左侧边栏 -->
+      <aside class="sidebar-left">
+        <nav class="sidebar-nav">
+          <a class="nav-item" href="#" @click.prevent="goHomeCommunity">
+            <span class="nav-icon icon-grid">
+              <svg fill="none" height="16" viewBox="0 0 16 16" width="16" xmlns="http://www.w3.org/2000/svg">
+                <rect fill="none" height="5" stroke="currentColor" stroke-width="1.5" width="5" x="2" y="2"/>
+                <rect fill="none" height="5" stroke="currentColor" stroke-width="1.5" width="5" x="9" y="2"/>
+                <rect fill="none" height="5" stroke="currentColor" stroke-width="1.5" width="5" x="2" y="9"/>
+                <rect fill="none" height="5" stroke="currentColor" stroke-width="1.5" width="5" x="9" y="9"/>
+              </svg>
+            </span>
+            <span class="nav-text">社区内容</span>
+          </a>
+          <a class="nav-item" href="#" @click.prevent="goHomeWanted">
+            <span class="nav-icon icon-grid">
+              <svg fill="none" height="16" viewBox="0 0 16 16" width="16" xmlns="http://www.w3.org/2000/svg">
+                <rect fill="none" height="5" stroke="currentColor" stroke-width="1.5" width="5" x="2" y="2"/>
+                <rect fill="none" height="5" stroke="currentColor" stroke-width="1.5" width="5" x="9" y="2"/>
+                <rect fill="none" height="5" stroke="currentColor" stroke-width="1.5" width="5" x="2" y="9"/>
+                <rect fill="none" height="5" stroke="currentColor" stroke-width="1.5" width="5" x="9" y="9"/>
+              </svg>
+            </span>
+            <span class="nav-text">合作招募</span>
+          </a>
+          <a class="nav-item" href="#">
+            <span class="nav-icon icon-edit">
+              <svg fill="none" height="16" viewBox="0 0 16 16" width="16" xmlns="http://www.w3.org/2000/svg">
+                <path d="M11.5 2.5L13.5 4.5M12 2L3 11V13H5L14 4L12 2Z" stroke="currentColor" stroke-linecap="round"
+                      stroke-linejoin="round" stroke-width="1.5"/>
+              </svg>
+            </span>
+            <span class="nav-text">创作者中心</span>
+          </a>
+        </nav>
+        <button class="publish-btn">
+          <span class="publish-icon">+</span>
+          <span>发布内容</span>
+        </button>
+      </aside>
+
+      <!-- 中间内容区 -->
+      <main class="content-main">
+        <!-- 用户信息头部 -->
+        <div class="profile-header">
+          <div class="profile-info">
+            <img :src="getAvatarUrl(userInfo && userInfo.avatar)" class="profile-avatar" @error="handleAvatarError"/>
+            <div class="profile-details">
+              <div class="profile-name">{{ (userInfo && userInfo.nickName) || `用户${userId}` }}</div>
+              <div class="profile-intro">{{ (userInfo && userInfo.personIntroduction) || '暂无介绍' }}</div>
+            </div>
+          </div>
+          <div class="profile-stats">
+            <div class="profile-stat-item">
+              <div class="stat-num">{{ stats.focusCount || 0 }}</div>
+              <div class="stat-label">关注</div>
+            </div>
+            <div class="profile-stat-item">
+              <div class="stat-num">{{ stats.fansCount || 0 }}</div>
+              <div class="stat-label">粉丝</div>
+            </div>
+            <div class="profile-stat-item">
+              <div class="stat-num">{{ stats.collectionCount || 0 }}</div>
+              <div class="stat-label">收藏</div>
+            </div>
+            <div class="profile-stat-item">
+              <div class="stat-num">{{ stats.receivedLikesCount || 0 }}</div>
+              <div class="stat-label">获赞</div>
+            </div>
+            <div class="profile-stat-item">
+              <div class="stat-num">{{ stats.receivedCollectionsCount || 0 }}</div>
+              <div class="stat-label">获藏</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="tabs">
+          <button :class="['tab-item', { active: activeTab === 'dynamic' }]" @click="switchTab('dynamic')">动态</button>
+          <button :class="['tab-item', { active: activeTab === 'wanted' }]" @click="switchTab('wanted')">招募</button>
+        </div>
+
+        <!-- 列表内容 -->
+        <div v-if="activeTab === 'dynamic'" class="post-list">
+          <div v-if="!postList.length && !loading" class="empty-state">暂无动态</div>
+          <div v-for="post in postList" :key="post.postId" class="post-card">
+            <div class="post-header">
+              <img :src="getAvatarUrl(post.avatar)" class="post-avatar" @error="handleAvatarError"/>
+              <span class="post-author">{{ post.nickName || `用户${post.userId}` }}</span>
+            </div>
+            <h3 class="post-title">{{ post.title }}</h3>
+            <p class="post-content">{{ post.content }}</p>
+            <div v-if="post.imagePath && post.imagePath.length > 0" :class="getImageGridClass(post.imagePath.length)"
+                 class="post-images">
+              <div v-for="(img, index) in post.imagePath.slice(0, 3)" :key="img.imageId" class="post-image-wrapper">
+                <img :src="getImageUrl(img.imagePath)" class="post-image" @error="handleImageError"/>
+                <span v-if="index === 2 && post.imagePath.length > 3" class="image-count">共{{
+                    post.imagePath.length
+                  }}张图片</span>
+              </div>
+            </div>
+            <div class="post-footer">
+              <div class="post-tags">
+                <span v-for="tag in getTags(post.tags)" :key="tag" class="tag">{{ tag }}</span>
+              </div>
+              <div class="post-stats">
+                <span class="stat-item">
+                  <span class="stat-icon icon-like"></span>
+                  <span>{{ post.likeCount || 0 }}</span>
+                </span>
+                <span class="stat-item">
+                  <span class="stat-icon icon-comment"></span>
+                  <span>{{ post.commentCount || 0 }}</span>
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div v-else class="wanted-list">
+          <div v-if="!wantedList.length && !loading" class="empty-state">暂无招募</div>
+          <div v-for="item in wantedList" :key="item.wantedId" class="wanted-card"
+               @click="openWantedDetail(item.wantedId)">
+            <div class="wanted-content-wrapper">
+              <div class="wanted-header">
+                <div class="wanted-category">{{ item.categoryName }}</div>
+                <div v-if="item.wantedType === 1" class="wanted-money">¥{{ item.money }}</div>
+              </div>
+              <div class="wanted-title">{{ item.title || item.content }}</div>
+              <div class="wanted-user">
+                <img :src="getAvatarUrl(item.avatar)" class="wanted-avatar" @error="handleAvatarError"/>
+                <span class="wanted-nick">{{ item.nickName }}</span>
+              </div>
+            </div>
+            <img v-if="item.wantedImagesPath && item.wantedImagesPath.length>0"
+                 :src="getImageUrl(item.wantedImagesPath[0].imagePath)" class="wanted-image-thumb"
+                 @error="handleImageError"/>
+          </div>
+        </div>
+
+        <div v-if="loading" class="loading">加载中...</div>
+      </main>
+    </div>
+  </div>
+</template>
+
+<script>
+import {onMounted, onUnmounted, ref, watch} from 'vue'
+import {getUserInfo} from '../api/userCenter'
+import {getPostList} from '../api/post'
+import {findWantedListByParam} from '../api/wanted'
+
+export default {
+  name: 'UserProfile',
+  props: {
+    userId: {type: Number, required: true}
+  },
+  setup(props) {
+    const currentUser = ref(null)
+    try {
+      const tokenUserInfo = window.localStorage.getItem('tokenUserInfoDto')
+      if (tokenUserInfo) currentUser.value = JSON.parse(tokenUserInfo)
+    } catch (e) {
+    }
+
+    const userInfo = ref(null)
+    const stats = ref({})
+    const activeTab = ref('dynamic')
+    const postList = ref([])
+    const wantedList = ref([])
+    const loading = ref(false)
+
+    const userMenuOpen = ref(false)
+    const toggleUserMenu = () => userMenuOpen.value = !userMenuOpen.value
+    const closeUserMenu = () => userMenuOpen.value = false
+    const handleLogout = () => {
+      window.localStorage.removeItem('token')
+      window.localStorage.removeItem('tokenUserInfoDto')
+      window.location.href = '/'
+    }
+
+    const getImageUrl = (path) => path ? `/web/file/getResource/${path}` : ''
+    const getAvatarUrl = (avatar) => avatar ? `/web/file/getResource/${avatar}` : '/web/file/getResource/image/avatar/default.jpg'
+    const handleAvatarError = (e) => e.target.src = '/web/file/getResource/image/avatar/default.jpg'
+    const handleImageError = (e) => e.target.src = '' // Simple fallback
+    const getTags = (tags) => tags ? tags.split('，').filter(t => t.trim()) : []
+    const getImageGridClass = (n) => n === 1 ? 'image-grid-1' : (n === 2 ? 'image-grid-2' : 'image-grid-3')
+
+    const loadData = async () => {
+      loading.value = true
+      try {
+        // Load User Info & Stats
+        const res = await getUserInfo(props.userId)
+        if (res) {
+          userInfo.value = res.userInfo
+          stats.value = res
+        }
+
+        // Load Lists
+        loadLists()
+      } finally {
+        loading.value = false
+      }
+    }
+
+    const loadLists = async () => {
+      loading.value = true
+      try {
+        if (activeTab.value === 'dynamic') {
+          const res = await getPostList({userId: props.userId, pageNo: 1, pageSize: 50})
+          postList.value = (res && res.list) || []
+        } else {
+          const res = await findWantedListByParam({userId: props.userId, pageNo: 1, pageSize: 50})
+          wantedList.value = (res && res.list) || []
+        }
+      } finally {
+        loading.value = false
+      }
+    }
+
+    const switchTab = (tab) => {
+      activeTab.value = tab
+      loadLists()
+    }
+
+    watch(() => props.userId, loadData, {immediate: true})
+
+    const goHomeLogin = () => window.location.href = '/'
+    const goHomeCommunity = () => window.location.href = '/'
+    const goHomeWanted = () => window.location.href = '/?wantedMode=1'
+    const goProfile = () => window.location.href = `/?userId=${currentUser.value.userId}`
+    const openChatIcon = () => window.location.href = '/chat'
+    const openWantedDetail = (id) => window.open(`/?wantedId=${id}`, '_blank')
+
+    onMounted(() => {
+      document.addEventListener('click', closeUserMenu)
+    })
+    onUnmounted(() => {
+      document.removeEventListener('click', closeUserMenu)
+    })
+
+    return {
+      currentUser, userInfo, stats, activeTab, postList, wantedList, loading,
+      getAvatarUrl, getImageUrl, handleAvatarError, handleImageError, getTags, getImageGridClass,
+      switchTab, userMenuOpen, toggleUserMenu, handleLogout,
+      goHomeLogin, goHomeCommunity, goHomeWanted, goProfile, openChatIcon, openWantedDetail
+    }
+  }
+}
+</script>
+
+<style scoped>
+.profile-container {
+  min-height: 100vh;
+  background-color: #f5f5f5;
+}
+
+.header {
+  background-color: #fff;
+  border-bottom: 1px solid #e0e0e0;
+  padding: 12px 0;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.header-content {
+  max-width: 1200px;
+  margin: 0 auto;
+  display: flex;
+  justify-content: space-between;
+  padding: 0 20px;
+}
+
+.header-left {
+  width: 200px;
+}
+
+.header-center {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+}
+
+.header-right {
+  width: 200px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.search-box {
+  position: relative;
+  width: 100%;
+  max-width: 500px;
+}
+
+.search-input {
+  width: 100%;
+  padding: 8px 40px 8px 16px;
+  border: 1px solid #e0e0e0;
+  border-radius: 20px;
+  outline: none;
+}
+
+.search-icon {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.user-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  position: relative;
+}
+
+.user-trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.user-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background-color: #e0e0e0;
+}
+
+.message-icon {
+  cursor: pointer;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.user-menu {
+  position: absolute;
+  right: 0;
+  top: 110%;
+  width: 140px;
+  background: #fff;
+  border: 1px solid #eee;
+  border-radius: 10px;
+  padding: 8px 0;
+  z-index: 101;
+}
+
+.user-menu-item {
+  padding: 10px 12px;
+  text-align: center;
+  cursor: pointer;
+}
+
+.user-menu-item:hover {
+  background: #f7f7f7;
+}
+
+.login-btn {
+  padding: 6px 14px;
+  background: #333;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.main-content {
+  max-width: 1200px;
+  margin: 20px auto;
+  display: flex;
+  gap: 20px;
+  padding: 0 20px;
+}
+
+.sidebar-left {
+  width: 200px;
+  background-color: #fff;
+  border-radius: 8px;
+  padding: 20px;
+  height: fit-content;
+  position: sticky;
+  top: 80px;
+}
+
+.sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  color: #333;
+  text-decoration: none;
+  border-radius: 6px;
+}
+
+.nav-item:hover {
+  background-color: #f5f5f5;
+}
+
+.nav-icon {
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.publish-btn {
+  width: 100%;
+  padding: 12px;
+  background: #333;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.content-main {
+  flex: 1;
+  background-color: #fff;
+  border-radius: 8px;
+  /* padding: 20px; Remove padding to allow full width lines */
+  padding-bottom: 20px;
+  overflow: hidden; /* Ensure rounded corners clip content */
+}
+
+.profile-header {
+  /* background: #fff; Removed */
+  /* border-radius: 10px; Removed */
+  padding: 20px 20px 0 20px; /* Keep padding but remove bottom margin */
+  margin-bottom: 20px;
+}
+
+.profile-info {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.profile-avatar {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid #eee;
+}
+
+.profile-details {
+  flex: 1;
+}
+
+.profile-name {
+  font-size: 20px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.profile-intro {
+  font-size: 14px;
+  color: #666;
+}
+
+.profile-stats {
+  display: flex;
+  padding-top: 20px;
+  padding-bottom: 20px;
+  border-bottom: 4px solid #f5f5f5;
+  margin: 0 -20px;
+}
+
+.profile-stat-item {
+  text-align: center;
+  flex: 1;
+}
+
+.stat-num {
+  font-size: 18px;
+  font-weight: 600;
+  color: #333;
+}
+
+.stat-label {
+  font-size: 12px;
+  color: #999;
+  margin-top: 4px;
+}
+
+.tabs {
+  display: flex;
+  margin: 20px;
+  padding: 3px;
+  background-color: #f5f5f5;
+  border-radius: 6px;
+  /* border-bottom: 1px solid #eee; Removed */
+}
+
+.tab-item {
+  flex: 1;
+  background: transparent;
+  border: none;
+  font-size: 14px;
+  color: #666;
+  cursor: pointer;
+  padding: 8px 0;
+  border-radius: 4px;
+  transition: all 0.2s;
+  text-align: center;
+}
+
+.tab-item.active {
+  color: #333;
+  font-weight: 600;
+  background-color: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  /* border-bottom: 2px solid #333; Removed */
+}
+
+.post-card {
+  /* background: #fff; Removed */
+  /* border-radius: 10px; Removed */
+  padding: 20px;
+  margin-bottom: 0; /* Removed margin */
+  border-bottom: 4px solid #f5f5f5; /* Add separator line */
+}
+
+.post-card:last-child {
+  border-bottom: none;
+}
+
+.post-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.post-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.post-author {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.post-title {
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.post-content {
+  font-size: 14px;
+  color: #333;
+  margin-bottom: 12px;
+  line-height: 1.6;
+}
+
+.post-images {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.image-grid-1 {
+  grid-template-columns: 1fr;
+  max-width: 400px;
+}
+
+.image-grid-2 {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.image-grid-3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.post-image-wrapper {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.post-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.image-count {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background-color: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+}
+
+.post-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 12px;
+  min-height: 24px;
+}
+
+.post-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex: 1;
+}
+
+.tag {
+  background: #f5f5f5;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  color: #666;
+}
+
+.post-stats {
+  display: flex;
+  gap: 16px;
+}
+
+.stat-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+  color: #666;
+}
+
+.stat-icon {
+  width: 16px;
+  height: 16px;
+  display: inline-block;
+  background-color: currentColor;
+  vertical-align: middle;
+}
+
+.icon-like {
+  -webkit-mask: url('../static/icon/like.svg') no-repeat center / contain;
+  mask: url('../static/icon/like.svg') no-repeat center / contain;
+}
+
+.icon-comment {
+  -webkit-mask: url('../static/icon/comment.svg') no-repeat center / contain;
+  mask: url('../static/icon/comment.svg') no-repeat center / contain;
+  -webkit-mask-size: 120% 120%;
+  mask-size: 120% 120%;
+}
+
+.wanted-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.wanted-card {
+  /* background: #fff; Removed */
+  /* border-radius: 10px; Removed */
+  padding: 20px;
+  margin-bottom: 0;
+  border-bottom: 4px solid #f5f5f5;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.wanted-card:last-child {
+  border-bottom: none;
+}
+
+.wanted-content-wrapper {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 75px;
+}
+
+.wanted-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.wanted-category {
+  font-size: 12px;
+  color: #999;
+  background: #f5f5f5;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.wanted-money {
+  color: #ff4d4f;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.wanted-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 12px;
+  line-height: 1.4;
+}
+
+.wanted-user {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+}
+
+.wanted-avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+}
+
+.wanted-nick {
+  font-size: 12px;
+  color: #666;
+}
+
+.wanted-image-thumb {
+  width: 100px;
+  height: 75px;
+  object-fit: cover;
+  border-radius: 6px;
+  background: #f5f5f5;
+  flex-shrink: 0;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 40px;
+  color: #999;
+}
+
+.loading {
+  text-align: center;
+  padding: 20px;
+  color: #999;
+}
+</style>

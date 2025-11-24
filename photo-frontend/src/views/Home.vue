@@ -801,7 +801,10 @@ export default {
     const toggleUserMenu = () => {
       userMenuOpen.value = !userMenuOpen.value
     }
-    const goProfile = () => { /* 保留点击功能 */
+    const goProfile = () => {
+      if (currentUser.value) {
+        window.location.href = `/?userId=${currentUser.value.userId}`
+      }
     }
 
     // 右上角私信：跳转到聊天界面（使用 /chat 路径）
