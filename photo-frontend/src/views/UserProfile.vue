@@ -170,10 +170,21 @@
         <!-- 用户信息头部 -->
         <div class="profile-header">
           <div class="profile-info">
-            <img :src="getAvatarUrl(userInfo && userInfo.avatar)" class="profile-avatar" @error="handleAvatarError"/>
+            <div :style="{cursor: isOwner ? 'pointer' : 'default'}" class="avatar-wrapper" @click="openEditProfile">
+              <img :src="getAvatarUrl(userInfo && userInfo.avatar)" class="profile-avatar" @error="handleAvatarError"/>
+              <div v-if="isOwner" class="edit-overlay">
+                <span>更换</span>
+              </div>
+            </div>
             <div class="profile-details">
-              <div class="profile-name">{{ (userInfo && userInfo.nickName) || `用户${userId}` }}</div>
-              <div class="profile-intro">{{ (userInfo && userInfo.personIntroduction) || '暂无介绍' }}</div>
+              <div :style="{cursor: isOwner ? 'pointer' : 'default'}" class="profile-name" @click="openEditProfile">
+                {{ (userInfo && userInfo.nickName) || `用户${userId}` }}
+                <span v-if="isOwner" class="edit-icon">✎</span>
+              </div>
+              <div :style="{cursor: isOwner ? 'pointer' : 'default'}" class="profile-intro" @click="openEditProfile">
+                {{ (userInfo && userInfo.personIntroduction) || '暂无介绍' }}
+                <span v-if="isOwner" class="edit-icon">✎</span>
+              </div>
             </div>
           </div>
           <div class="profile-stats">
@@ -268,12 +279,52 @@
         </div>
       </main>
     </div>
+
+    <!-- Edit Profile Modal -->
+    <div v-if="editProfileVisible" class="modal-overlay" @click.self="closeEditProfile">
+      <div class="modal-content">
+        <div class="modal-title">编辑个人信息</div>
+        <div class="form-item avatar-upload">
+          <img :src="getAvatarUrl(editForm.avatar)" class="edit-avatar-preview" @error="handleAvatarError"/>
+          <input accept="image/*" class="avatar-input" type="file" @change="handleAvatarChange"/>
+          <div style="margin-top: 8px; font-size: 12px; color: #666;">点击更换头像</div>
+        </div>
+        <div class="form-item">
+          <label>昵称</label>
+          <input v-model="editForm.nickName" class="form-input" placeholder="请输入昵称"/>
+        </div>
+        <div class="form-item">
+          <label>性别</label>
+          <div class="radio-group">
+            <label><input v-model="editForm.sex" :value="1" type="radio"/> 男</label>
+            <label><input v-model="editForm.sex" :value="0" type="radio"/> 女</label>
+          </div>
+        </div>
+        <div class="form-item">
+          <label>个性签名</label>
+          <textarea v-model="editForm.personIntroduction" class="form-textarea" placeholder="请输入个性签名"></textarea>
+        </div>
+        <div class="modal-actions">
+          <button class="btn" @click="closeEditProfile">取消</button>
+          <button class="btn primary" @click="saveProfile">保存</button>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
 <script>
-import {onMounted, onUnmounted, ref, watch} from 'vue'
-import {cancelFocus, focusUser, getUserInfo, loadFansList, loadFocusList, loadUserCollection} from '../api/userCenter'
+import {computed, onMounted, onUnmounted, ref, watch} from 'vue'
+import {
+  cancelFocus,
+  focusUser,
+  getUserInfo,
+  loadFansList,
+  loadFocusList,
+  loadUserCollection,
+  updateUserInfo,
+  uploadFile
+} from '../api/userCenter'
 import {getPostList} from '../api/post'
 import {findWantedListByParam} from '../api/wanted'
 
@@ -300,6 +351,63 @@ export default {
     const collectionPageSize = ref(20)
     const collectionNoMore = ref(false)
     const showCollectionList = ref(false)
+
+    const isOwner = computed(() => currentUser.value && currentUser.value.userId === props.userId)
+
+    // Edit Profile
+    const editProfileVisible = ref(false)
+    const editForm = ref({
+      nickName: '',
+      sex: 1,
+      personIntroduction: '',
+      avatar: ''
+    })
+
+    const openEditProfile = () => {
+      if (!isOwner.value) return
+      editForm.value = {
+        nickName: userInfo.value.nickName,
+        sex: userInfo.value.sex,
+        personIntroduction: userInfo.value.personIntroduction,
+        avatar: userInfo.value.avatar
+      }
+      editProfileVisible.value = true
+    }
+
+    const closeEditProfile = () => {
+      editProfileVisible.value = false
+    }
+
+    const handleAvatarChange = async (e) => {
+      const file = e.target.files[0]
+      if (!file) return
+      try {
+        const res = await uploadFile(file)
+        if (res) {
+          // Assuming res is the path string or object containing path
+          editForm.value.avatar = (typeof res === 'string') ? res : (res.data || res)
+        }
+      } catch (error) {
+        console.error('Upload failed', error)
+      }
+    }
+
+    const saveProfile = async () => {
+      try {
+        await updateUserInfo(editForm.value)
+        // Update local state
+        userInfo.value = {...userInfo.value, ...editForm.value}
+        if (isOwner.value) {
+          const newUser = {...currentUser.value, ...editForm.value}
+          window.localStorage.setItem('tokenUserInfoDto', JSON.stringify(newUser))
+          currentUser.value = newUser
+        }
+        loadData()
+        closeEditProfile()
+      } catch (e) {
+        console.error(e)
+      }
+    }
 
     const openCollectionList = () => {
       showCollectionList.value = true
@@ -523,13 +631,160 @@ export default {
       showCollectionList,
       closeCollectionList,
       handleCollectionScroll,
-      collectionLoading
+      collectionLoading,
+      isOwner,
+      editProfileVisible,
+      editForm,
+      openEditProfile,
+      closeEditProfile,
+      handleAvatarChange,
+      saveProfile
     }
   }
 }
 </script>
 
 <style scoped>
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.modal-content {
+  background: #fff;
+  padding: 24px;
+  border-radius: 8px;
+  width: 400px;
+  max-width: 90%;
+}
+
+.modal-title {
+  font-size: 18px;
+  font-weight: 600;
+  margin-bottom: 20px;
+  text-align: center;
+}
+
+.form-item {
+  margin-bottom: 16px;
+}
+
+.form-item label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 14px;
+  color: #333;
+}
+
+.form-input, .form-textarea {
+  width: 100%;
+  padding: 8px;
+  border: 1px solid #eee;
+  border-radius: 4px;
+}
+
+.form-textarea {
+  resize: none;
+  height: 80px;
+}
+
+.avatar-upload {
+  text-align: center;
+  position: relative;
+  cursor: pointer;
+}
+
+.edit-avatar-preview {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid #eee;
+}
+
+.avatar-input {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.radio-group label {
+  display: inline-flex;
+  align-items: center;
+  margin-right: 16px;
+  cursor: pointer;
+}
+
+.radio-group input {
+  margin-right: 4px;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.btn {
+  padding: 8px 16px;
+  border-radius: 4px;
+  border: 1px solid #ccc;
+  background: #fff;
+  cursor: pointer;
+}
+
+.btn.primary {
+  background: #333;
+  color: #fff;
+  border-color: #333;
+}
+
+.avatar-wrapper {
+  position: relative;
+  width: 80px;
+  height: 80px;
+}
+
+.edit-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.3);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 12px;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.avatar-wrapper:hover .edit-overlay {
+  opacity: 1;
+}
+
+.edit-icon {
+  margin-left: 4px;
+  color: #999;
+  font-size: 12px;
+}
+
 .profile-container {
   min-height: 100vh;
   background-color: #f5f5f5;

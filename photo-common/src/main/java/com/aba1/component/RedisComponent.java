@@ -68,6 +68,10 @@ public class RedisComponent {
         }
     }
 
+    public void updateTokenUserInfoDto(TokenUserInfoDto tokenUserInfoDto) {
+        redisUtils.setex(Constants.REDIS_KEY_TOKEN_WEB + tokenUserInfoDto.getToken(), tokenUserInfoDto, Constants.REDIS_KEY_EXPIRES_DAY * 7);
+    }
+
     public TokenUserInfoDto getTokenInfo(String token) {
         return (TokenUserInfoDto) redisUtils.get(Constants.REDIS_KEY_TOKEN_WEB + token);
     }

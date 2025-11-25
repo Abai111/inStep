@@ -2,10 +2,15 @@ package com.aba1.photoweb.controller;
 
 import com.aba1.entity.config.AppConfig;
 import com.aba1.entity.constants.Constants;
+import com.aba1.entity.enums.DateTimePatternEnum;
+import com.aba1.entity.vo.ResponseVO;
+import com.aba1.utils.DateUtil;
+import com.aba1.utils.StringTools;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import javax.annotation.Resource;
 import javax.servlet.http.HttpServletRequest;
@@ -14,6 +19,7 @@ import javax.validation.constraints.NotEmpty;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.OutputStream;
+import java.util.Date;
 
 @RestController
 @RequestMapping("/file")
@@ -22,6 +28,33 @@ public class FileController extends ABaseController {
 
     @Resource
     private AppConfig appConfig;
+
+    /**
+     * 上传文件
+     */
+    @RequestMapping("/upload")
+    public ResponseVO upload(MultipartFile file) {
+        if (file == null) {
+            return getSuccessResponseVO(null);
+        }
+        try {
+            String month = DateUtil.format(new Date(), DateTimePatternEnum.YYYYMM.getPattern());
+            String folder = appConfig.getProjectFolder() + Constants.FILE_FOLDER + Constants.FILE_IMAGE_AVATAR + month;
+            File folderFile = new File(folder);
+            if (!folderFile.exists()) {
+                folderFile.mkdirs();
+            }
+            String fileName = file.getOriginalFilename();
+            String fileSuffix = fileName.substring(fileName.lastIndexOf("."));
+            String realFileName = StringTools.getRandomString(Constants.LENGTH_30) + fileSuffix;
+            String filePath = folder + "/" + realFileName;
+            file.transferTo(new File(filePath));
+            return getSuccessResponseVO(Constants.FILE_IMAGE_AVATAR + month + "/" + realFileName);
+        } catch (Exception e) {
+            log.error("上传文件失败", e);
+            return getBusinessErrorResponseVO(null, "上传失败");
+        }
+    }
 
     /**
      * 获取图片路径（路径参数方式）

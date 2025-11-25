@@ -66,3 +66,14 @@ export function loadUserCollection(params) {
         params
     })
 }
+
+export function uploadFile(file) {
+    const formData = new FormData()
+    formData.append('file', file)
+    return request({
+        url: '/web/file/upload',
+        method: 'post',
+        data: formData,
+        headers: {'Content-Type': 'multipart/form-data'}
+    })
+}

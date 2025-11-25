@@ -1,6 +1,8 @@
 package com.aba1.photoweb.controller;
 
+import com.aba1.component.RedisComponent;
 import com.aba1.entity.config.AppConfig;
+import com.aba1.entity.dto.TokenUserInfoDto;
 import com.aba1.entity.po.UserInfo;
 import com.aba1.entity.query.UserActionQuery;
 import com.aba1.entity.query.UserFocusQuery;
@@ -31,6 +33,9 @@ public class UserCenterController extends ABaseController {
 
     @Resource
     private AppConfig appConfig;
+
+    @Resource
+    private RedisComponent redisComponent;
 
     @Resource
     private UserFocusService userFocusService;
@@ -100,11 +105,15 @@ public class UserCenterController extends ABaseController {
      */
     @RequestMapping("/updateUserInfo")
     public ResponseVO updateUserInfo(@RequestBody UserInfo bean) throws IOException {
-        if (getTokenUserInfoDto() == null) {
+        TokenUserInfoDto tokenUserInfoDto = getTokenUserInfoDto();
+        if (tokenUserInfoDto == null) {
             return getBusinessErrorResponseVO(new BusinessException("未登录"), null);
         }
-        userInfoService.updateUserInfoByUserId(bean, getTokenUserInfoDto().getUserId());
-        //todo 用户信息更新之后应当同步更新redis信息
+        userInfoService.updateUserInfoByUserId(bean, tokenUserInfoDto.getUserId());
+
+        tokenUserInfoDto.setNickName(bean.getNickName());
+        tokenUserInfoDto.setAvatar(bean.getAvatar());
+        redisComponent.updateTokenUserInfoDto(tokenUserInfoDto);
 
         return getSuccessResponseVO(null);
     }
