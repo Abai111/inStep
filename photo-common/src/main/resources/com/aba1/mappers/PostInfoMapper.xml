@@ -495,4 +495,27 @@
 		</if>
 		where post_id = #{postId}
 	</update>
+
+    <select id="selectCollectedList" resultMap="base_result_map">
+        SELECT
+        <include refid="base_column_list"/>
+        ,u.avatar,u.nick_name ,c.name categoryName
+        FROM user_action a
+        JOIN post_info p ON a.post_id = p.post_id
+        JOIN user_info u ON p.user_id = u.user_id
+        JOIN category_info c ON p.category_id = c.category_id
+        WHERE a.user_id = #{userId} AND a.action_type = 3
+        ORDER BY a.action_time DESC
+        <if test="start != null">
+            LIMIT #{start}, #{pageSize}
+        </if>
+    </select>
+
+    <select id="selectCollectedCount" resultType="java.lang.Integer">
+        SELECT count(1)
+        FROM user_action a
+                 JOIN post_info p ON a.post_id = p.post_id
+        WHERE a.user_id = #{userId}
+          AND a.action_type = 3
+    </select>
 </mapper>

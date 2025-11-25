@@ -123,6 +123,49 @@
           </div>
         </div>
 
+        <div v-else-if="showCollectionList" class="follow-list-view">
+          <div class="follow-header">
+            <button class="back-btn" @click="closeCollectionList"> &lt; 返回</button>
+            <span style="font-weight: bold; margin-left: 10px;">我的收藏</span>
+          </div>
+          <div class="post-list" style="overflow-y: auto; height: 100%;" @scroll="handleCollectionScroll">
+            <div v-if="!collectionList.length && !collectionLoading" class="empty-state">暂无收藏</div>
+            <div v-for="post in collectionList" :key="post.postId" class="post-card">
+              <div class="post-header">
+                <img :src="getAvatarUrl(post.avatar)" class="post-avatar" @error="handleAvatarError"/>
+                <span class="post-author">{{ post.nickName || `用户${post.userId}` }}</span>
+              </div>
+              <h3 class="post-title">{{ post.title }}</h3>
+              <p class="post-content">{{ post.content }}</p>
+              <div v-if="post.imagePath && post.imagePath.length > 0" :class="getImageGridClass(post.imagePath.length)"
+                   class="post-images">
+                <div v-for="(img, index) in post.imagePath.slice(0, 3)" :key="img.imageId" class="post-image-wrapper">
+                  <img :src="getImageUrl(img.imagePath)" class="post-image" @error="handleImageError"/>
+                  <span v-if="index === 2 && post.imagePath.length > 3" class="image-count">共{{
+                      post.imagePath.length
+                    }}张图片</span>
+                </div>
+              </div>
+              <div class="post-footer">
+                <div class="post-tags">
+                  <span v-for="tag in getTags(post.tags)" :key="tag" class="tag">{{ tag }}</span>
+                </div>
+                <div class="post-stats">
+                <span class="stat-item">
+                  <span class="stat-icon icon-like"></span>
+                  <span>{{ post.likeCount || 0 }}</span>
+                </span>
+                  <span class="stat-item">
+                  <span class="stat-icon icon-comment"></span>
+                  <span>{{ post.commentCount || 0 }}</span>
+                </span>
+                </div>
+              </div>
+            </div>
+            <div v-if="collectionLoading" class="loading">加载中...</div>
+          </div>
+        </div>
+
         <div v-else class="profile-wrapper">
         <!-- 用户信息头部 -->
         <div class="profile-header">
@@ -142,7 +185,7 @@
               <div class="stat-num">{{ stats.fansCount || 0 }}</div>
               <div class="stat-label">粉丝</div>
             </div>
-            <div class="profile-stat-item">
+            <div class="profile-stat-item" style="cursor: pointer" @click="openCollectionList">
               <div class="stat-num">{{ stats.collectionCount || 0 }}</div>
               <div class="stat-label">收藏</div>
             </div>
@@ -230,7 +273,7 @@
 
 <script>
 import {onMounted, onUnmounted, ref, watch} from 'vue'
-import {cancelFocus, focusUser, getUserInfo, loadFansList, loadFocusList} from '../api/userCenter'
+import {cancelFocus, focusUser, getUserInfo, loadFansList, loadFocusList, loadUserCollection} from '../api/userCenter'
 import {getPostList} from '../api/post'
 import {findWantedListByParam} from '../api/wanted'
 
@@ -251,6 +294,55 @@ export default {
     const stats = ref({})
     const activeTab = ref('dynamic')
     const postList = ref([])
+    const collectionList = ref([])
+    const collectionLoading = ref(false)
+    const collectionPageNo = ref(1)
+    const collectionPageSize = ref(20)
+    const collectionNoMore = ref(false)
+    const showCollectionList = ref(false)
+
+    const openCollectionList = () => {
+      showCollectionList.value = true
+      collectionList.value = []
+      collectionPageNo.value = 1
+      collectionNoMore.value = false
+      loadCollectionData()
+    }
+
+    const closeCollectionList = () => {
+      showCollectionList.value = false
+    }
+
+    const loadCollectionData = async () => {
+      if (collectionLoading.value || collectionNoMore.value) return
+      collectionLoading.value = true
+      try {
+        const res = await loadUserCollection({
+          userId: props.userId,
+          pageNo: collectionPageNo.value,
+          pageSize: collectionPageSize.value
+        })
+        if (res && res.list) {
+          collectionList.value.push(...res.list)
+          collectionPageNo.value++
+          if (res.pageNo >= res.pageTotal) {
+            collectionNoMore.value = true
+          }
+        } else {
+          collectionNoMore.value = true
+        }
+      } finally {
+        collectionLoading.value = false
+      }
+    }
+
+    const handleCollectionScroll = (e) => {
+      const {scrollTop, scrollHeight, clientHeight} = e.target
+      if (scrollTop + clientHeight >= scrollHeight - 50) {
+        loadCollectionData()
+      }
+    }
+
     const wantedList = ref([])
     const loading = ref(false)
 
@@ -409,9 +501,9 @@ export default {
     })
 
     return {
-      currentUser, userInfo, stats, activeTab, postList, wantedList, loading,
+      currentUser, userInfo, stats, activeTab, postList, collectionList, wantedList, loading,
       getAvatarUrl, getImageUrl, handleAvatarError, handleImageError, getTags, getImageGridClass,
-      switchTab, userMenuOpen, toggleUserMenu, handleLogout,
+      switchTab, openCollectionList, userMenuOpen, toggleUserMenu, handleLogout,
       goHomeLogin,
       goHomeCommunity,
       goHomeWanted,
@@ -427,7 +519,11 @@ export default {
       switchFollowTab,
       reloadFollowList,
       handleFollowScroll,
-      handleFollow
+      handleFollow,
+      showCollectionList,
+      closeCollectionList,
+      handleCollectionScroll,
+      collectionLoading
     }
   }
 }
@@ -962,11 +1058,11 @@ export default {
   display: flex;
   flex-direction: column;
   height: 100%;
-  padding: 0 20px;
+  padding: 0;
 }
 
 .follow-header {
-  padding: 10px 0;
+  padding: 10px 20px;
 }
 
 .back-btn {
@@ -984,7 +1080,7 @@ export default {
   border-bottom: 1px solid #eee;
   background: #f5f5f5;
   border-radius: 6px;
-  margin-bottom: 10px;
+  margin: 0 20px 10px 20px;
 }
 
 .follow-tab {
@@ -1005,7 +1101,7 @@ export default {
 }
 
 .follow-search {
-  padding: 10px 0;
+  padding: 10px 20px;
 }
 
 .search-box-inner {
@@ -1037,7 +1133,7 @@ export default {
 .follow-item {
   display: flex;
   align-items: center;
-  padding: 15px 0;
+  padding: 15px 20px;
   border-bottom: 1px solid #f5f5f5;
 }
 

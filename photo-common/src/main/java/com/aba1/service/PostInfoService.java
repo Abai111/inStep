@@ -75,4 +75,6 @@ public interface PostInfoService {
     PostInfo findOneByPostInfoId(Integer postId);
 
     PaginationResultVO<PostInfoVO> findFollowPostList(Integer userId, PostInfoQuery query);
+
+    PaginationResultVO<PostInfoVO> findUserCollection(String userId, Integer pageNo, Integer pageSize);
 }

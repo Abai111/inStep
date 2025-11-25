@@ -6,6 +6,7 @@ import com.aba1.entity.query.UserActionQuery;
 import com.aba1.entity.query.UserFocusQuery;
 import com.aba1.entity.vo.ResponseVO;
 import com.aba1.exception.BusinessException;
+import com.aba1.service.PostInfoService;
 import com.aba1.service.UserActionService;
 import com.aba1.service.UserFocusService;
 import com.aba1.service.UserInfoService;
@@ -39,6 +40,9 @@ public class UserCenterController extends ABaseController {
 
     @Resource
     private UserActionService userActionService;
+
+    @Resource
+    private PostInfoService postInfoService;
 
     /**
      * 加载用户信息
@@ -181,8 +185,15 @@ public class UserCenterController extends ABaseController {
      * 加载收藏列表
      */
     @RequestMapping("/loadUserCollection")
-    public ResponseVO loadUserCollection() {
-        return getSuccessResponseVO(null);
+    public ResponseVO loadUserCollection(String userId, Integer pageNo, Integer pageSize) {
+        if (StringTools.isEmpty(userId)) {
+            if (getTokenUserInfoDto() != null) {
+                userId = String.valueOf(getTokenUserInfoDto().getUserId());
+            } else {
+                return getBusinessErrorResponseVO(new BusinessException("UserId不能为空"), null);
+            }
+        }
+        return getSuccessResponseVO(postInfoService.findUserCollection(userId, pageNo, pageSize));
     }
 
 }

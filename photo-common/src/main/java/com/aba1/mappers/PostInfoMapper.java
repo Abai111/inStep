@@ -27,4 +27,11 @@ public interface PostInfoMapper<T, P> extends BaseMapper<T, P> {
 
     void updateCountInfo(@Param("postId") String postId, @Param("field") String field, @Param("changeCount") Integer changeCount);
 
+    /**
+     * 查询用户收藏的帖子列表
+     */
+    java.util.List<T> selectCollectedList(@Param("userId") String userId, @Param("start") Integer start, @Param("pageSize") Integer pageSize);
+
+    Integer selectCollectedCount(@Param("userId") String userId);
+
 }

@@ -58,3 +58,11 @@ export function loadFansList(params) {
         params
     })
 }
+
+export function loadUserCollection(params) {
+    return request({
+        url: '/web/UserCenter/loadUserCollection',
+        method: 'post',
+        params
+    })
+}

@@ -191,4 +191,22 @@ public class PostInfoServiceImpl implements PostInfoService {
         PaginationResultVO<PostInfoVO> result = new PaginationResultVO(count, page.getPageSize(), page.getPageNo(), page.getPageTotal(), postInfoVOList);
         return result;
     }
+
+    @Override
+    public PaginationResultVO<PostInfoVO> findUserCollection(String userId, Integer pageNo, Integer pageSize) {
+        pageSize = pageSize == null ? PageSize.SIZE15.getSize() : pageSize;
+        pageNo = pageNo == null ? 1 : pageNo;
+        int count = this.postInfoMapper.selectCollectedCount(userId);
+        SimplePage page = new SimplePage(pageNo, count, pageSize);
+        List<PostInfo> list = this.postInfoMapper.selectCollectedList(userId, page.getStart(), pageSize);
+
+        List<PostInfoVO> postInfoVOList = CopyTools.copyList(list, PostInfoVO.class);
+        for (PostInfoVO postInfo : postInfoVOList) {
+            List<PostImage> postImageList = postImageMapper.selectPostImageListByPostId(postInfo.getPostId());
+            postInfo.setImagePath(postImageList);
+        }
+
+        PaginationResultVO<PostInfoVO> result = new PaginationResultVO<>(count, pageSize, pageNo, page.getPageTotal(), postInfoVOList);
+        return result;
+    }
 }
