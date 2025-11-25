@@ -117,7 +117,7 @@
             </span>
             <span class="nav-text">合作招募</span>
           </a>
-          <a class="nav-item" href="#">
+          <a class="nav-item" href="#" @click.prevent="goCreatorCenter">
             <span class="nav-icon icon-edit">
               <svg fill="none" height="16" viewBox="0 0 16 16" width="16" xmlns="http://www.w3.org/2000/svg">
                 <path d="M11.5 2.5L13.5 4.5M12 2L3 11V13H5L14 4L12 2Z" stroke="currentColor" stroke-linecap="round"
@@ -806,7 +806,6 @@ export default {
         window.location.href = `/?userId=${currentUser.value.userId}`
       }
     }
-
     // 右上角私信：跳转到聊天界面（使用 /chat 路径）
     const openChat = () => {
       try {
@@ -818,6 +817,8 @@ export default {
         window.location.href = '/chat'
       }
     }
+
+    const goCreatorCenter = () => window.location.href = '/creatorCenter'
 
     onMounted(async () => {
       loadCategoryList()
@@ -894,6 +895,7 @@ export default {
       userMenuOpen,
       toggleUserMenu,
       goProfile,
+      goCreatorCenter,
       goHomeList,
       goWantedList,
       openWantedDetail,

@@ -65,7 +65,7 @@
             </span>
             <span class="nav-text">合作招募</span>
           </a>
-          <a class="nav-item" href="#">
+          <a class="nav-item" href="#" @click.prevent="goCreatorCenter">
             <span class="nav-icon icon-edit">
               <svg fill="none" height="16" viewBox="0 0 16 16" width="16" xmlns="http://www.w3.org/2000/svg">
                 <path d="M11.5 2.5L13.5 4.5M12 2L3 11V13H5L14 4L12 2Z" stroke="currentColor" stroke-linecap="round"
@@ -667,6 +667,15 @@ export default {
       }
     }
 
+    const goCreatorCenter = () => {
+      try {
+        const url = new URL(window.location.origin + '/creatorCenter')
+        window.location.href = url.toString()
+      } catch (e) {
+        window.location.href = '/creatorCenter'
+      }
+    }
+
     onMounted(() => {
       document.addEventListener('click', closeUserMenu)
       loadSessions()
@@ -708,6 +717,7 @@ export default {
       openChatIcon,
       goHomeCommunity,
       goHomeWanted,
+      goCreatorCenter,
       triggerSelectImage,
       handleImageChange
     }
