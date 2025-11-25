@@ -701,7 +701,14 @@ export default {
     const goHomeCommunity = () => window.location.href = '/'
     const goHomeWanted = () => window.location.href = '/?wantedMode=1'
     const goProfile = () => window.location.href = `/?userId=${currentUser.value.userId}`
-    const openChatIcon = () => window.location.href = '/chat'
+    const openChatIcon = () => {
+      if (!userInfo.value) return
+      const params = new URLSearchParams()
+      params.set('chatWith', props.userId)
+      if (userInfo.value.nickName) params.set('chatNick', userInfo.value.nickName)
+      if (userInfo.value.avatar) params.set('chatAvatar', userInfo.value.avatar)
+      window.location.href = `/chat?${params.toString()}`
+    }
     const openWantedDetail = (id) => window.open(`/?wantedId=${id}`, '_blank')
 
     onMounted(() => {
