@@ -29,9 +29,12 @@
       <!-- 帖子信息 -->
       <section class="post-info">
         <div class="author-row">
-          <img :src="getAvatarUrl(detail?.postInfoVO?.avatar)" class="author-avatar" @error="handleAvatarError"/>
+          <img :src="getAvatarUrl(detail?.postInfoVO?.avatar)" class="author-avatar" style="cursor: pointer"
+               @click="goProfile(detail?.postInfoVO?.userId)" @error="handleAvatarError"/>
           <div class="author-meta">
-            <div class="author-name">{{ detail?.postInfoVO?.nickName }}</div>
+            <div class="author-name" style="cursor: pointer" @click="goProfile(detail?.postInfoVO?.userId)">
+              {{ detail?.postInfoVO?.nickName }}
+            </div>
           </div>
           <button v-if="showFollowBtn" :class="['follow-btn', { followed: isFocused }]" @click="handleFollow">
             {{ focusStatus === 2 ? '互相关注' : (isFocused ? '已关注' : (focusStatus === 3 ? '回关' : '+ 关注')) }}
@@ -185,6 +188,12 @@ export default {
     }
     const handleImageError = (e) => {
       e.target.src = ''
+    }
+
+    const goProfile = (userId) => {
+      if (userId) {
+        window.location.href = `/?userId=${userId}`
+      }
     }
 
     const fetchDetail = async () => {
@@ -545,6 +554,7 @@ export default {
       getAvatarUrl,
       handleAvatarError,
       handleImageError,
+      goProfile,
       nextImage,
       prevImage,
       onTouchStart,

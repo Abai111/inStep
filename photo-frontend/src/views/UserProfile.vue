@@ -167,115 +167,140 @@
         </div>
 
         <div v-else class="profile-wrapper">
-        <!-- 用户信息头部 -->
-        <div class="profile-header">
-          <div class="profile-info">
-            <div :style="{cursor: isOwner ? 'pointer' : 'default'}" class="avatar-wrapper" @click="openEditProfile">
-              <img :src="getAvatarUrl(userInfo && userInfo.avatar)" class="profile-avatar" @error="handleAvatarError"/>
-              <div v-if="isOwner" class="edit-overlay">
-                <span>更换</span>
+          <div ref="scrollAreaRef" class="profile-scroll-area" @scroll="handleMainScroll">
+            <!-- 用户信息头部 -->
+            <div class="profile-header">
+              <div class="profile-info">
+                <div :style="{cursor: isOwner ? 'pointer' : 'default'}" class="avatar-wrapper" @click="openEditProfile">
+                  <img :src="getAvatarUrl(userInfo && userInfo.avatar)" class="profile-avatar"
+                       @error="handleAvatarError"/>
+                  <div v-if="isOwner" class="edit-overlay">
+                    <span>更换</span>
+                  </div>
+                </div>
+                <div class="profile-details">
+                  <div :style="{cursor: isOwner ? 'pointer' : 'default'}" class="profile-name" @click="openEditProfile">
+                    {{ (userInfo && userInfo.nickName) || `用户${userId}` }}
+                    <span v-if="isOwner" class="edit-icon">✎</span>
+                  </div>
+                  <div :style="{cursor: isOwner ? 'pointer' : 'default'}" class="profile-intro"
+                       @click="openEditProfile">
+                    {{ (userInfo && userInfo.personIntroduction) || '暂无介绍' }}
+                    <span v-if="isOwner" class="edit-icon">✎</span>
+                  </div>
+                </div>
+              </div>
+              <div class="profile-stats">
+                <div class="profile-stat-item" style="cursor: pointer" @click="openFollowList('focus')">
+                  <div class="stat-num">{{ stats.focusCount || 0 }}</div>
+                  <div class="stat-label">关注</div>
+                </div>
+                <div class="profile-stat-item" style="cursor: pointer" @click="openFollowList('fans')">
+                  <div class="stat-num">{{ stats.fansCount || 0 }}</div>
+                  <div class="stat-label">粉丝</div>
+                </div>
+                <div v-if="isOwner" class="profile-stat-item" style="cursor: pointer" @click="openCollectionList">
+                  <div class="stat-num">{{ stats.collectionCount || 0 }}</div>
+                  <div class="stat-label">收藏</div>
+                </div>
+                <div class="profile-stat-item">
+                  <div class="stat-num">{{ stats.receivedLikesCount || 0 }}</div>
+                  <div class="stat-label">获赞</div>
+                </div>
+                <div class="profile-stat-item">
+                  <div class="stat-num">{{ stats.receivedCollectionsCount || 0 }}</div>
+                  <div class="stat-label">获藏</div>
+                </div>
               </div>
             </div>
-            <div class="profile-details">
-              <div :style="{cursor: isOwner ? 'pointer' : 'default'}" class="profile-name" @click="openEditProfile">
-                {{ (userInfo && userInfo.nickName) || `用户${userId}` }}
-                <span v-if="isOwner" class="edit-icon">✎</span>
-              </div>
-              <div :style="{cursor: isOwner ? 'pointer' : 'default'}" class="profile-intro" @click="openEditProfile">
-                {{ (userInfo && userInfo.personIntroduction) || '暂无介绍' }}
-                <span v-if="isOwner" class="edit-icon">✎</span>
-              </div>
-            </div>
-          </div>
-          <div class="profile-stats">
-            <div class="profile-stat-item" style="cursor: pointer" @click="openFollowList('focus')">
-              <div class="stat-num">{{ stats.focusCount || 0 }}</div>
-              <div class="stat-label">关注</div>
-            </div>
-            <div class="profile-stat-item" style="cursor: pointer" @click="openFollowList('fans')">
-              <div class="stat-num">{{ stats.fansCount || 0 }}</div>
-              <div class="stat-label">粉丝</div>
-            </div>
-            <div class="profile-stat-item" style="cursor: pointer" @click="openCollectionList">
-              <div class="stat-num">{{ stats.collectionCount || 0 }}</div>
-              <div class="stat-label">收藏</div>
-            </div>
-            <div class="profile-stat-item">
-              <div class="stat-num">{{ stats.receivedLikesCount || 0 }}</div>
-              <div class="stat-label">获赞</div>
-            </div>
-            <div class="profile-stat-item">
-              <div class="stat-num">{{ stats.receivedCollectionsCount || 0 }}</div>
-              <div class="stat-label">获藏</div>
-            </div>
-          </div>
-        </div>
 
-        <!-- Tabs -->
-        <div class="tabs">
-          <button :class="['tab-item', { active: activeTab === 'dynamic' }]" @click="switchTab('dynamic')">动态</button>
-          <button :class="['tab-item', { active: activeTab === 'wanted' }]" @click="switchTab('wanted')">招募</button>
-        </div>
+            <!-- Tabs -->
+            <div class="tabs">
+              <button :class="['tab-item', { active: activeTab === 'dynamic' }]" @click="switchTab('dynamic')">动态
+              </button>
+              <button :class="['tab-item', { active: activeTab === 'wanted' }]" @click="switchTab('wanted')">招募
+              </button>
+            </div>
 
-        <!-- 列表内容 -->
-        <div v-if="activeTab === 'dynamic'" class="post-list">
-          <div v-if="!postList.length && !loading" class="empty-state">暂无动态</div>
-          <div v-for="post in postList" :key="post.postId" class="post-card">
-            <div class="post-header">
-              <img :src="getAvatarUrl(post.avatar)" class="post-avatar" @error="handleAvatarError"/>
-              <span class="post-author">{{ post.nickName || `用户${post.userId}` }}</span>
-            </div>
-            <h3 class="post-title">{{ post.title }}</h3>
-            <p class="post-content">{{ post.content }}</p>
-            <div v-if="post.imagePath && post.imagePath.length > 0" :class="getImageGridClass(post.imagePath.length)"
-                 class="post-images">
-              <div v-for="(img, index) in post.imagePath.slice(0, 3)" :key="img.imageId" class="post-image-wrapper">
-                <img :src="getImageUrl(img.imagePath)" class="post-image" @error="handleImageError"/>
-                <span v-if="index === 2 && post.imagePath.length > 3" class="image-count">共{{
-                    post.imagePath.length
-                  }}张图片</span>
-              </div>
-            </div>
-            <div class="post-footer">
-              <div class="post-tags">
-                <span v-for="tag in getTags(post.tags)" :key="tag" class="tag">{{ tag }}</span>
-              </div>
-              <div class="post-stats">
+            <!-- 列表内容 -->
+            <div v-if="activeTab === 'dynamic'" class="post-list">
+              <div v-if="!postList.length && !loading" class="empty-state">暂无动态</div>
+              <div v-for="post in postList" :key="post.postId" class="post-card">
+                <div class="post-header">
+                  <img :src="getAvatarUrl(post.avatar)" class="post-avatar" @error="handleAvatarError"/>
+                  <span class="post-author">{{ post.nickName || `用户${post.userId}` }}</span>
+                </div>
+                <h3 class="post-title">{{ post.title }}</h3>
+                <p class="post-content">{{ post.content }}</p>
+                <div v-if="post.imagePath && post.imagePath.length > 0"
+                     :class="getImageGridClass(post.imagePath.length)"
+                     class="post-images">
+                  <div v-for="(img, index) in post.imagePath.slice(0, 3)" :key="img.imageId"
+                       class="post-image-wrapper">
+                    <img :src="getImageUrl(img.imagePath)" class="post-image" @error="handleImageError"/>
+                    <span v-if="index === 2 && post.imagePath.length > 3" class="image-count">共{{
+                        post.imagePath.length
+                      }}张图片</span>
+                  </div>
+                </div>
+                <div class="post-footer">
+                  <div class="post-tags">
+                    <span v-for="tag in getTags(post.tags)" :key="tag" class="tag">{{ tag }}</span>
+                  </div>
+                  <div class="post-stats">
                 <span class="stat-item">
                   <span class="stat-icon icon-like"></span>
                   <span>{{ post.likeCount || 0 }}</span>
                 </span>
-                <span class="stat-item">
+                    <span class="stat-item">
                   <span class="stat-icon icon-comment"></span>
                   <span>{{ post.commentCount || 0 }}</span>
                 </span>
+                  </div>
+                </div>
               </div>
             </div>
-          </div>
-        </div>
 
-        <div v-else class="wanted-list">
-          <div v-if="!wantedList.length && !loading" class="empty-state">暂无招募</div>
-          <div v-for="item in wantedList" :key="item.wantedId" class="wanted-card"
-               @click="openWantedDetail(item.wantedId)">
-            <div class="wanted-content-wrapper">
-              <div class="wanted-header">
-                <div class="wanted-category">{{ item.categoryName }}</div>
-                <div v-if="item.wantedType === 1" class="wanted-money">¥{{ item.money }}</div>
-              </div>
-              <div class="wanted-title">{{ item.title || item.content }}</div>
-              <div class="wanted-user">
-                <img :src="getAvatarUrl(item.avatar)" class="wanted-avatar" @error="handleAvatarError"/>
-                <span class="wanted-nick">{{ item.nickName }}</span>
+            <div v-else class="wanted-list">
+              <div v-if="!wantedList.length && !loading" class="empty-state">暂无招募</div>
+              <div v-for="item in wantedList" :key="item.wantedId" class="wanted-card"
+                   @click="openWantedDetail(item.wantedId)">
+                <div class="wanted-content-wrapper">
+                  <div class="wanted-header">
+                    <div class="wanted-category">{{ item.categoryName }}</div>
+                    <div v-if="item.wantedType === 1" class="wanted-money">¥{{ item.money }}</div>
+                  </div>
+                  <div class="wanted-title">{{ item.title || item.content }}</div>
+                  <div class="wanted-user">
+                    <img :src="getAvatarUrl(item.avatar)" class="wanted-avatar" @error="handleAvatarError"/>
+                    <span class="wanted-nick">{{ item.nickName }}</span>
+                  </div>
+                </div>
+                <img v-if="item.wantedImagesPath && item.wantedImagesPath.length>0"
+                     :src="getImageUrl(item.wantedImagesPath[0].imagePath)" class="wanted-image-thumb"
+                     @error="handleImageError"/>
               </div>
             </div>
-            <img v-if="item.wantedImagesPath && item.wantedImagesPath.length>0"
-                 :src="getImageUrl(item.wantedImagesPath[0].imagePath)" class="wanted-image-thumb"
-                 @error="handleImageError"/>
-          </div>
-        </div>
 
-        <div v-if="loading" class="loading">加载中...</div>
+            <div v-if="loading" class="loading">加载中...</div>
+            <div
+                v-if="(activeTab==='dynamic' && postList.length > 0 && postNoMore) || (activeTab==='wanted' && wantedList.length > 0 && wantedNoMore)"
+                class="empty-state">没有更多了
+            </div>
+          </div>
+
+          <!-- Bottom Action Bar for Non-Owner -->
+          <div v-if="!isOwner" class="bottom-action-bar">
+            <div class="bottom-bar-content">
+              <button class="chat-nav-btn" @click="openChatIcon">
+                <span class="icon-chat-nav"></span>
+                <span>私信</span>
+              </button>
+              <button :class="['follow-nav-btn', {followed: isFocused}]" @click="handleFollowProfile">
+                {{ isFocused ? '已关注' : '+ 关注' }}
+              </button>
+            </div>
+          </div>
         </div>
       </main>
     </div>
@@ -319,6 +344,7 @@ import {
   cancelFocus,
   focusUser,
   getUserInfo,
+  isFocus,
   loadFansList,
   loadFocusList,
   loadUserCollection,
@@ -345,6 +371,8 @@ export default {
     const stats = ref({})
     const activeTab = ref('dynamic')
     const postList = ref([])
+    const postPageNo = ref(1)
+    const postNoMore = ref(false)
     const collectionList = ref([])
     const collectionLoading = ref(false)
     const collectionPageNo = ref(1)
@@ -352,7 +380,42 @@ export default {
     const collectionNoMore = ref(false)
     const showCollectionList = ref(false)
 
+    const wantedList = ref([])
+    const wantedPageNo = ref(1)
+    const wantedNoMore = ref(false)
+    const loading = ref(false)
+    const scrollAreaRef = ref(null)
+
     const isOwner = computed(() => currentUser.value && currentUser.value.userId === props.userId)
+    const isFocused = ref(false)
+
+    const checkFollowStatus = async () => {
+      if (isOwner.value || !currentUser.value) return
+      try {
+        const res = await isFocus(props.userId)
+        const status = (res !== null && typeof res === 'object' && res.data !== undefined) ? res.data : res
+        isFocused.value = (status === 1 || status === 2)
+      } catch (e) {
+        console.error(e)
+      }
+    }
+
+    const handleFollowProfile = async () => {
+      if (!currentUser.value) return
+      try {
+        if (isFocused.value) {
+          await cancelFocus(props.userId)
+          isFocused.value = false
+          stats.value.fansCount--
+        } else {
+          await focusUser(props.userId)
+          isFocused.value = true
+          stats.value.fansCount++
+        }
+      } catch (e) {
+        console.error(e)
+      }
+    }
 
     // Edit Profile
     const editProfileVisible = ref(false)
@@ -450,9 +513,6 @@ export default {
         loadCollectionData()
       }
     }
-
-    const wantedList = ref([])
-    const loading = ref(false)
 
     const userMenuOpen = ref(false)
     const toggleUserMenu = () => userMenuOpen.value = !userMenuOpen.value
@@ -556,7 +616,6 @@ export default {
     const getImageGridClass = (n) => n === 1 ? 'image-grid-1' : (n === 2 ? 'image-grid-2' : 'image-grid-3')
 
     const loadData = async () => {
-      loading.value = true
       try {
         // Load User Info & Stats
         const res = await getUserInfo(props.userId)
@@ -564,23 +623,58 @@ export default {
           userInfo.value = res.userInfo
           stats.value = res
         }
+        checkFollowStatus()
 
         // Load Lists
-        loadLists()
-      } finally {
-        loading.value = false
+        loadMainData(false)
+      } catch (e) {
+        console.error(e)
       }
     }
 
-    const loadLists = async () => {
+    const loadMainData = async (isLoadMore = false) => {
+      if (loading.value) return
+      if (activeTab.value === 'dynamic' && postNoMore.value && isLoadMore) return
+      if (activeTab.value === 'wanted' && wantedNoMore.value && isLoadMore) return
+
       loading.value = true
       try {
         if (activeTab.value === 'dynamic') {
-          const res = await getPostList({userId: props.userId, pageNo: 1, pageSize: 50})
-          postList.value = (res && res.list) || []
+          if (!isLoadMore) {
+            postPageNo.value = 1
+            postList.value = []
+            postNoMore.value = false
+          }
+          const res = await getPostList({userId: props.userId, pageNo: postPageNo.value, pageSize: 10})
+          const list = (res && res.list) || []
+          if (isLoadMore) {
+            postList.value.push(...list)
+          } else {
+            postList.value = list
+          }
+          if (list.length < 10) {
+            postNoMore.value = true
+          } else {
+            postPageNo.value++
+          }
         } else {
-          const res = await findWantedListByParam({userId: props.userId, pageNo: 1, pageSize: 50})
-          wantedList.value = (res && res.list) || []
+          if (!isLoadMore) {
+            wantedPageNo.value = 1
+            wantedList.value = []
+            wantedNoMore.value = false
+          }
+          const res = await findWantedListByParam({userId: props.userId, pageNo: wantedPageNo.value, pageSize: 10})
+          const list = (res && res.list) || []
+          if (isLoadMore) {
+            wantedList.value.push(...list)
+          } else {
+            wantedList.value = list
+          }
+          if (list.length < 10) {
+            wantedNoMore.value = true
+          } else {
+            wantedPageNo.value++
+          }
         }
       } finally {
         loading.value = false
@@ -588,8 +682,17 @@ export default {
     }
 
     const switchTab = (tab) => {
+      if (activeTab.value === tab) return
       activeTab.value = tab
-      loadLists()
+      if (scrollAreaRef.value) scrollAreaRef.value.scrollTo({top: 0})
+      loadMainData(false)
+    }
+
+    const handleMainScroll = (e) => {
+      const {scrollTop, scrollHeight, clientHeight} = e.target
+      if (scrollTop + clientHeight >= scrollHeight - 50) {
+        loadMainData(true)
+      }
     }
 
     watch(() => props.userId, loadData, {immediate: true})
@@ -638,13 +741,104 @@ export default {
       openEditProfile,
       closeEditProfile,
       handleAvatarChange,
-      saveProfile
+      saveProfile,
+      isFocused,
+      handleFollowProfile,
+      scrollAreaRef,
+      handleMainScroll,
+      postNoMore,
+      wantedNoMore
     }
   }
 }
 </script>
 
 <style scoped>
+.profile-wrapper {
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - 100px);
+  background: #fff;
+  border-radius: 8px;
+  overflow: hidden;
+  position: relative;
+}
+
+.profile-scroll-area {
+  flex: 1;
+  overflow-y: auto;
+  padding-bottom: 20px;
+}
+
+.bottom-action-bar {
+  position: relative;
+  background: #fff;
+  padding: 12px 20px;
+  z-index: 99;
+  display: flex;
+  justify-content: center;
+  box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.05);
+  border-top: 1px solid #eee;
+  flex-shrink: 0;
+}
+
+.bottom-bar-content {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.chat-nav-btn {
+  flex: 1;
+  background: #f5f5f5;
+  border-radius: 4px;
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 14px;
+  color: #666;
+  border: none;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.chat-nav-btn:hover {
+  background: #eee;
+}
+
+.follow-nav-btn {
+  flex: 1;
+  background: #333;
+  color: #fff;
+  border: none;
+  padding: 12px;
+  border-radius: 4px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.follow-nav-btn:hover {
+  opacity: 0.9;
+}
+
+.follow-nav-btn.followed {
+  background: #eee;
+  color: #999;
+}
+
+.icon-chat-nav {
+  width: 16px;
+  height: 16px;
+  background-color: currentColor;
+  -webkit-mask: url('../static/icon/comment.svg') no-repeat center/contain;
+  mask: url('../static/icon/comment.svg') no-repeat center/contain;
+}
+
 .modal-overlay {
   position: fixed;
   top: 0;
@@ -1297,9 +1491,11 @@ export default {
 }
 
 .empty-state {
+  padding: 20px 0;
   text-align: center;
-  padding: 40px;
   color: #999;
+  font-size: 14px;
+  border-top: 4px solid #f5f5f5;
 }
 
 .loading {
