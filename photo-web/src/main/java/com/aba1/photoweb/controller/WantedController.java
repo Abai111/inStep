@@ -53,8 +53,9 @@ public class WantedController extends ABaseController {
             @RequestParam("content") String content,
             @RequestParam("categoryId") Integer categoryId,
             @RequestParam("needType") Integer needType,
-            @RequestParam("wantType") Integer wantedType,
-            @RequestParam(value = "money", required = false) double money,
+            @RequestParam("wantedType") Integer wantedType,
+            @RequestParam(value = "money", required = false, defaultValue = "0") double money,
+            @RequestParam(value = "tags", required = false) String tags,
             @RequestParam(value = "files", required = false) MultipartFile[] files) throws IOException {
 
         WantedInfo wanted = new WantedInfo();
@@ -64,6 +65,7 @@ public class WantedController extends ABaseController {
         wanted.setNeedType(needType);
         wanted.setWantedType(wantedType);
         wanted.setMoney(money > 0 ? money : 0);
+        wanted.setTags(tags);
         wanted.setUserId(getTokenUserInfoDto().getUserId());
         wanted.setIpAddress(getTokenUserInfoDto().getIpAddress());
         wantedService.check(wanted, files);

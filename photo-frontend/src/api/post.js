@@ -24,6 +24,36 @@ export function getPostDetail(postId) {
     })
 }
 
+export function addPost(formData) {
+    return request({
+        url: '/web/postInfo/add',
+        method: 'post',
+        data: formData,
+        headers: {
+            'Content-Type': 'multipart/form-data'
+        }
+    })
+}
+
+export function updatePost(formData) {
+    return request({
+        url: '/web/postInfo/updatePostInfoByPostId',
+        method: 'post',
+        data: formData,
+        headers: {
+            'Content-Type': 'multipart/form-data'
+        }
+    })
+}
+
+export function deletePost(postId) {
+    return request({
+        url: '/web/postInfo/deletePostInfoByPostId',
+        method: 'post',
+        params: {postId}
+    })
+}
+
 
 
 

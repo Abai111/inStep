@@ -169,12 +169,14 @@ public class PostInfoController extends ABaseController {
             @RequestParam("title") String title,
             @RequestParam("content") String content,
             @RequestParam("categoryId") Integer categoryId,
+            @RequestParam(value = "tags", required = false) String tags,
             MultipartFile[] files) throws IOException {
 
         PostInfo post = new PostInfo();
         post.setTitle(title);
         post.setContent(content);
         post.setCategoryId(categoryId);
+        post.setTags(tags);
         post.setUserId(getTokenUserInfoDto().getUserId());
         post.setPostTime(new Date());
         post.setLikeCount(0);

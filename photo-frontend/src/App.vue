@@ -5,6 +5,7 @@
     <WantedDetail v-else-if="wantedId" :wantedId="wantedId"/>
     <UserProfile v-else-if="userId" :userId="userId"/>
     <CreatorCenter v-else-if="creatorCenter"/>
+    <PublishContent v-else-if="publish"/>
     <Home v-else/>
   </div>
 </template>
@@ -15,6 +16,7 @@ import WantedDetail from './views/WantedDetail.vue'
 import Chat from './views/Chat.vue'
 import UserProfile from './views/UserProfile.vue'
 import CreatorCenter from './views/CreatorCenter.vue'
+import PublishContent from './views/PublishContent.vue'
 
 export default {
   name: 'App',
@@ -23,7 +25,8 @@ export default {
     WantedDetail,
     Chat,
     UserProfile,
-    CreatorCenter
+    CreatorCenter,
+    PublishContent
   },
   data() {
     return {
@@ -34,7 +37,8 @@ export default {
       chatAvatar: '',
       wantedInfoId: null,
       userId: null,
-      creatorCenter: false
+      creatorCenter: false,
+      publish: false
     }
   },
   mounted() {
@@ -50,6 +54,7 @@ export default {
       const userId = params.get('userId')
       const isChatPath = path === '/chat'
       const isCreatorPath = path === '/creatorCenter'
+      const isPublishPath = path === '/publish'
 
       if (chatWith) {
         this.chatWith = Number(chatWith)
@@ -66,6 +71,8 @@ export default {
         this.userId = Number(userId)
       } else if (isCreatorPath) {
         this.creatorCenter = true
+      } else if (isPublishPath) {
+        this.publish = true
       }
     } catch (e) {
     }
