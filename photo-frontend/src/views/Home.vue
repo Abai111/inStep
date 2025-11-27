@@ -166,6 +166,9 @@
                    :src="getImageUrl(item.wantedImagesPath[0].imagePath)" class="wanted-image"
                    @error="handleImageError"/>
               <div class="wanted-body">
+                <div :class="['wanted-need-type', item.needType === 0 ? 'need-model' : 'need-photo']">
+                  {{ item.needType === 0 ? '正在招募模特' : '正在招募摄影' }}
+                </div>
                 <div class="wanted-category">{{ item.categoryName }}</div>
                 <div class="wanted-title">{{ item.title || item.content }}</div>
                 <div v-if="item.wantedType === 1" class="wanted-money">¥{{ item.money }}</div>
@@ -744,6 +747,10 @@ export default {
         const params = {
           pageNo: reset ? 1 : wantedPageNo.value,
           pageSize: wantedPageSize.value
+        }
+        // 排除当前登录用户的招募
+        if (currentUser.value && currentUser.value.userId) {
+          params.excludeUserId = currentUser.value.userId
         }
         // 分类筛选（共用右侧分类）
         if (selectedCategoryId.value) params.categoryId = selectedCategoryId.value
@@ -1628,6 +1635,27 @@ export default {
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+
+.wanted-need-type {
+  font-size: 12px;
+  font-weight: 500;
+  padding: 2px 6px;
+  border-radius: 4px;
+  display: inline-block;
+  width: fit-content;
+}
+
+/* 招募模特 - 粉色 */
+.wanted-need-type.need-model {
+  color: #eb2f96;
+  background: #fff0f6;
+}
+
+/* 招募摄影 - 蓝色 */
+.wanted-need-type.need-photo {
+  color: #1890ff;
+  background: #e6f4ff;
 }
 
 .wanted-category {

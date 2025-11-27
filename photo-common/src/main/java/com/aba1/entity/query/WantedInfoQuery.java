@@ -19,6 +19,11 @@ public class WantedInfoQuery extends BaseParam {
 	 */
 	private Integer userId;
 
+    /**
+     * 排除的用户id（不查询该用户的招募）
+     */
+    private Integer excludeUserId;
+
 	/**
 	 * 标题
 	 */
@@ -81,6 +86,14 @@ public class WantedInfoQuery extends BaseParam {
 
 	public void setUserId(Integer userId) {
 		this.userId = userId;
+    }
+
+    public Integer getExcludeUserId() {
+        return this.excludeUserId;
+    }
+
+    public void setExcludeUserId(Integer excludeUserId) {
+        this.excludeUserId = excludeUserId;
 	}
 
 	public String getTitle() {

@@ -47,6 +47,9 @@
 		<if test="query.userId != null">
 			and w.user_id = #{query.userId}
 		</if>
+		<if test="query.excludeUserId != null">
+			and w.user_id != #{query.excludeUserId}
+		</if>
 		<if test="query.title != null and query.title!=''">
 			and w.title = #{query.title}
 		</if>
