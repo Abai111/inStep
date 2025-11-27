@@ -120,7 +120,24 @@
 
         <!-- 聊天窗口 -->
         <section class="dialog">
-          <div class="dialog-header">{{ activeSession ? activeSession.name : '请选择会话' }}</div>
+          <div class="dialog-header">
+            <div class="dialog-title">{{ activeSession ? activeSession.name : '请选择会话' }}</div>
+            <!-- 招募信息卡片 -->
+            <div v-if="activeWantedInfo" class="wanted-card" @click="goToWantedDetail">
+              <img v-if="activeWantedInfo.wantedImagesPath && activeWantedInfo.wantedImagesPath.length > 0"
+                   :src="getImageUrl(activeWantedInfo.wantedImagesPath[0].imagePath)"
+                   class="wanted-card-image" @error="handleImageError"/>
+              <div class="wanted-card-info">
+                <div class="wanted-card-title">{{ activeWantedInfo.title || activeWantedInfo.content }}</div>
+                <div class="wanted-card-meta">
+                  <span class="wanted-card-type">{{ activeWantedInfo.wantedType === 1 ? '接单' : '互勉' }}</span>
+                  <span v-if="activeWantedInfo.wantedType === 1" class="wanted-card-money">¥{{
+                      activeWantedInfo.money
+                    }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
           <div ref="dialogBodyRef" class="dialog-body">
             <div v-if="loadingMessages" class="dialog-status">消息加载中...</div>
             <div v-else-if="messageError" class="dialog-status error">{{ messageError }}</div>
@@ -182,6 +199,7 @@ import {
   sendMessage as sendMessageApi,
   uploadChatImage
 } from '../api/chat'
+import {findWantedInfoByWantedId} from '../api/wanted'
 
 export default {
   name: 'Chat',
@@ -200,8 +218,46 @@ export default {
     }
 
     const getAvatarUrl = (avatar) => avatar ? `/web/file/getResource/${avatar}` : '/web/file/getResource/image/avatar/default.jpg'
+    const getImageUrl = (path) => path ? `/web/file/getResource/${path}` : ''
     const handleAvatarError = (e) => {
       e.target.src = '/web/file/getResource/image/avatar/default.jpg'
+    }
+    const handleImageError = (e) => {
+      e.target.style.display = 'none'
+    }
+
+    // 招募信息缓存
+    const wantedInfoCache = ref({})
+    const activeWantedInfo = ref(null)
+
+    // 加载招募详情
+    const loadWantedInfo = async (wantedId) => {
+      if (!wantedId) {
+        activeWantedInfo.value = null
+        return
+      }
+      // 优先从缓存获取
+      if (wantedInfoCache.value[wantedId]) {
+        activeWantedInfo.value = wantedInfoCache.value[wantedId]
+        return
+      }
+      try {
+        const res = await findWantedInfoByWantedId(wantedId)
+        if (res) {
+          wantedInfoCache.value[wantedId] = res
+          activeWantedInfo.value = res
+        }
+      } catch (e) {
+        console.error('加载招募信息失败', e)
+        activeWantedInfo.value = null
+      }
+    }
+
+    // 跳转到招募详情
+    const goToWantedDetail = () => {
+      if (activeWantedInfo.value && activeWantedInfo.value.wantedId) {
+        window.open(`/?wantedMode=1&wantedId=${activeWantedInfo.value.wantedId}`, '_blank')
+      }
     }
 
     // 会话与消息状态（当前仍为前端内存，后续可接入真实接口）
@@ -264,6 +320,15 @@ export default {
     watch(() => [props.chatWith, props.chatNick, props.chatAvatar, props.wantedInfoId], ensureSessionFromProps, {immediate: true})
     const activeSession = computed(() => sessions.value.find(s => s.id === activeSessionId.value))
     const activeMessages = computed(() => messagesMap.value[activeSessionId.value] || [])
+
+    // 监听 activeSession 变化，加载对应的招募信息
+    watch(activeSession, (session) => {
+      if (session && session.wantedInfoId) {
+        loadWantedInfo(session.wantedInfoId)
+      } else {
+        activeWantedInfo.value = null
+      }
+    }, {immediate: true})
 
     // 处理消息列表，计算是否显示时间
     const computedMessages = computed(() => {
@@ -688,7 +753,11 @@ export default {
     return {
       currentUser,
       getAvatarUrl,
+      getImageUrl,
       handleAvatarError,
+      handleImageError,
+      activeWantedInfo,
+      goToWantedDetail,
       sessions,
       filteredSessions,
       loadingSessions,
@@ -1117,7 +1186,71 @@ export default {
 .dialog-header {
   padding: 12px 16px;
   border-bottom: 1px solid #f0f0f0;
+}
+
+.dialog-title {
   font-weight: 600;
+  margin-bottom: 0;
+}
+
+/* 招募信息卡片 */
+.wanted-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 8px 10px;
+  background: #f9f9f9;
+  border: 1px solid #eee;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.wanted-card:hover {
+  background: #f0f0f0;
+}
+
+.wanted-card-image {
+  width: 50px;
+  height: 50px;
+  border-radius: 6px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.wanted-card-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.wanted-card-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: #333;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wanted-card-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: 12px;
+}
+
+.wanted-card-type {
+  padding: 2px 6px;
+  background: #e6f4ff;
+  color: #1890ff;
+  border-radius: 4px;
+}
+
+.wanted-card-money {
+  color: #ff4d4f;
+  font-weight: 500;
 }
 
 .dialog-body {
