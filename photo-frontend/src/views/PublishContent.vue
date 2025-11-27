@@ -456,20 +456,17 @@ export default {
 
     // 提交表单
     const handleSubmit = async () => {
-      if (!form.title.trim()) {
-        showToast('请填写标题')
-        return
-      }
-      if (!form.content.trim()) {
-        showToast('请填写正文内容')
+      if (form.content.trim().length < 4) {
+        showToast('正文内容至少需要4个字')
         return
       }
       if (!form.categoryId) {
         showToast('请选择分类')
         return
       }
-      if (imageList.value.length === 0) {
-        showToast('请至少上传一张图片')
+      // 只有合作招募的接单选项才必须上传图片
+      if (activeTab.value === 'wanted' && form.wantedType === 1 && imageList.value.length === 0) {
+        showToast('接单类型必须上传图片')
         return
       }
 

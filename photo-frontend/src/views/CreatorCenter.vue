@@ -108,11 +108,32 @@
         </div>
       </main>
     </div>
+    <!-- 删除确认弹窗 -->
+    <transition name="fade">
+      <div v-if="confirmModal.visible" class="modal-mask" @click.self="cancelDelete">
+        <div class="confirm-modal">
+          <div class="confirm-body">
+            <div class="confirm-message">{{ confirmModal.message }}</div>
+          </div>
+          <div class="confirm-actions">
+            <button class="confirm-btn cancel-btn" @click="cancelDelete">取消</button>
+            <button class="confirm-btn ok-btn" @click="confirmDelete">确定</button>
+          </div>
+        </div>
+      </div>
+    </transition>
+
+    <!-- Toast 提示 -->
+    <transition name="fade">
+      <div v-if="toast.visible" class="toast-mask">
+        <div class="toast-box">{{ toast.message }}</div>
+      </div>
+    </transition>
   </div>
 </template>
 
 <script>
-import {onMounted, onUnmounted, ref} from 'vue'
+import {onMounted, onUnmounted, reactive, ref} from 'vue'
 import {deletePost, getPostList} from '../api/post'
 import {deleteWanted, findWantedListByParam} from '../api/wanted'
 import {logout} from '../api/account'
@@ -133,6 +154,31 @@ export default {
     const loading = ref(false)
     const pageNo = ref(1)
     const noMore = ref(false)
+
+    // Toast 提示
+    const toast = reactive({visible: false, message: ''})
+    let toastTimer = null
+    const showToast = (msg, duration = 2000) => {
+      toast.message = msg
+      toast.visible = true
+      if (toastTimer) clearTimeout(toastTimer)
+      toastTimer = setTimeout(() => {
+        toast.visible = false
+        toast.message = ''
+      }, duration)
+    }
+
+    // 删除确认弹窗
+    const confirmModal = reactive({visible: false, message: '', item: null})
+    const showConfirm = (message, item) => {
+      confirmModal.message = message
+      confirmModal.item = item
+      confirmModal.visible = true
+    }
+    const cancelDelete = () => {
+      confirmModal.visible = false
+      confirmModal.item = null
+    }
 
     const getAvatarUrl = (path) => path ? `/web/file/getResource/${path}` : '/web/file/getResource/image/avatar/default.jpg'
     const getImageUrl = (path) => path ? `/web/file/getResource/${path}` : ''
@@ -331,9 +377,16 @@ export default {
       window.open(`/publish?type=${type}&id=${id}`, '_blank')
     }
 
-    // 删除内容
-    const handleDelete = async (item) => {
-      if (!confirm('确定要删除这条内容吗？')) return
+    // 删除内容 - 显示确认弹窗
+    const handleDelete = (item) => {
+      showConfirm('确定要删除这条内容吗？', item)
+    }
+
+    // 确认删除
+    const confirmDelete = async () => {
+      const item = confirmModal.item
+      if (!item) return
+      confirmModal.visible = false
 
       try {
         if (item.type === 'wanted') {
@@ -348,10 +401,12 @@ export default {
         if (index > -1) {
           list.value.splice(index, 1)
         }
-        alert('删除成功')
+        showToast('删除成功')
       } catch (e) {
         console.error('删除失败', e)
-        alert('删除失败，请重试')
+        showToast('删除失败，请重试')
+      } finally {
+        confirmModal.item = null
       }
     }
 
@@ -361,6 +416,10 @@ export default {
     })
     onUnmounted(() => {
       document.removeEventListener('click', closeUserMenu)
+      if (toastTimer) {
+        clearTimeout(toastTimer)
+        toastTimer = null
+      }
     })
 
     return {
@@ -372,6 +431,11 @@ export default {
       loading,
       noMore,
       pageNo,
+      toast,
+      showToast,
+      confirmModal,
+      cancelDelete,
+      confirmDelete,
       getAvatarUrl,
       getImageUrl,
       getItemImage,
@@ -777,5 +841,122 @@ export default {
   padding: 20px;
   color: #999;
   font-size: 14px;
+}
+
+/* Toast 居中遮罩与外观 */
+.toast-mask {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 3000;
+  pointer-events: none;
+}
+
+.toast-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 18px;
+  min-width: 180px;
+  max-width: 320px;
+  text-align: center;
+  color: #fff;
+  background: rgba(33, 33, 33, 0.92);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+}
+
+.toast-box::before {
+  content: '!';
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* 确认弹窗遮罩 */
+.modal-mask {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2500;
+}
+
+/* 确认弹窗 */
+.confirm-modal {
+  background: #fff;
+  border-radius: 12px;
+  width: 320px;
+  overflow: hidden;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+}
+
+.confirm-body {
+  padding: 32px 24px 24px;
+  text-align: center;
+}
+
+.confirm-message {
+  font-size: 15px;
+  color: #333;
+  line-height: 1.5;
+}
+
+.confirm-actions {
+  display: flex;
+  border-top: 1px solid #f0f0f0;
+}
+
+.confirm-btn {
+  flex: 1;
+  padding: 14px;
+  border: none;
+  background: none;
+  font-size: 15px;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.confirm-btn:first-child {
+  border-right: 1px solid #f0f0f0;
+}
+
+.cancel-btn {
+  color: #666;
+}
+
+.cancel-btn:hover {
+  background-color: #f9f9f9;
+}
+
+.ok-btn {
+  color: #e53935;
+  font-weight: 500;
+}
+
+.ok-btn:hover {
+  background-color: #fff5f5;
+}
+
+/* Fade 过渡动画 */
+.fade-enter-active, .fade-leave-active {
+  transition: opacity .2s ease, transform .2s ease;
+}
+
+.fade-enter-from, .fade-leave-to {
+  opacity: 0;
+  transform: translateY(6px) scale(.98);
 }
 </style>
