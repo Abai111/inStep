@@ -68,6 +68,7 @@ public class WantedController extends ABaseController {
         wanted.setTags(tags);
         wanted.setUserId(getTokenUserInfoDto().getUserId());
         wanted.setIpAddress(getTokenUserInfoDto().getIpAddress());
+        wanted.setCreateTime(new Date());
         wantedService.check(wanted, files);
         wantedService.add(wanted);
         Integer newWantedId = wanted.getWantedId();

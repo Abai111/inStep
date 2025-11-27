@@ -1,7 +1,10 @@
 package com.aba1.entity.vo;
 
 import com.aba1.entity.po.WantedImage;
+import com.fasterxml.jackson.annotation.JsonFormat;
+import org.springframework.format.annotation.DateTimeFormat;
 
+import java.util.Date;
 import java.util.List;
 
 public class WantedInfoVO {
@@ -56,6 +59,13 @@ public class WantedInfoVO {
     private String ipAddress;
 
     private double money;
+
+    /**
+     * 创建时间
+     */
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
+    @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss")
+    private Date createTime;
 
     /**
      * 图片路径
@@ -180,5 +190,13 @@ public class WantedInfoVO {
 
     public void setWantedImagesPath(List<WantedImage> wantedImagesPath) {
         this.wantedImagesPath = wantedImagesPath;
+    }
+
+    public Date getCreateTime() {
+        return createTime;
+    }
+
+    public void setCreateTime(Date createTime) {
+        this.createTime = createTime;
     }
 }

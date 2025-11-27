@@ -1,6 +1,7 @@
 package com.aba1.entity.po;
 
 import java.io.Serializable;
+import java.util.Date;
 
 
 /**
@@ -58,6 +59,11 @@ public class WantedInfo implements Serializable {
 	 *
 	 */
 	private double money;
+
+	/**
+	 * 创建时间
+	 */
+	private Date createTime;
 
 	/**
 	 * 用户头像
@@ -176,6 +182,14 @@ public class WantedInfo implements Serializable {
 
 	public void setMoney(double money) {
 		this.money = money;
+	}
+
+	public Date getCreateTime() {
+		return createTime;
+	}
+
+	public void setCreateTime(Date createTime) {
+		this.createTime = createTime;
 	}
 
 	@Override

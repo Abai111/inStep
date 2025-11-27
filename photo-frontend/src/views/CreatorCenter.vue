@@ -134,9 +134,10 @@
 
 <script>
 import {onMounted, onUnmounted, reactive, ref} from 'vue'
-import {deletePost, getPostList} from '../api/post'
-import {deleteWanted, findWantedListByParam} from '../api/wanted'
+import {deletePost} from '../api/post'
+import {deleteWanted} from '../api/wanted'
 import {logout} from '../api/account'
+import {loadUserContentList} from '../api/userCenter'
 
 export default {
   name: 'CreatorCenter',
@@ -265,92 +266,39 @@ export default {
         const userId = currentUser.value ? currentUser.value.userId : null
         if (!userId) return
 
-        let newItems = []
         const size = 10
+        // 映射前端 tab 到后端 type 参数
+        const typeMap = {all: 'all', dynamic: 'dynamic', wanted: 'wanted'}
+        const type = typeMap[activeTab.value] || 'all'
 
-        if (activeTab.value === 'dynamic') {
-          const res = await getPostList({userId, pageNo: pageNo.value, pageSize: size})
-          if (res && res.list) {
-            newItems = res.list.map(p => ({
-              id: 'p_' + p.postId,
-              type: 'dynamic',
-              title: p.title,
-              content: p.content,
-              image: p.imagePath && p.imagePath.length > 0 ? p.imagePath[0].imagePath : null,
-              viewCount: p.viewCount,
-              likeCount: p.likeCount,
-              commentCount: p.commentCount,
-              createTime: p.postTime || p.createTime
-            }))
-            if (res.pageNo >= res.pageTotal) noMore.value = true
-          } else {
-            noMore.value = true
-          }
-        } else if (activeTab.value === 'wanted') {
-          const res = await findWantedListByParam({userId, pageNo: pageNo.value, pageSize: size})
-          if (res && res.list) {
-            newItems = res.list.map(w => ({
-              id: 'w_' + w.wantedId,
-              type: 'wanted',
-              title: w.title,
-              content: w.content,
-              image: w.wantedImagesPath && w.wantedImagesPath.length > 0 ? w.wantedImagesPath[0].imagePath : null,
-              viewCount: w.viewCount,
-              likeCount: 0,
-              commentCount: 0,
-              createTime: w.createTime
-            }))
-            if (res.pageNo >= res.pageTotal) noMore.value = true
-          } else {
-            noMore.value = true
-          }
-        } else {
-          // Load both and sort by time desc
-          const [pRes, wRes] = await Promise.all([
-            getPostList({userId, pageNo: pageNo.value, pageSize: size}),
-            findWantedListByParam({userId, pageNo: pageNo.value, pageSize: size})
-          ])
+        const res = await loadUserContentList({
+          userId,
+          type,
+          pageNo: pageNo.value,
+          pageSize: size
+        })
 
-          let pItems = (pRes && pRes.list || []).map(p => ({
-            id: 'p_' + p.postId,
-            type: 'dynamic',
-            title: p.title,
-            content: p.content,
-            image: p.imagePath && p.imagePath.length > 0 ? p.imagePath[0].imagePath : null,
-            viewCount: p.viewCount,
-            likeCount: p.likeCount,
-            commentCount: p.commentCount,
-            createTime: p.postTime || p.createTime,
-            timestamp: new Date(p.postTime || p.createTime).getTime()
+        if (res && res.list && res.list.length > 0) {
+          const newItems = res.list.map(item => ({
+            id: item.type === 'wanted' ? 'w_' + item.id : 'p_' + item.id,
+            type: item.type,
+            title: item.title,
+            content: item.content,
+            image: item.image,
+            viewCount: item.viewCount || 0,
+            likeCount: item.likeCount || 0,
+            commentCount: item.commentCount || 0,
+            createTime: item.createTime
           }))
-
-          let wItems = (wRes && wRes.list || []).map(w => ({
-            id: 'w_' + w.wantedId,
-            type: 'wanted',
-            title: w.title,
-            content: w.content,
-            image: w.wantedImagesPath && w.wantedImagesPath.length > 0 ? w.wantedImagesPath[0].imagePath : null,
-            viewCount: 0,
-            likeCount: 0,
-            commentCount: 0,
-            createTime: w.createTime,
-            timestamp: new Date(w.createTime).getTime()
-          }))
-
-          newItems = [...pItems, ...wItems].sort((a, b) => b.timestamp - a.timestamp)
-
-          if ((!pRes || pRes.pageNo >= pRes.pageTotal) && (!wRes || wRes.pageNo >= wRes.pageTotal)) {
-            noMore.value = true
-          }
-        }
-
-        if (newItems.length) {
           list.value.push(...newItems)
           pageNo.value++
-        } else {
-          if (list.value.length > 0 && activeTab.value === 'all' && !noMore.value) {
+
+          // 检查是否还有更多
+          if (res.pageNo >= res.pageTotal) {
             noMore.value = true
           }
+        } else {
+          noMore.value = true
         }
 
       } finally {

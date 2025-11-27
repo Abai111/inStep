@@ -10,5 +10,6 @@ CREATE TABLE `wanted_info`
     `wanted_type` tinyint(1) DEFAULT NULL COMMENT '招募类型 0：互勉 1：接单',
     `ip_address`  varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci DEFAULT NULL,
     `money` double DEFAULT NULL,
+    `create_time` datetime DEFAULT NULL,
     PRIMARY KEY (`wanted_id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=35 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='需求招募表';

@@ -25,6 +25,8 @@
 		<result column="ip_address" property="ipAddress"/>
 		<!---->
 		<result column="money" property="money"/>
+		<!--创建时间-->
+		<result column="create_time" property="createTime"/>
 	</resultMap>
 
 
@@ -34,7 +36,7 @@
 		.
 		wanted_id
 		,w.user_id,w.title,w.tags,w.content,
-		 w.category_id,w.need_type,w.wanted_type,w.ip_address,w.money
+		 w.category_id,w.need_type,w.wanted_type,w.ip_address,w.money,w.create_time
 
 	</sql>
 
@@ -153,6 +155,9 @@
 			<if test="bean.money != null">
 				money,
 			</if>
+			<if test="bean.createTime != null">
+				create_time,
+			</if>
 		</trim>
 		<trim prefix="values (" suffix=")" suffixOverrides=",">
 			<if test="bean.userId!=null">
@@ -181,6 +186,9 @@
 			</if>
 			<if test="bean.money!=null">
 				#{bean.money},
+			</if>
+			<if test="bean.createTime!=null">
+				#{bean.createTime},
 			</if>
 		</trim>
 	</insert>
@@ -219,6 +227,9 @@
 			<if test="bean.money != null">
 				money,
 			</if>
+			<if test="bean.createTime != null">
+				create_time,
+			</if>
 		</trim>
 		<trim prefix="values (" suffix=")" suffixOverrides=",">
 			<if test="bean.wantedId!=null">
@@ -251,6 +262,9 @@
 			<if test="bean.money!=null">
 				#{bean.money},
 			</if>
+			<if test="bean.createTime!=null">
+				#{bean.createTime},
+			</if>
 		</trim>
 		on DUPLICATE key update
 		<trim prefix="" suffix="" suffixOverrides=",">
@@ -281,6 +295,9 @@
 			<if test="bean.money!=null">
 				money = VALUES(money),
 			</if>
+			<if test="bean.createTime!=null">
+				create_time = VALUES(create_time),
+			</if>
 		</trim>
 	</insert>
 
@@ -296,7 +313,8 @@
 		need_type,
 		wanted_type,
 		ip_address,
-		money
+		money,
+		create_time
 		)values
 		<foreach collection="list" item="item" separator=",">
 			(
@@ -308,7 +326,8 @@
 			#{item.needType},
 			#{item.wantedType},
 			#{item.ipAddress},
-			#{item.money}
+			#{item.money},
+			#{item.createTime}
 			)
 		</foreach>
 	</insert>
@@ -324,7 +343,8 @@
 		need_type,
 		wanted_type,
 		ip_address,
-		money
+		money,
+		create_time
 		)values
 		<foreach collection="list" item="item" separator=",">
 			(
@@ -336,7 +356,8 @@
 			#{item.needType},
 			#{item.wantedType},
 			#{item.ipAddress},
-			#{item.money}
+			#{item.money},
+			#{item.createTime}
 			)
 		</foreach>
 		on DUPLICATE key update
@@ -348,7 +369,8 @@
 		need_type = VALUES(need_type),
 		wanted_type = VALUES(wanted_type),
 		ip_address = VALUES(ip_address),
-		money = VALUES(money)
+		money = VALUES(money),
+		create_time = VALUES(create_time)
 	</insert>
 
 	<!--多条件修改-->
@@ -381,6 +403,9 @@
 			</if>
 			<if test="bean.money != null">
 				money = #{bean.money},
+			</if>
+			<if test="bean.createTime != null">
+				create_time = #{bean.createTime},
 			</if>
 		</set>
 		<include refid="query_condition"/>
@@ -422,6 +447,9 @@
 			</if>
 			<if test="bean.money != null">
 				money = #{bean.money},
+			</if>
+			<if test="bean.createTime != null">
+				create_time = #{bean.createTime},
 			</if>
 		</set>
 		where wanted_id=#{wantedId}

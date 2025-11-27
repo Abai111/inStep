@@ -67,6 +67,18 @@ export function loadUserCollection(params) {
     })
 }
 
+/**
+ * 加载用户内容列表（动态+招募统一分页）
+ * @param {Object} params - { userId, type: 'all'|'dynamic'|'wanted', pageNo, pageSize }
+ */
+export function loadUserContentList(params) {
+    return request({
+        url: '/web/UserCenter/loadUserContentList',
+        method: 'post',
+        params
+    })
+}
+
 export function uploadFile(file) {
     const formData = new FormData()
     formData.append('file', file)
