@@ -1426,28 +1426,44 @@ export default {
 }
 
 .post-images {
-  display: grid;
+  display: flex;
   gap: 8px;
   margin-bottom: 12px;
 }
 
-.post-images.image-grid-1 {
-  grid-template-columns: 1fr;
-  max-width: 400px;
+/* 单张图片：保持原比例，不拉伸 */
+.post-images.image-grid-1 .post-image-wrapper {
+  flex: none;
+  width: auto;
+  max-width: 100%;
 }
 
-.post-images.image-grid-2 {
-  grid-template-columns: repeat(2, 1fr);
+.post-images.image-grid-1 .post-image {
+  height: 214px;
+  width: auto;
+  object-fit: contain;
 }
 
-.post-images.image-grid-3 {
-  grid-template-columns: repeat(3, 1fr);
+/* 两张图片：保持原比例，不拉伸 */
+.post-images.image-grid-2 .post-image-wrapper {
+  flex: none;
+  width: auto;
+  max-width: calc(50% - 4px);
 }
 
+.post-images.image-grid-2 .post-image {
+  height: 214px;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+/* 三张及以上：平分宽度 */
 .post-image-wrapper {
   position: relative;
-  width: 100%;
-  aspect-ratio: 1;
+  height: 214px;
+  flex: 1;
+  min-width: 0;
   border-radius: 6px;
   overflow: hidden;
 }
