@@ -154,13 +154,37 @@
                       :src="getAvatarUrl(m.mine ? (currentUser && currentUser.avatar) : activeSession && activeSession.avatar)"
                       class="msg-avatar" @error="handleAvatarError"/>
                     <div class="msg-content">
-                      <template v-if="m.isImage && m.imagePath">
+                      <!-- 合作邀请卡片消息 -->
+                      <template v-if="m.isCooperationInvite">
+                        <div class="cooperation-card invite">
+                          <div class="cooperation-card-text">我想要与你建立合作，您是否同意？</div>
+                          <div v-if="!m.mine && !m.handled" class="cooperation-card-actions">
+                            <button
+                                :disabled="sendingCooperation"
+                                class="cooperation-btn accept"
+                                @click="handleAcceptCooperation(m)">
+                              {{ sendingCooperation ? '处理中...' : '同意' }}
+                            </button>
+                            <button class="cooperation-btn reject" disabled>拒绝</button>
+                          </div>
+                          <div v-else-if="m.handled" class="cooperation-card-status">已处理</div>
+                        </div>
+                      </template>
+                      <!-- 合作确认卡片消息 -->
+                      <template v-else-if="m.isCooperationConfirm">
+                        <div class="cooperation-card confirm">
+                          <div class="cooperation-card-text">我已与你建立合作</div>
+                        </div>
+                      </template>
+                      <!-- 图片消息 -->
+                      <template v-else-if="m.isImage && m.imagePath">
                         <img
                             :src="'/web/file/getResource/' + m.imagePath"
                             alt="图片"
                             class="msg-image"
                         />
                       </template>
+                      <!-- 普通文本消息 -->
                       <template v-else>
                         <div class="bubble">{{ m.text }}</div>
                       </template>
@@ -172,6 +196,15 @@
             </template>
           </div>
           <div v-if="activeReceiverId" class="dialog-input">
+            <!-- 合作按钮：只有招募发布者才能看到 -->
+            <button
+                v-if="canShowCooperationBtn"
+                :disabled="sendingCooperation || cooperationSent"
+                class="cooperation-invite-btn"
+                type="button"
+                @click="sendCooperationInvite">
+              {{ cooperationSent ? '已发起合作' : (sendingCooperation ? '发送中...' : '与你合作') }}
+            </button>
             <button class="image-btn" type="button" @click="triggerSelectImage">图片</button>
             <textarea
                 v-model.trim="draft"
@@ -197,9 +230,20 @@ import {
   markAsRead,
   sendImage as sendImageApi,
   sendMessage as sendMessageApi,
-  uploadChatImage
+  uploadChatImage,
+  sendCooperationInvite as sendCooperationInviteApi,
+  confirmCooperation as confirmCooperationApi
 } from '../api/chat'
 import {findWantedInfoByWantedId} from '../api/wanted'
+
+// 消息类型常量
+const MESSAGE_TYPE = {
+  TEXT: 1,
+  IMAGE: 2,
+  SYSTEM: 3,
+  COOPERATION_INVITE: 4,
+  COOPERATION_CONFIRM: 5
+}
 
 export default {
   name: 'Chat',
@@ -501,17 +545,34 @@ export default {
         list = list.slice().reverse()
         const key = session.id
         const selfId = currentUser.value && currentUser.value.userId
-        messagesMap.value[key] = list.map(m => {
+        const mappedMessages = list.map(m => {
           const isMine = !!(selfId && m.senderId === selfId)
-          const isImage = !!m.fileUrl
+          const isImage = !!m.fileUrl && m.contentType === MESSAGE_TYPE.IMAGE
+          const isCooperationInvite = m.contentType === MESSAGE_TYPE.COOPERATION_INVITE
+          const isCooperationConfirm = m.contentType === MESSAGE_TYPE.COOPERATION_CONFIRM
           return {
             mine: isMine,
-            text: isImage ? '' : (m.content || ''),
+            text: (isImage || isCooperationInvite || isCooperationConfirm) ? '' : (m.content || ''),
             isImage,
             imagePath: m.fileUrl || '',
+            isCooperationInvite,
+            isCooperationConfirm,
+            handled: false, // 用于标记合作邀请是否已处理
             raw: m
           }
         })
+
+        // 如果消息列表中有确认消息，标记所有邀请消息为已处理
+        const hasConfirmMessage = mappedMessages.some(m => m.isCooperationConfirm)
+        if (hasConfirmMessage) {
+          mappedMessages.forEach(m => {
+            if (m.isCooperationInvite) {
+              m.handled = true
+            }
+          })
+        }
+
+        messagesMap.value[key] = mappedMessages
 
         nextTick(() => {
           if (unreadCount > 0) {
@@ -741,6 +802,142 @@ export default {
       }
     }
 
+    // ========== 合作功能相关 ==========
+    const sendingCooperation = ref(false)
+    const cooperationSent = ref(false) // 标记是否已发送合作邀请
+
+    // 判断当前用户是否是招募发布者（只有招募发布者才能发起合作邀请）
+    const canShowCooperationBtn = computed(() => {
+      if (!activeWantedInfo.value || !currentUser.value) return false
+      // 当前用户是招募发布者
+      return activeWantedInfo.value.userId === currentUser.value.userId
+    })
+
+    // 检查当前会话是否已发送过合作邀请或已有订单
+    const checkCooperationStatus = () => {
+      if (!activeMessages.value) return
+      const messages = activeMessages.value
+      // 检查是否有合作邀请或确认消息
+      const hasCooperationMessage = messages.some(m =>
+          m.isCooperationInvite || m.isCooperationConfirm
+      )
+      cooperationSent.value = hasCooperationMessage
+
+      // 如果有确认消息，标记所有邀请消息为已处理
+      const hasConfirmMessage = messages.some(m => m.isCooperationConfirm)
+      if (hasConfirmMessage) {
+        messages.forEach(m => {
+          if (m.isCooperationInvite) {
+            m.handled = true
+          }
+        })
+      }
+    }
+
+    // 监听活动会话变化，重置合作状态
+    watch(activeSessionId, () => {
+      cooperationSent.value = false
+      checkCooperationStatus()
+    })
+
+    // 监听消息变化，更新合作状态
+    watch(activeMessages, () => {
+      checkCooperationStatus()
+    }, {deep: true})
+
+    // 发送合作邀请
+    const sendCooperationInvite = async () => {
+      if (!activeReceiverId.value || !activeWantedInfo.value || sendingCooperation.value || cooperationSent.value) return
+
+      sendingCooperation.value = true
+      messageError.value = ''
+      try {
+        const res = await sendCooperationInviteApi({
+          receiverId: activeReceiverId.value,
+          wantedId: activeWantedInfo.value.wantedId
+        })
+
+        // 添加消息到本地列表
+        const key = activeSessionId.value
+        if (!messagesMap.value[key]) messagesMap.value[key] = []
+        messagesMap.value[key].push({
+          mine: true,
+          text: '',
+          isImage: false,
+          imagePath: '',
+          isCooperationInvite: true,
+          isCooperationConfirm: false,
+          handled: false,
+          raw: res
+        })
+        cooperationSent.value = true // 标记已发送
+        scrollToBottom()
+      } catch (e) {
+        messageError.value = e.message || '发送合作邀请失败'
+      } finally {
+        sendingCooperation.value = false
+      }
+    }
+
+    // 处理同意合作
+    const handleAcceptCooperation = async (message) => {
+      if (!activeSession.value || !activeWantedInfo.value) return
+
+      // 防止重复点击：如果已经在处理中或已处理，直接返回
+      if (sendingCooperation.value || message.handled) return
+
+      // 获取招募发布者ID（即消息发送者）
+      const publisherId = message.raw.senderId
+      const wantedId = activeWantedInfo.value.wantedId
+
+      // 立即标记为已处理，防止重复点击
+      message.handled = true
+      sendingCooperation.value = true
+      messageError.value = ''
+
+      try {
+        const res = await confirmCooperationApi({
+          receiverId: publisherId,
+          wantedId: wantedId
+        })
+
+        // 添加确认消息到本地列表
+        const key = activeSessionId.value
+        if (!messagesMap.value[key]) messagesMap.value[key] = []
+        messagesMap.value[key].push({
+          mine: true,
+          text: '',
+          isImage: false,
+          imagePath: '',
+          isCooperationInvite: false,
+          isCooperationConfirm: true,
+          handled: false,
+          raw: res
+        })
+        cooperationSent.value = true // 标记已完成合作
+        scrollToBottom()
+
+        // 提示用户前往支付
+        console.log('确认合作返回数据:', res)
+        if (res && res.orderId) {
+          const goToPay = confirm('合作已建立！订单已生成，是否立即前往支付？')
+          if (goToPay) {
+            // 跳转到支付页面
+            window.location.href = `/orderPay?orderId=${res.orderId}`
+          }
+        } else {
+          console.error('返回数据中没有orderId:', res)
+          alert('订单创建成功，但无法获取订单ID')
+        }
+      } catch (e) {
+        // 如果失败，恢复handled状态
+        message.handled = false
+        messageError.value = e.message || '确认合作失败'
+      } finally {
+        sendingCooperation.value = false
+      }
+    }
+
     onMounted(() => {
       document.addEventListener('click', closeUserMenu)
       loadSessions()
@@ -788,7 +985,13 @@ export default {
       goHomeWanted,
       goCreatorCenter,
       triggerSelectImage,
-      handleImageChange
+      handleImageChange,
+      // 合作功能
+      sendingCooperation,
+      cooperationSent,
+      canShowCooperationBtn,
+      sendCooperationInvite,
+      handleAcceptCooperation
     }
   }
 }
@@ -1349,9 +1552,19 @@ export default {
 .dialog-input {
   border-top: 1px solid #f0f0f0;
   padding: 10px;
-  display: grid;
-  grid-template-columns: auto 1fr auto;
+  display: flex;
+  align-items: stretch;
   gap: 10px;
+}
+
+.dialog-input textarea {
+  flex: 1;
+  height: 60px;
+  padding: 8px;
+  resize: none;
+  border: 1px solid #e0e0e0;
+  border-radius: 6px;
+  outline: none;
 }
 
 .image-btn {
@@ -1363,15 +1576,6 @@ export default {
   cursor: pointer;
 }
 
-.dialog-input textarea {
-  height: 60px;
-  padding: 8px;
-  resize: none;
-  border: 1px solid #e0e0e0;
-  border-radius: 6px;
-  outline: none;
-}
-
 .send-btn {
   padding: 0 16px;
   background: #333;
@@ -1379,5 +1583,104 @@ export default {
   border: none;
   border-radius: 6px;
   cursor: pointer;
+}
+
+/* 合作邀请按钮 */
+.cooperation-invite-btn {
+  padding: 0 12px;
+  background: #333;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.cooperation-invite-btn:hover:not(:disabled) {
+  background: #555;
+}
+
+.cooperation-invite-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* 合作卡片消息样式 */
+.cooperation-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 16px 20px;
+  background: #fafafa;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  min-width: 200px;
+  max-width: 280px;
+}
+
+.cooperation-card.invite {
+  background: #fafafa;
+  border-color: #e0e0e0;
+}
+
+.cooperation-card.confirm {
+  background: #f7f7f7;
+  border-color: #e0e0e0;
+}
+
+.cooperation-card-icon {
+  font-size: 32px;
+  margin-bottom: 8px;
+}
+
+.cooperation-card-text {
+  font-size: 14px;
+  color: #333;
+  text-align: center;
+  line-height: 1.5;
+  margin-bottom: 12px;
+}
+
+.cooperation-card-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.cooperation-btn {
+  padding: 8px 20px;
+  border: none;
+  border-radius: 6px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.cooperation-btn.accept {
+  background: #333;
+  color: #fff;
+}
+
+.cooperation-btn.accept:hover {
+  background: #555;
+}
+
+.cooperation-btn.reject {
+  background: #f5f5f5;
+  color: #999;
+  border: 1px solid #e0e0e0;
+}
+
+.cooperation-btn.reject:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.cooperation-card-status {
+  font-size: 12px;
+  color: #999;
+  padding: 4px 12px;
+  background: #f0f0f0;
+  border-radius: 12px;
 }
 </style>

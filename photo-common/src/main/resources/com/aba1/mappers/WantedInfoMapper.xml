@@ -21,6 +21,8 @@
 		<result column="need_type" property="needType"/>
 		<!--招募类型 0：互勉 1：接单-->
 		<result column="wanted_type" property="wantedType"/>
+        <!--招募状态 0：正在招募中 1：招募完毕-->
+        <result column="status" property="status"/>
 		<!---->
 		<result column="ip_address" property="ipAddress"/>
 		<!---->
@@ -36,7 +38,7 @@
 		.
 		wanted_id
 		,w.user_id,w.title,w.tags,w.content,
-		 w.category_id,w.need_type,w.wanted_type,w.ip_address,w.money,w.create_time
+		 w.category_id,w.need_type,w.wanted_type,w.status,w.ip_address,w.money,w.create_time
 
 	</sql>
 
@@ -67,6 +69,9 @@
 		</if>
 		<if test="query.wantedType != null">
 			and w.wanted_type = #{query.wantedType}
+        </if>
+        <if test="query.status != null">
+            and w.status = #{query.status}
 		</if>
 		<if test="query.ipAddress != null and query.ipAddress!=''">
 			and w.ip_address = #{query.ipAddress}
@@ -453,6 +458,9 @@
 			</if>
 			<if test="bean.createTime != null">
 				create_time = #{bean.createTime},
+            </if>
+            <if test="bean.status != null">
+                status = #{bean.status},
 			</if>
 		</set>
 		where wanted_id=#{wantedId}

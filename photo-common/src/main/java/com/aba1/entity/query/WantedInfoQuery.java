@@ -60,6 +60,11 @@ public class WantedInfoQuery extends BaseParam {
 	 */
 	private Integer wantedType;
 
+    /**
+     * 招募状态 0：正在招募中 1：招募完毕
+     */
+    private Integer status;
+
 	/**
 	 *
 	 */
@@ -166,6 +171,14 @@ public class WantedInfoQuery extends BaseParam {
 
 	public void setWantedType(Integer wantedType) {
 		this.wantedType = wantedType;
+    }
+
+    public Integer getStatus() {
+        return this.status;
+    }
+
+    public void setStatus(Integer status) {
+        this.status = status;
 	}
 
 	public String getIpAddress() {

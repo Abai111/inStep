@@ -1,0 +1,285 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aba1.mappers.PhotoInitMapper">
+
+    <!--实体映射-->
+    <resultMap id="base_result_map" type="com.aba1.entity.po.PhotoInit">
+        <!--底片id-->
+        <result column="photo_id" property="photoId"/>
+        <!--订单id-->
+        <result column="order_id" property="orderId"/>
+        <!--底片文件路径-->
+        <result column="file_path" property="filePath"/>
+        <!--是否被选中-->
+        <result column="is_selected" property="isSelected"/>
+        <!--上传时间-->
+        <result column="upload_time" property="uploadTime"/>
+    </resultMap>
+
+
+    <!-- 通用查询结果列-->
+    <sql id="base_column_list">
+        p
+        .
+        photo_id
+        ,p.order_id,p.file_path,p.is_selected,p.upload_time
+    </sql>
+
+    <sql id="base_condition_filed">
+        <if test="query.photoId != null">
+            and p.photo_id = #{query.photoId}
+        </if>
+        <if test="query.orderId != null">
+            and p.order_id = #{query.orderId}
+        </if>
+        <if test="query.filePath != null and query.filePath!=''">
+            and p.file_path = #{query.filePath}
+        </if>
+        <if test="query.isSelected != null">
+            and p.is_selected = #{query.isSelected}
+        </if>
+    </sql>
+    <!-- 通用条件列-->
+    <sql id="base_condition">
+        <where>
+            <include refid="base_condition_filed"/>
+        </where>
+    </sql>
+
+    <!-- 通用查询条件列-->
+    <sql id="query_condition">
+        <where>
+            <include refid="base_condition_filed"/>
+            <if test="query.filePathFuzzy!= null  and query.filePathFuzzy!=''">
+                and p.file_path like concat('%', #{query.filePathFuzzy}, '%')
+            </if>
+        </where>
+    </sql>
+
+    <!-- 查询集合-->
+    <select id="selectList" resultMap="base_result_map">
+        SELECT
+        <include refid="base_column_list"/>
+        FROM photo_init p
+        <include refid="query_condition"/>
+        <if test="query.orderBy!=null">
+            order by ${query.orderBy}
+        </if>
+        <if test="query.simplePage!=null">
+            limit #{query.simplePage.start},#{query.simplePage.end}
+        </if>
+    </select>
+
+    <!-- 查询数量-->
+    <select id="selectCount" resultType="java.lang.Integer">
+        SELECT count(1) FROM photo_init p
+        <include refid="query_condition"/>
+    </select>
+
+    <!-- 插入 （匹配有值的字段）-->
+    <insert id="insert" parameterType="com.aba1.entity.po.PhotoInit">
+        INSERT INTO photo_init
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="bean.photoId != null">
+                photo_id,
+            </if>
+            <if test="bean.orderId != null">
+                order_id,
+            </if>
+            <if test="bean.filePath != null">
+                file_path,
+            </if>
+            <if test="bean.isSelected != null">
+                is_selected,
+            </if>
+            <if test="bean.uploadTime != null">
+                upload_time,
+            </if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="bean.photoId!=null">
+                #{bean.photoId},
+            </if>
+            <if test="bean.orderId!=null">
+                #{bean.orderId},
+            </if>
+            <if test="bean.filePath!=null">
+                #{bean.filePath},
+            </if>
+            <if test="bean.isSelected!=null">
+                #{bean.isSelected},
+            </if>
+            <if test="bean.uploadTime!=null">
+                #{bean.uploadTime},
+            </if>
+        </trim>
+    </insert>
+
+    <!-- 插入或者更新 （匹配有值的字段）-->
+    <insert id="insertOrUpdate" parameterType="com.aba1.entity.po.PhotoInit">
+        INSERT INTO photo_init
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="bean.photoId != null">
+                photo_id,
+            </if>
+            <if test="bean.orderId != null">
+                order_id,
+            </if>
+            <if test="bean.filePath != null">
+                file_path,
+            </if>
+            <if test="bean.isSelected != null">
+                is_selected,
+            </if>
+            <if test="bean.uploadTime != null">
+                upload_time,
+            </if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="bean.photoId!=null">
+                #{bean.photoId},
+            </if>
+            <if test="bean.orderId!=null">
+                #{bean.orderId},
+            </if>
+            <if test="bean.filePath!=null">
+                #{bean.filePath},
+            </if>
+            <if test="bean.isSelected!=null">
+                #{bean.isSelected},
+            </if>
+            <if test="bean.uploadTime!=null">
+                #{bean.uploadTime},
+            </if>
+        </trim>
+        on DUPLICATE key update
+        <trim prefix="" suffix="" suffixOverrides=",">
+            <if test="bean.photoId!=null">
+                photo_id = VALUES(photo_id),
+            </if>
+            <if test="bean.orderId!=null">
+                order_id = VALUES(order_id),
+            </if>
+            <if test="bean.filePath!=null">
+                file_path = VALUES(file_path),
+            </if>
+            <if test="bean.isSelected!=null">
+                is_selected = VALUES(is_selected),
+            </if>
+            <if test="bean.uploadTime!=null">
+                upload_time = VALUES(upload_time),
+            </if>
+        </trim>
+    </insert>
+
+    <!-- 添加 （批量插入）-->
+    <insert id="insertBatch" parameterType="com.aba1.entity.po.PhotoInit">
+        INSERT INTO photo_init(
+        photo_id,
+        order_id,
+        file_path,
+        is_selected,
+        upload_time
+        )values
+        <foreach collection="list" item="item" separator=",">
+            (
+            #{item.photoId},
+            #{item.orderId},
+            #{item.filePath},
+            #{item.isSelected},
+            #{item.uploadTime}
+            )
+        </foreach>
+    </insert>
+
+    <!-- 批量新增修改 （批量插入）-->
+    <insert id="insertOrUpdateBatch" parameterType="com.aba1.entity.po.PhotoInit">
+        INSERT INTO photo_init(
+        photo_id,
+        order_id,
+        file_path,
+        is_selected,
+        upload_time
+        )values
+        <foreach collection="list" item="item" separator=",">
+            (
+            #{item.photoId},
+            #{item.orderId},
+            #{item.filePath},
+            #{item.isSelected},
+            #{item.uploadTime}
+            )
+        </foreach>
+        on DUPLICATE key update
+        photo_id = VALUES(photo_id),
+        order_id = VALUES(order_id),
+        file_path = VALUES(file_path),
+        is_selected = VALUES(is_selected),
+        upload_time = VALUES(upload_time)
+    </insert>
+
+    <!--多条件修改-->
+    <update id="updateByParam" parameterType="com.aba1.entity.query.PhotoInitQuery">
+        UPDATE photo_init p
+        <set>
+            <if test="bean.photoId != null">
+                photo_id = #{bean.photoId},
+            </if>
+            <if test="bean.orderId != null">
+                order_id = #{bean.orderId},
+            </if>
+            <if test="bean.filePath != null">
+                file_path = #{bean.filePath},
+            </if>
+            <if test="bean.isSelected != null">
+                is_selected = #{bean.isSelected},
+            </if>
+            <if test="bean.uploadTime != null">
+                upload_time = #{bean.uploadTime},
+            </if>
+        </set>
+        <include refid="query_condition"/>
+    </update>
+
+    <!--多条件删除-->
+    <delete id="deleteByParam">
+        delete p from photo_init p
+        <include refid="query_condition"/>
+    </delete>
+
+    <!-- 根据PhotoId修改-->
+    <update id="updateByPhotoId" parameterType="com.aba1.entity.po.PhotoInit">
+        UPDATE photo_init
+        <set>
+            <if test="bean.orderId != null">
+                order_id = #{bean.orderId},
+            </if>
+            <if test="bean.filePath != null">
+                file_path = #{bean.filePath},
+            </if>
+            <if test="bean.isSelected != null">
+                is_selected = #{bean.isSelected},
+            </if>
+            <if test="bean.uploadTime != null">
+                upload_time = #{bean.uploadTime},
+            </if>
+        </set>
+        where photo_id=#{photoId}
+    </update>
+
+    <!-- 根据PhotoId删除-->
+    <delete id="deleteByPhotoId">
+        delete
+        from photo_init
+        where photo_id = #{photoId}
+    </delete>
+
+    <!-- 根据PrimaryKey获取对象-->
+    <select id="selectByPhotoId" resultMap="base_result_map">
+        select
+        <include refid="base_column_list"/>
+        from photo_init p where photo_id=#{photoId}
+    </select>
+
+</mapper>

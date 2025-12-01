@@ -8,6 +8,7 @@ CREATE TABLE `wanted_info`
     `category_id` int                                                          DEFAULT NULL COMMENT '分类id',
     `need_type`   tinyint(1) DEFAULT NULL COMMENT '需求对象 0：模特 1：摄影',
     `wanted_type` tinyint(1) DEFAULT NULL COMMENT '招募类型 0：互勉 1：接单',
+    `status` tinyint(1) DEFAULT NULL COMMENT '招募状态 0：正在招募中 1：招募完毕',
     `ip_address`  varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci DEFAULT NULL,
     `money` double DEFAULT NULL,
     `create_time` datetime DEFAULT NULL,

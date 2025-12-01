@@ -760,6 +760,8 @@ export default {
         // 需求对象筛选：0模特 1摄影
         if (filterNeedType.value === 'model') params.needType = 0
         else if (filterNeedType.value === 'photo') params.needType = 1
+        // 只查询正在招募中的招募信息（status=0）
+        params.status = 0
 
         const res = await findWantedListByParam(params)
         if (res && res.list) {

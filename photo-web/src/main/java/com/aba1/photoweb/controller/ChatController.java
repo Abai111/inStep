@@ -8,7 +8,9 @@ import com.aba1.entity.enums.DateTimePatternEnum;
 import com.aba1.entity.enums.ReadStatusEnum;
 import com.aba1.entity.po.ChatMessage;
 import com.aba1.entity.po.ChatSession;
+import com.aba1.entity.po.OrderInfo;
 import com.aba1.entity.po.UserInfo;
+import com.aba1.entity.po.WantedInfo;
 import com.aba1.entity.query.ChatMessageQuery;
 import com.aba1.entity.query.ChatSessionQuery;
 import com.aba1.entity.vo.PaginationResultVO;
@@ -16,7 +18,9 @@ import com.aba1.entity.vo.ResponseVO;
 import com.aba1.photoweb.websocket.message.MessageHandler;
 import com.aba1.service.ChatMessageService;
 import com.aba1.service.ChatSessionService;
+import com.aba1.service.OrderInfoService;
 import com.aba1.service.UserInfoService;
+import com.aba1.service.WantedInfoService;
 import com.aba1.utils.DateUtil;
 import com.aba1.utils.StringTools;
 import lombok.extern.slf4j.Slf4j;
@@ -52,6 +56,12 @@ public class ChatController extends ABaseController {
 
     @Resource
     private UserInfoService userInfoService;
+
+    @Resource
+    private OrderInfoService orderInfoService;
+
+    @Resource
+    private WantedInfoService wantedInfoService;
 
     @Resource
     private AppConfig appConfig;
@@ -278,6 +288,137 @@ public class ChatController extends ABaseController {
         chatSessionService.updateChatSessionBySessionId(updateSession, sessionId);
 
         return getSuccessResponseVO(null);
+    }
+
+    /**
+     * 发送合作邀请消息（招募发布者发送给响应者）
+     */
+    @RequestMapping("/sendCooperationInvite")
+    @Transactional
+    public ResponseVO sendCooperationInvite(@RequestParam("receiverId") Integer receiverId,
+                                            @RequestParam("wantedId") Integer wantedId) {
+        Integer senderId = getTokenUserInfoDto().getUserId();
+
+        // 验证招募信息是否存在且属于当前用户
+        WantedInfo wantedInfo = wantedInfoService.getWantedInfoByWantedId(wantedId);
+        if (wantedInfo == null) {
+            return getServerErrorResponseVO("招募信息不存在");
+        }
+        if (!wantedInfo.getUserId().equals(senderId)) {
+            return getServerErrorResponseVO("只有招募发布者才能发起合作邀请");
+        }
+
+        // 检查是否已存在订单（防止重复发起合作）
+        com.aba1.entity.query.OrderInfoQuery query = new com.aba1.entity.query.OrderInfoQuery();
+        query.setPostId(senderId);
+        query.setReceiverId(receiverId);
+        query.setWantedId(wantedId);
+
+        List<OrderInfo> existingOrders = orderInfoService.findListByParam(query);
+        if (existingOrders != null && !existingOrders.isEmpty()) {
+            return getServerErrorResponseVO("已经与该用户建立合作，无需重复发起");
+        }
+
+        // 获取或创建会话
+        Integer sessionId = getOrCreateSession(senderId, receiverId, wantedId);
+
+        // 创建合作邀请消息
+        ChatMessage chatMessage = new ChatMessage();
+        chatMessage.setSessionId(sessionId);
+        chatMessage.setSenderId(senderId);
+        chatMessage.setReceiverId(receiverId);
+        chatMessage.setContentType(ChatMessageTypeEnum.COOPERATION_INVITE.getType());
+        chatMessage.setContent("我想要与你建立合作，您是否同意？");
+        chatMessage.setSendTime(new Date());
+        chatMessage.setReadStatus(ReadStatusEnum.UNREAD.getValue());
+        chatMessage.setMessageStatus(1);
+
+        // 保存消息到数据库
+        chatMessageService.add(chatMessage);
+
+        // 更新会话的最后消息信息
+        updateSessionLastMessage(sessionId, chatMessage.getMessageId(), senderId, receiverId);
+
+        // 转换为MessageDto并发送
+        MessageDto messageDto = convertToMessageDto(chatMessage);
+        messageDto.setWantedId(wantedId);
+        messageHandler.sendMessage(messageDto);
+
+        return getSuccessResponseVO(messageDto);
+    }
+
+    /**
+     * 确认合作（响应者同意合作，生成订单）
+     */
+    @RequestMapping("/confirmCooperation")
+    @Transactional
+    public ResponseVO confirmCooperation(@RequestParam("receiverId") Integer receiverId,
+                                         @RequestParam("wantedId") Integer wantedId) {
+        Integer senderId = getTokenUserInfoDto().getUserId();
+
+        // 验证招募信息是否存在
+        WantedInfo wantedInfo = wantedInfoService.getWantedInfoByWantedId(wantedId);
+        if (wantedInfo == null) {
+            return getServerErrorResponseVO("招募信息不存在");
+        }
+
+        // receiverId应该是招募发布者
+        if (!wantedInfo.getUserId().equals(receiverId)) {
+            return getServerErrorResponseVO("参数错误");
+        }
+
+        // 检查是否已存在订单（防止重复同意合作）
+        com.aba1.entity.query.OrderInfoQuery query = new com.aba1.entity.query.OrderInfoQuery();
+        query.setPostId(receiverId);
+        query.setReceiverId(senderId);
+        query.setWantedId(wantedId);
+
+        List<OrderInfo> existingOrders = orderInfoService.findListByParam(query);
+        if (existingOrders != null && !existingOrders.isEmpty()) {
+            return getServerErrorResponseVO("已经与该用户建立合作，无需重复确认");
+        }
+
+        // 获取或创建会话
+        Integer sessionId = getOrCreateSession(senderId, receiverId, wantedId);
+
+        // 创建订单
+        OrderInfo orderInfo = new OrderInfo();
+        orderInfo.setPostId(receiverId);  // 招募发布者（摄影师）
+        orderInfo.setReceiverId(senderId);  // 响应者（模特，当前用户）
+        orderInfo.setWantedId(wantedId);
+        orderInfo.setOrderStatus(0);  // 待付款状态
+        orderInfo.setCreateTime(new Date());
+        orderInfoService.add(orderInfo);
+
+        // 更新招募状态为已完成（招募完毕）
+        WantedInfo updateWanted = new WantedInfo();
+        updateWanted.setStatus(1);  // 1表示招募完毕
+        wantedInfoService.updateWantedInfoByWantedId(updateWanted, wantedId);
+
+        // 创建合作确认消息
+        ChatMessage chatMessage = new ChatMessage();
+        chatMessage.setSessionId(sessionId);
+        chatMessage.setSenderId(senderId);
+        chatMessage.setReceiverId(receiverId);
+        chatMessage.setContentType(ChatMessageTypeEnum.COOPERATION_CONFIRM.getType());
+        chatMessage.setContent("我已与你建立合作");
+        chatMessage.setSendTime(new Date());
+        chatMessage.setReadStatus(ReadStatusEnum.UNREAD.getValue());
+        chatMessage.setMessageStatus(1);
+
+        // 保存消息到数据库
+        chatMessageService.add(chatMessage);
+
+        // 更新会话的最后消息信息
+        updateSessionLastMessage(sessionId, chatMessage.getMessageId(), senderId, receiverId);
+
+        // 转换为MessageDto并发送
+        MessageDto messageDto = convertToMessageDto(chatMessage);
+        messageDto.setWantedId(wantedId);
+        messageDto.setOrderId(orderInfo.getOrderId());
+        messageHandler.sendMessage(messageDto);
+
+        return getSuccessResponseVO(messageDto);
     }
 
     /**

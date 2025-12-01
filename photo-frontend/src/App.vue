@@ -2,6 +2,8 @@
   <div id="app">
     <Chat v-if="chat || chatWith" :chatAvatar="chatAvatar" :chatNick="chatNick" :chatWith="chatWith"
           :wantedInfoId="wantedInfoId"/>
+    <OrderPay v-else-if="orderPay" :orderId="orderId"/>
+    <OrderDetail v-else-if="orderDetail" :orderId="orderId"/>
     <WantedDetail v-else-if="wantedId" :wantedId="wantedId"/>
     <UserProfile v-else-if="userId" :userId="userId"/>
     <CreatorCenter v-else-if="creatorCenter"/>
@@ -17,6 +19,8 @@ import Chat from './views/Chat.vue'
 import UserProfile from './views/UserProfile.vue'
 import CreatorCenter from './views/CreatorCenter.vue'
 import PublishContent from './views/PublishContent.vue'
+import OrderPay from './views/OrderPay.vue'
+import OrderDetail from './views/OrderDetail.vue'
 
 export default {
   name: 'App',
@@ -26,7 +30,9 @@ export default {
     Chat,
     UserProfile,
     CreatorCenter,
-    PublishContent
+    PublishContent,
+    OrderPay,
+    OrderDetail
   },
   data() {
     return {
@@ -38,7 +44,10 @@ export default {
       wantedInfoId: null,
       userId: null,
       creatorCenter: false,
-      publish: false
+      publish: false,
+      orderPay: false,
+      orderDetail: false,
+      orderId: null
     }
   },
   mounted() {
@@ -52,9 +61,12 @@ export default {
       const chat = params.get('chat')
       const wantedInfoId = params.get('wantedInfoId')
       const userId = params.get('userId')
+      const orderId = params.get('orderId')
       const isChatPath = path === '/chat'
       const isCreatorPath = path === '/creatorCenter'
       const isPublishPath = path === '/publish'
+      const isOrderPayPath = path === '/orderPay'
+      const isOrderDetailPath = path === '/orderDetail'
 
       if (chatWith) {
         this.chatWith = Number(chatWith)
@@ -73,6 +85,12 @@ export default {
         this.creatorCenter = true
       } else if (isPublishPath) {
         this.publish = true
+      } else if (isOrderPayPath && orderId) {
+        this.orderPay = true
+        this.orderId = Number(orderId)
+      } else if (isOrderDetailPath && orderId) {
+        this.orderDetail = true
+        this.orderId = Number(orderId)
       }
     } catch (e) {
     }

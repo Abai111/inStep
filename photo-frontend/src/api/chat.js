@@ -60,3 +60,29 @@ export function markAsRead(data) {
         data: buildFormData(data)
     })
 }
+
+/**
+ * 发送合作邀请消息（招募发布者发送给响应者）
+ * @param {Object} data - { receiverId, wantedId }
+ */
+export function sendCooperationInvite(data) {
+    return request({
+        url: '/web/chat/sendCooperationInvite',
+        method: 'post',
+        headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+        data: buildFormData(data)
+    })
+}
+
+/**
+ * 确认合作（响应者同意合作，生成订单）
+ * @param {Object} data - { receiverId, wantedId }
+ */
+export function confirmCooperation(data) {
+    return request({
+        url: '/web/chat/confirmCooperation',
+        method: 'post',
+        headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+        data: buildFormData(data)
+    })
+}

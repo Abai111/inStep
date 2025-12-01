@@ -33,7 +33,17 @@ public enum ChatMessageTypeEnum {
     /**
      * 用户在线状态消息
      */
-    ONLINE_STATUS(102, "用户在线状态消息");
+    ONLINE_STATUS(102, "用户在线状态消息"),
+
+    /**
+     * 合作邀请消息（招募发布者发送给响应者）
+     */
+    COOPERATION_INVITE(4, "合作邀请消息"),
+
+    /**
+     * 合作确认消息（响应者同意合作后发送）
+     */
+    COOPERATION_CONFIRM(5, "合作确认消息");
 
     private final Integer type;
     private final String desc;

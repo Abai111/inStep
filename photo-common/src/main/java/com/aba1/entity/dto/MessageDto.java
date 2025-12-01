@@ -77,4 +77,14 @@ public class MessageDto implements Serializable {
      * 消息状态：1-正常
      */
     private Integer messageStatus;
+
+    /**
+     * 招募信息ID（用于合作消息）
+     */
+    private Integer wantedId;
+
+    /**
+     * 订单ID（合作确认后生成的订单）
+     */
+    private Integer orderId;
 }
