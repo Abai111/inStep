@@ -1,6 +1,5 @@
 package com.aba1.entity.query;
 
-import java.math.BigDecimal;
 
 
 /**
@@ -73,9 +72,9 @@ public class WantedInfoQuery extends BaseParam {
 	private String ipAddressFuzzy;
 
 	/**
-	 *
+	 * 价格
 	 */
-	private BigDecimal money;
+	private Double money;
 
 	public Integer getWantedId() {
 		return this.wantedId;
@@ -197,11 +196,11 @@ public class WantedInfoQuery extends BaseParam {
 		this.ipAddressFuzzy = ipAddressFuzzy;
 	}
 
-	public BigDecimal getMoney(){
+	public Double getMoney() {
 		return this.money;
 	}
 
-	public void setMoney(BigDecimal money) {
+	public void setMoney(Double money) {
 		this.money = money;
 	}
 

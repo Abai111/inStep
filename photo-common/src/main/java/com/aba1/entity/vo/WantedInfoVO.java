@@ -58,7 +58,7 @@ public class WantedInfoVO {
 
     private String ipAddress;
 
-    private double money;
+    private Double money;
 
     /**
      * 创建时间
@@ -176,11 +176,11 @@ public class WantedInfoVO {
         this.ipAddress = ipAddress;
     }
 
-    public double getMoney() {
+    public Double getMoney() {
         return money;
     }
 
-    public void setMoney(double money) {
+    public void setMoney(Double money) {
         this.money = money;
     }
 
