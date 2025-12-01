@@ -1,15 +1,12 @@
 package com.aba1.entity.po;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
-
-import java.util.Date;
-
 import com.aba1.entity.enums.DateTimePatternEnum;
 import com.aba1.utils.DateUtil;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import org.springframework.format.annotation.DateTimeFormat;
 
 import java.io.Serializable;
+import java.util.Date;
 
 
 /**
@@ -49,6 +46,16 @@ public class OrderInfo implements Serializable {
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
     @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private Date createTime;
+
+    /**
+     * 招募标题（非持久化字段，用于列表展示）
+     */
+    private String wantedTitle;
+
+    /**
+     * 订单金额（非持久化字段，来自WantedInfo）
+     */
+    private Double money;
 
     public Integer getOrderId() {
         return this.orderId;
@@ -96,6 +103,22 @@ public class OrderInfo implements Serializable {
 
     public void setCreateTime(Date createTime) {
         this.createTime = createTime;
+    }
+
+    public String getWantedTitle() {
+        return wantedTitle;
+    }
+
+    public void setWantedTitle(String wantedTitle) {
+        this.wantedTitle = wantedTitle;
+    }
+
+    public Double getMoney() {
+        return money;
+    }
+
+    public void setMoney(Double money) {
+        this.money = money;
     }
 
     @Override

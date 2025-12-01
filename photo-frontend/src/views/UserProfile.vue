@@ -220,6 +220,9 @@
               </button>
               <button :class="['tab-item', { active: activeTab === 'wanted' }]" @click="switchTab('wanted')">招募
               </button>
+              <button v-if="isOwner" :class="['tab-item', { active: activeTab === 'orders' }]"
+                      @click="switchTab('orders')">订单
+              </button>
             </div>
 
             <!-- 列表内容 -->
@@ -261,7 +264,7 @@
               </div>
             </div>
 
-            <div v-else class="wanted-list">
+            <div v-else-if="activeTab === 'wanted'" class="wanted-list">
               <div v-if="!wantedList.length && !loading" class="empty-state">暂无招募</div>
               <div v-for="item in wantedList" :key="item.wantedId" class="wanted-card"
                    @click="openWantedDetail(item.wantedId)">
@@ -282,9 +285,36 @@
               </div>
             </div>
 
+            <!-- 订单列表 -->
+            <div v-else-if="activeTab === 'orders'" class="order-list">
+              <div v-if="!orderList.length && !loading" class="empty-state">暂无订单</div>
+              <div v-for="order in orderList" :key="order.orderId" class="order-card"
+                   @click="openOrderDetail(order.orderId)">
+                <div class="order-header">
+                  <span class="order-id">订单号：{{ order.orderId }}</span>
+                  <span :class="['order-status', 'status-' + order.orderStatus]">{{
+                      getOrderStatusText(order.orderStatus)
+                    }}</span>
+                </div>
+                <div class="order-info">
+                  <div class="order-title">{{ order.wantedTitle || '约拍服务' }}</div>
+                  <div class="order-detail-row">
+                    <span class="order-role">{{
+                        order.postId === currentUser.userId ? '我是摄影师' : '我是模特'
+                      }}</span>
+                    <span class="order-money">¥{{ order.money || 0 }}</span>
+                  </div>
+                </div>
+                <div class="order-footer">
+                  <span class="order-time">{{ formatTime(order.createTime) }}</span>
+                  <span class="order-action">查看详情 ›</span>
+                </div>
+              </div>
+            </div>
+
             <div v-if="loading" class="loading">加载中...</div>
             <div
-                v-if="(activeTab==='dynamic' && postList.length > 0 && postNoMore) || (activeTab==='wanted' && wantedList.length > 0 && wantedNoMore)"
+                v-if="(activeTab==='dynamic' && postList.length > 0 && postNoMore) || (activeTab==='wanted' && wantedList.length > 0 && wantedNoMore) || (activeTab==='orders' && orderList.length > 0 && orderNoMore)"
                 class="empty-state">没有更多了
             </div>
           </div>
@@ -353,6 +383,7 @@ import {
 } from '../api/userCenter'
 import {getPostList} from '../api/post'
 import {findWantedListByParam} from '../api/wanted'
+import {getMyOrders} from '../api/order'
 
 export default {
   name: 'UserProfile',
@@ -383,6 +414,9 @@ export default {
     const wantedList = ref([])
     const wantedPageNo = ref(1)
     const wantedNoMore = ref(false)
+    const orderList = ref([])
+    const orderPageNo = ref(1)
+    const orderNoMore = ref(false)
     const loading = ref(false)
     const scrollAreaRef = ref(null)
 
@@ -636,6 +670,7 @@ export default {
       if (loading.value) return
       if (activeTab.value === 'dynamic' && postNoMore.value && isLoadMore) return
       if (activeTab.value === 'wanted' && wantedNoMore.value && isLoadMore) return
+      if (activeTab.value === 'orders' && orderNoMore.value && isLoadMore) return
 
       loading.value = true
       try {
@@ -657,7 +692,7 @@ export default {
           } else {
             postPageNo.value++
           }
-        } else {
+        } else if (activeTab.value === 'wanted') {
           if (!isLoadMore) {
             wantedPageNo.value = 1
             wantedList.value = []
@@ -675,10 +710,40 @@ export default {
           } else {
             wantedPageNo.value++
           }
+        } else if (activeTab.value === 'orders') {
+          if (!isLoadMore) {
+            orderPageNo.value = 1
+            orderList.value = []
+            orderNoMore.value = false
+          }
+          const res = await getMyOrders(props.userId)
+          const list = (res && Array.isArray(res)) ? res : ((res && res.list) || [])
+          orderList.value = list
+          orderNoMore.value = true  // 暂时不分页
         }
       } finally {
         loading.value = false
       }
+    }
+
+    const getOrderStatusText = (status) => {
+      const statusMap = {
+        0: '待付款',
+        1: '进行中',
+        2: '已完成',
+        3: '已取消'
+      }
+      return statusMap[status] || '未知'
+    }
+
+    const formatTime = (time) => {
+      if (!time) return ''
+      const date = new Date(time)
+      return date.toLocaleDateString('zh-CN')
+    }
+
+    const openOrderDetail = (orderId) => {
+      window.location.href = `/orderDetail?orderId=${orderId}`
     }
 
     const switchTab = (tab) => {
@@ -720,9 +785,10 @@ export default {
     })
 
     return {
-      currentUser, userInfo, stats, activeTab, postList, collectionList, wantedList, loading,
+      currentUser, userInfo, stats, activeTab, postList, collectionList, wantedList, orderList, loading,
       getAvatarUrl, getImageUrl, handleAvatarError, handleImageError, getTags, getImageGridClass,
       switchTab, openCollectionList, userMenuOpen, toggleUserMenu, handleLogout,
+      orderNoMore, getOrderStatusText, formatTime, openOrderDetail,
       goHomeLogin,
       goHomeCommunity,
       goHomeWanted,
@@ -1497,6 +1563,117 @@ export default {
   border-radius: 6px;
   background: #f5f5f5;
   flex-shrink: 0;
+}
+
+/* 订单列表样式 */
+.order-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.order-card {
+  padding: 20px;
+  margin-bottom: 0;
+  border-bottom: 4px solid #f5f5f5;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.order-card:hover {
+  background: #fafafa;
+}
+
+.order-card:last-child {
+  border-bottom: none;
+}
+
+.order-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.order-id {
+  font-size: 12px;
+  color: #999;
+}
+
+.order-status {
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-weight: 500;
+}
+
+.order-status.status-0 {
+  background: #fff3e0;
+  color: #f57c00;
+}
+
+.order-status.status-1 {
+  background: #e3f2fd;
+  color: #1976d2;
+}
+
+.order-status.status-2 {
+  background: #e8f5e9;
+  color: #388e3c;
+}
+
+.order-status.status-3 {
+  background: #fce4ec;
+  color: #c2185b;
+}
+
+.order-info {
+  margin-bottom: 12px;
+}
+
+.order-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 8px;
+}
+
+.order-detail-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.order-role {
+  font-size: 13px;
+  color: #666;
+  background: #f5f5f5;
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+
+.order-money {
+  font-size: 16px;
+  font-weight: 600;
+  color: #ff4d4f;
+}
+
+.order-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 12px;
+  border-top: 1px solid #f0f0f0;
+}
+
+.order-time {
+  font-size: 12px;
+  color: #999;
+}
+
+.order-action {
+  font-size: 13px;
+  color: #333;
+  font-weight: 500;
 }
 
 .empty-state {

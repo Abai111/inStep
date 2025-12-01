@@ -57,7 +57,7 @@
           <div class="list-title">已上传底片 ({{ photoInits.length }}张)</div>
           <div class="photo-grid">
             <div v-for="photo in photoInits" :key="photo.photoId" class="photo-item">
-              <img :src="photo.filePath" alt="底片">
+              <img :src="getImageUrl(photo.filePath)" alt="底片">
               <div v-if="photo.isSelected === 1" class="selected-badge">✓ 已选</div>
             </div>
           </div>
@@ -87,7 +87,7 @@
                 :class="{ selected: selectedPhotoIds.includes(photo.photoId) }"
                 class="photo-item"
                 @click="togglePhotoSelection(photo.photoId)">
-              <img :src="photo.filePath" alt="底片">
+              <img :src="getImageUrl(photo.filePath)" alt="底片">
               <div v-if="selectedPhotoIds.includes(photo.photoId)" class="select-badge">✓</div>
             </div>
           </div>
@@ -124,7 +124,7 @@
           <div class="list-title">已上传成片 ({{ photoFinals.length }}张)</div>
           <div class="photo-grid">
             <div v-for="photo in photoFinals" :key="photo.photoId" class="photo-item">
-              <img :src="photo.filePath" alt="成片">
+              <img :src="getImageUrl(photo.filePath)" alt="成片">
             </div>
           </div>
           <button class="primary-btn" @click="completeOrder">确认完成订单</button>
@@ -140,7 +140,7 @@
           <div class="list-title">成片 ({{ photoFinals.length }}张)</div>
           <div class="photo-grid">
             <div v-for="photo in photoFinals" :key="photo.photoId" class="photo-item">
-              <img :src="photo.filePath" alt="成片">
+              <img :src="getImageUrl(photo.filePath)" alt="成片">
             </div>
           </div>
         </div>
@@ -150,14 +150,14 @@
 </template>
 
 <script>
-import {ref, computed, onMounted} from 'vue'
-import {getOrderDetail, completeOrder as completeOrderApi} from '../api/order'
+import {computed, onMounted, ref} from 'vue'
+import {completeOrder as completeOrderApi, getOrderDetail} from '../api/order'
 import {
-  uploadPhotoInit,
+  getPhotoFinalsByOrderId,
   getPhotoInitsByOrderId,
   selectPhotoInits,
   uploadPhotoFinal,
-  getPhotoFinalsByOrderId
+  uploadPhotoInit
 } from '../api/photo'
 
 export default {
@@ -209,6 +209,9 @@ export default {
       const date = new Date(time)
       return date.toLocaleString('zh-CN')
     }
+
+    // 图片路径转换函数
+    const getImageUrl = (path) => path ? `/web/file/getResource/${path}` : ''
 
     const loadOrderInfo = async () => {
       try {
@@ -369,6 +372,7 @@ export default {
       hasSelectedPhotos,
       getStatusText,
       formatTime,
+      getImageUrl,
       handlePhotoInitUpload,
       togglePhotoSelection,
       confirmSelection,

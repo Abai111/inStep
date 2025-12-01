@@ -1,17 +1,18 @@
 package com.aba1.photoweb.controller;
 
-import java.util.List;
-
 import com.aba1.controller.ABaseController;
-import com.aba1.entity.query.OrderInfoQuery;
 import com.aba1.entity.po.OrderInfo;
+import com.aba1.entity.po.WantedInfo;
+import com.aba1.entity.query.OrderInfoQuery;
 import com.aba1.entity.vo.ResponseVO;
 import com.aba1.service.OrderInfoService;
+import com.aba1.service.WantedInfoService;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import javax.annotation.Resource;
+import java.util.List;
 
 /**
  * 订单表 Controller
@@ -22,6 +23,9 @@ public class OrderInfoController extends ABaseController {
 
     @Resource
     private OrderInfoService orderInfoService;
+
+    @Resource
+    private WantedInfoService wantedInfoService;
 
     /**
      * 根据条件分页查询
@@ -125,6 +129,17 @@ public class OrderInfoController extends ABaseController {
 
         // 合并两个列表
         postOrders.addAll(receiverOrders);
+
+        // 关联查询招募信息，填充价格和标题
+        for (OrderInfo order : postOrders) {
+            if (order.getWantedId() != null) {
+                WantedInfo wantedInfo = wantedInfoService.getWantedInfoByWantedId(order.getWantedId());
+                if (wantedInfo != null) {
+                    order.setMoney(wantedInfo.getMoney());
+                    order.setWantedTitle(wantedInfo.getTitle());
+                }
+            }
+        }
 
         return getSuccessResponseVO(postOrders);
     }

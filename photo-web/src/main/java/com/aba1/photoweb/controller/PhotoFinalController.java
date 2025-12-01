@@ -1,11 +1,8 @@
 package com.aba1.photoweb.controller;
 
-import java.util.Date;
-import java.util.List;
-
 import com.aba1.entity.po.OrderInfo;
-import com.aba1.entity.query.PhotoFinalQuery;
 import com.aba1.entity.po.PhotoFinal;
+import com.aba1.entity.query.PhotoFinalQuery;
 import com.aba1.entity.vo.ResponseVO;
 import com.aba1.photoweb.utils.FileUploadUtil;
 import com.aba1.service.OrderInfoService;
@@ -17,6 +14,8 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.annotation.Resource;
+import java.util.Date;
+import java.util.List;
 
 /**
  * Controller
@@ -30,6 +29,9 @@ public class PhotoFinalController extends ABaseController {
 
     @Resource
     private OrderInfoService orderInfoService;
+
+    @Resource
+    private FileUploadUtil fileUploadUtil;
 
     /**
      * 根据条件分页查询
@@ -114,7 +116,7 @@ public class PhotoFinalController extends ABaseController {
         // 上传文件到本地
         String filePath;
         try {
-            filePath = FileUploadUtil.uploadPhotoFinal(file);
+            filePath = fileUploadUtil.uploadPhotoFinal(file);
         } catch (Exception e) {
             return getServerErrorResponseVO("文件上传失败：" + e.getMessage());
         }

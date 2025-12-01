@@ -1,11 +1,8 @@
 package com.aba1.photoweb.controller;
 
-import java.util.Date;
-import java.util.List;
-
 import com.aba1.entity.po.OrderInfo;
-import com.aba1.entity.query.PhotoInitQuery;
 import com.aba1.entity.po.PhotoInit;
+import com.aba1.entity.query.PhotoInitQuery;
 import com.aba1.entity.vo.ResponseVO;
 import com.aba1.photoweb.utils.FileUploadUtil;
 import com.aba1.service.OrderInfoService;
@@ -17,6 +14,8 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.annotation.Resource;
+import java.util.Date;
+import java.util.List;
 
 /**
  * Controller
@@ -31,21 +30,15 @@ public class PhotoInitController extends ABaseController {
     @Resource
     private OrderInfoService orderInfoService;
 
+    @Resource
+    private FileUploadUtil fileUploadUtil;
+
     /**
      * 新增
      */
     @RequestMapping("/add")
     public ResponseVO add(PhotoInit bean) {
         photoInitService.add(bean);
-        return getSuccessResponseVO(null);
-    }
-
-    /**
-     * 批量新增
-     */
-    @RequestMapping("/addBatch")
-    public ResponseVO addBatch(@RequestBody List<PhotoInit> listBean) {
-        photoInitService.addBatch(listBean);
         return getSuccessResponseVO(null);
     }
 
@@ -111,7 +104,7 @@ public class PhotoInitController extends ABaseController {
         // 上传文件到本地
         String filePath;
         try {
-            filePath = FileUploadUtil.uploadPhotoInit(file);
+            filePath = fileUploadUtil.uploadPhotoInit(file);
         } catch (Exception e) {
             return getServerErrorResponseVO("文件上传失败：" + e.getMessage());
         }
