@@ -225,14 +225,14 @@
 <script>
 import {computed, nextTick, onMounted, onUnmounted, ref, watch} from 'vue'
 import {
+  confirmCooperation as confirmCooperationApi,
   getHistoryMessages,
   getSessionList,
   markAsRead,
+  sendCooperationInvite as sendCooperationInviteApi,
   sendImage as sendImageApi,
   sendMessage as sendMessageApi,
-  uploadChatImage,
-  sendCooperationInvite as sendCooperationInviteApi,
-  confirmCooperation as confirmCooperationApi
+  uploadChatImage
 } from '../api/chat'
 import {findWantedInfoByWantedId} from '../api/wanted'
 
@@ -611,7 +611,7 @@ export default {
     const activateSession = (id) => {
       activeSessionId.value = id
       const session = sessions.value.find(s => s.id === id)
-      if (session && session.sessionId && !messagesMap.value[id]) {
+      if (session && session.sessionId) {
         loadMessages(session)
       } else {
         scrollToBottom()
@@ -938,13 +938,175 @@ export default {
       }
     }
 
+    const wsRef = ref(null)
+    const heartbeatTimerRef = ref(null)
+
+    const handleIncomingMessage = (msg) => {
+      if (!msg) return
+      const selfId = currentUser.value && currentUser.value.userId
+      if (!selfId) return
+      if (!msg.receiverId || msg.receiverId !== selfId) return
+
+      const sessionId = msg.sessionId
+      const sendTime = msg.sendTime || msg.createTime
+
+      let session = sessions.value.find(s => s.sessionId === sessionId || s.id === sessionId)
+      const otherUserId = msg.senderId === selfId ? msg.receiverId : msg.senderId
+
+      if (!session) {
+        const simpleSession = {
+          id: sessionId || otherUserId,
+          sessionId: sessionId || null,
+          otherUserId,
+          name: `用户${otherUserId}`,
+          avatar: '',
+          lastMsg: '',
+          time: '',
+          unreadCount: 0,
+          isTemp: !sessionId,
+          wantedInfoId: msg.wantedId
+        }
+        sessions.value.unshift(simpleSession)
+        session = simpleSession
+      }
+
+      const key = session.id
+      if (!messagesMap.value[key]) messagesMap.value[key] = []
+
+      const isMine = !!(selfId && msg.senderId === selfId)
+      const isImage = !!msg.fileUrl && msg.contentType === MESSAGE_TYPE.IMAGE
+      const isCooperationInvite = msg.contentType === MESSAGE_TYPE.COOPERATION_INVITE
+      const isCooperationConfirm = msg.contentType === MESSAGE_TYPE.COOPERATION_CONFIRM
+
+      const item = {
+        mine: isMine,
+        text: (isImage || isCooperationInvite || isCooperationConfirm) ? '' : (msg.content || ''),
+        isImage,
+        imagePath: msg.fileUrl || '',
+        isCooperationInvite,
+        isCooperationConfirm,
+        handled: false,
+        raw: msg
+      }
+
+      messagesMap.value[key].push(item)
+
+      if (isCooperationConfirm) {
+        messagesMap.value[key].forEach(m => {
+          if (m.isCooperationInvite) {
+            m.handled = true
+          }
+        })
+      }
+
+      const previewText = isImage
+          ? '[图片]'
+          : isCooperationInvite
+              ? '合作邀请'
+              : isCooperationConfirm
+                  ? '合作确认'
+                  : (msg.content || '')
+
+      const isActiveSession = activeSessionId.value === key
+
+      sessions.value = sessions.value.map(s => {
+        if (s.id !== key) return s
+        const baseUnread = s.unreadCount || 0
+        return {
+          ...s,
+          lastMsg: previewText,
+          time: formatTime(sendTime),
+          unreadCount: isActiveSession ? 0 : baseUnread + 1
+        }
+      })
+
+      if (isActiveSession) {
+        if (session.sessionId) {
+          try {
+            markAsRead({sessionId: session.sessionId})
+          } catch (e) {
+          }
+        }
+        scrollToBottom()
+      }
+    }
+
+    const clearHeartbeat = () => {
+      if (heartbeatTimerRef.value) {
+        window.clearInterval(heartbeatTimerRef.value)
+        heartbeatTimerRef.value = null
+      }
+    }
+
+    const connectWebSocket = () => {
+      if (!currentUser.value) return
+      const token = window.localStorage.getItem('token')
+      if (!token) return
+      try {
+        const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
+        const hostname = window.location.hostname
+        const wsPort = 8888
+        const url = `${protocol}//${hostname}:${wsPort}/ws?token=${encodeURIComponent(token)}`
+        console.log('[Chat] 尝试建立 WebSocket 连接:', url)
+        const ws = new WebSocket(url)
+        wsRef.value = ws
+
+        ws.onopen = () => {
+          console.log('[Chat] WebSocket 连接成功')
+          clearHeartbeat()
+          heartbeatTimerRef.value = window.setInterval(() => {
+            if (wsRef.value && wsRef.value.readyState === WebSocket.OPEN) {
+              try {
+                wsRef.value.send(JSON.stringify({contentType: MESSAGE_TYPE.SYSTEM}))
+              } catch (e) {
+              }
+            } else {
+              clearHeartbeat()
+            }
+          }, 5000)
+        }
+
+        ws.onmessage = (event) => {
+          try {
+            const data = JSON.parse(event.data)
+            console.log('[Chat] 收到 WebSocket 消息:', data)
+            handleIncomingMessage(data)
+          } catch (e) {
+            console.error('处理WebSocket消息失败', e)
+          }
+        }
+
+        ws.onclose = () => {
+          console.log('[Chat] WebSocket 连接关闭')
+          clearHeartbeat()
+          wsRef.value = null
+        }
+
+        ws.onerror = (e) => {
+          console.error('[Chat] WebSocket 出错', e)
+          clearHeartbeat()
+        }
+      } catch (e) {
+        console.error('建立WebSocket连接失败', e)
+      }
+    }
+
     onMounted(() => {
       document.addEventListener('click', closeUserMenu)
       loadSessions()
+      connectWebSocket()
     })
 
     onUnmounted(() => {
       document.removeEventListener('click', closeUserMenu)
+      clearHeartbeat()
+      if (wsRef.value) {
+        try {
+          wsRef.value.close()
+        } catch (e) {
+        }
+        wsRef.value = null
+      }
     })
 
     return {
