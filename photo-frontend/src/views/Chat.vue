@@ -138,7 +138,7 @@
               </div>
             </div>
           </div>
-          <div ref="dialogBodyRef" class="dialog-body">
+          <div ref="dialogBodyRef" class="dialog-body" @scroll="handleDialogScroll">
             <div v-if="loadingMessages" class="dialog-status">消息加载中...</div>
             <div v-else-if="messageError" class="dialog-status error">{{ messageError }}</div>
             <div v-else-if="!activeSession" class="dialog-empty">请选择左侧会话开始聊天</div>
@@ -307,6 +307,7 @@ export default {
     // 会话与消息状态（当前仍为前端内存，后续可接入真实接口）
     const sessions = ref([])
     const messagesMap = ref({})
+    const sessionPageInfo = ref({}) // 每个会话的分页信息：{ [sessionKey]: { pageNo, pageTotal } }
     const loadingSessions = ref(false)
     const sessionsError = ref('')
     const loadingMessages = ref(false)
@@ -530,16 +531,18 @@ export default {
 
     const dialogBodyRef = ref(null)
     const scrollToBottom = () => nextTick(() => {
-      if (dialogBodyRef.value) dialogBodyRef.value.scrollTop = dialogBodyRef.value.scrollHeight
+      const el = dialogBodyRef.value
+      if (!el) return
+      el.scrollTop = el.scrollHeight - el.clientHeight
     })
 
     const loadMessages = async (session) => {
       if (!session || !session.sessionId) return
       loadingMessages.value = true
       messageError.value = ''
-      const unreadCount = session.unreadCount || 0
+      const unreadCount = 0
       try {
-        const res = await getHistoryMessages({sessionId: session.sessionId, pageNo: 1, pageSize: 50})
+        const res = await getHistoryMessages({sessionId: session.sessionId, pageNo: 1, pageSize: 10})
         let list = res && Array.isArray(res.list) ? res.list : []
         // 后端按 send_time desc 返回，这里反转为时间从早到晚，最新消息在底部
         list = list.slice().reverse()
@@ -573,6 +576,10 @@ export default {
         }
 
         messagesMap.value[key] = mappedMessages
+
+        const pageNo = res && typeof res.pageNo === 'number' ? res.pageNo : 1
+        const pageTotal = res && typeof res.pageTotal === 'number' ? res.pageTotal : 1
+        sessionPageInfo.value[key] = {pageNo, pageTotal}
 
         nextTick(() => {
           if (unreadCount > 0) {
@@ -608,11 +615,98 @@ export default {
       }
     }
 
-    const activateSession = (id) => {
+    const loadMoreMessages = async (session) => {
+      if (!session || !session.sessionId) return
+      const key = session.id
+      const pageInfo = sessionPageInfo.value[key] || {}
+      const currentPage = pageInfo.pageNo || 1
+      const pageTotal = pageInfo.pageTotal || 1
+      if (currentPage >= pageTotal) return
+      if (loadingMessages.value) return
+
+      const container = dialogBodyRef.value
+      let oldHeight = 0
+      let oldScrollTop = 0
+      if (container) {
+        oldHeight = container.scrollHeight
+        oldScrollTop = container.scrollTop
+      }
+
+      loadingMessages.value = true
+      messageError.value = ''
+      const nextPage = currentPage + 1
+      try {
+        const res = await getHistoryMessages({sessionId: session.sessionId, pageNo: nextPage, pageSize: 10})
+        let list = res && Array.isArray(res.list) ? res.list : []
+        list = list.slice().reverse()
+        const selfId = currentUser.value && currentUser.value.userId
+        const mappedMessages = list.map(m => {
+          const isMine = !!(selfId && m.senderId === selfId)
+          const isImage = !!m.fileUrl && m.contentType === MESSAGE_TYPE.IMAGE
+          const isCooperationInvite = m.contentType === MESSAGE_TYPE.COOPERATION_INVITE
+          const isCooperationConfirm = m.contentType === MESSAGE_TYPE.COOPERATION_CONFIRM
+          return {
+            mine: isMine,
+            text: (isImage || isCooperationInvite || isCooperationConfirm) ? '' : (m.content || ''),
+            isImage,
+            imagePath: m.fileUrl || '',
+            isCooperationInvite,
+            isCooperationConfirm,
+            handled: false,
+            raw: m
+          }
+        })
+
+        const hasConfirmMessage = mappedMessages.some(m => m.isCooperationConfirm)
+        if (hasConfirmMessage) {
+          mappedMessages.forEach(m => {
+            if (m.isCooperationInvite) {
+              m.handled = true
+            }
+          })
+        }
+
+        const existing = messagesMap.value[key] || []
+        messagesMap.value[key] = [...mappedMessages, ...existing]
+
+        const pageNo = res && typeof res.pageNo === 'number' ? res.pageNo : nextPage
+        const total = res && typeof res.pageTotal === 'number' ? res.pageTotal : pageTotal
+        sessionPageInfo.value[key] = {pageNo, pageTotal: total}
+
+        nextTick(() => {
+          if (container) {
+            const newHeight = container.scrollHeight
+            container.scrollTop = newHeight - oldHeight + oldScrollTop
+          }
+        })
+      } catch (e) {
+        messageError.value = e.message || '消息加载失败'
+      } finally {
+        loadingMessages.value = false
+      }
+    }
+
+    const handleDialogScroll = () => {
+      const container = dialogBodyRef.value
+      if (!container) return
+      if (container.scrollTop > 20) return
+      if (loadingMessages.value) return
+      const session = activeSession.value
+      if (!session || !session.sessionId) return
+      const key = session.id
+      const pageInfo = sessionPageInfo.value[key] || {}
+      const currentPage = pageInfo.pageNo || 1
+      const pageTotal = pageInfo.pageTotal || 1
+      if (currentPage >= pageTotal) return
+      loadMoreMessages(session)
+    }
+
+    const activateSession = async (id) => {
       activeSessionId.value = id
       const session = sessions.value.find(s => s.id === id)
       if (session && session.sessionId) {
-        loadMessages(session)
+        await loadMessages(session)
+        scrollToBottom()
       } else {
         scrollToBottom()
       }
@@ -1027,7 +1121,18 @@ export default {
           } catch (e) {
           }
         }
-        scrollToBottom()
+
+        let shouldAutoScroll = true
+        const container = dialogBodyRef.value
+        if (container) {
+          const threshold = 60
+          const distanceToBottom = container.scrollHeight - (container.scrollTop + container.clientHeight)
+          shouldAutoScroll = distanceToBottom <= threshold
+        }
+
+        if (shouldAutoScroll) {
+          scrollToBottom()
+        }
       }
     }
 
@@ -1153,7 +1258,8 @@ export default {
       cooperationSent,
       canShowCooperationBtn,
       sendCooperationInvite,
-      handleAcceptCooperation
+      handleAcceptCooperation,
+      handleDialogScroll
     }
   }
 }
