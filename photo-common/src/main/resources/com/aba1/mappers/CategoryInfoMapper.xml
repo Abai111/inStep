@@ -9,6 +9,8 @@
         <id column="category_id" property="categoryId"/>
         <!--分类名称-->
         <result column="name" property="name"/>
+        <!--分类图片-->
+        <result column="image_path" property="imagePath"/>
     </resultMap>
 
 
@@ -17,7 +19,7 @@
         c
         .
         category_id
-        ,c.name
+        ,c.name,c.image_path
     </sql>
 
     <sql id="base_condition_filed">
@@ -26,6 +28,9 @@
         </if>
         <if test="query.name != null and query.name!=''">
             and c.name = #{query.name}
+        </if>
+        <if test="query.imagePath != null and query.imagePath!=''">
+            and c.image_path = #{query.imagePath}
         </if>
     </sql>
     <!-- 通用条件列-->
@@ -75,10 +80,16 @@
             <if test="bean.name != null">
                 name,
             </if>
+            <if test="bean.imagePath != null">
+                image_path,
+            </if>
         </trim>
         <trim prefix="values (" suffix=")" suffixOverrides=",">
             <if test="bean.name!=null">
                 #{bean.name},
+            </if>
+            <if test="bean.imagePath!=null">
+                #{bean.imagePath},
             </if>
         </trim>
     </insert>
@@ -93,6 +104,9 @@
             <if test="bean.name != null">
                 name,
             </if>
+            <if test="bean.imagePath != null">
+                image_path,
+            </if>
         </trim>
         <trim prefix="values (" suffix=")" suffixOverrides=",">
             <if test="bean.categoryId!=null">
@@ -101,11 +115,17 @@
             <if test="bean.name!=null">
                 #{bean.name},
             </if>
+            <if test="bean.imagePath!=null">
+                #{bean.imagePath},
+            </if>
         </trim>
         on DUPLICATE key update
         <trim prefix="" suffix="" suffixOverrides=",">
             <if test="bean.name!=null">
                 name = VALUES(name),
+            </if>
+            <if test="bean.imagePath!=null">
+                image_path = VALUES(image_path),
             </if>
         </trim>
     </insert>
@@ -114,11 +134,13 @@
     <insert id="insertBatch" parameterType="com.aba1.entity.po.CategoryInfo" useGeneratedKeys="true"
             keyProperty="categoryId">
         INSERT INTO category_info(
-        name
+        name,
+        image_path
         )values
         <foreach collection="list" item="item" separator=",">
             (
-            #{item.name}
+            #{item.name},
+            #{item.imagePath}
             )
         </foreach>
     </insert>
@@ -126,15 +148,18 @@
     <!-- 批量新增修改 （批量插入）-->
     <insert id="insertOrUpdateBatch" parameterType="com.aba1.entity.po.CategoryInfo">
         INSERT INTO category_info(
-        name
+        name,
+        image_path
         )values
         <foreach collection="list" item="item" separator=",">
             (
-            #{item.name}
+            #{item.name},
+            #{item.imagePath}
             )
         </foreach>
         on DUPLICATE key update
-        name = VALUES(name)
+        name = VALUES(name),
+        image_path = VALUES(image_path)
     </insert>
 
     <!--多条件修改-->
@@ -143,6 +168,9 @@
         <set>
             <if test="bean.name != null">
                 name = #{bean.name},
+            </if>
+            <if test="bean.imagePath != null">
+                image_path = #{bean.imagePath},
             </if>
         </set>
         <include refid="query_condition"/>
@@ -160,6 +188,9 @@
         <set>
             <if test="bean.name != null">
                 name = #{bean.name},
+            </if>
+            <if test="bean.imagePath != null">
+                image_path = #{bean.imagePath},
             </if>
         </set>
         where category_id=#{categoryId}

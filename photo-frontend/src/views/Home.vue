@@ -3,7 +3,12 @@
     <!-- 顶部导航栏 -->
     <header class="header">
       <div class="header-content">
-        <div class="header-left"></div>
+        <div class="header-left">
+          <div class="logo-section">
+            <img alt="logo" class="logo-icon" src="../static/icon/camera_icon_151980.svg">
+            <span class="platform-name">合拍</span>
+          </div>
+        </div>
         <div class="header-center">
           <div class="search-box">
             <input class="search-input" placeholder="搜索内容" type="text"/>
@@ -127,7 +132,7 @@
             <span class="nav-text">创作者中心</span>
           </a>
         </nav>
-        <button class="publish-btn">
+        <button class="publish-btn" @click="goPublish">
           <span class="publish-icon">+</span>
           <span>发布内容</span>
         </button>
@@ -286,9 +291,17 @@
                 :key="category.categoryId"
                 class="category-item"
             >
-              <span class="category-name">{{ category.name }}</span>
+              <div class="category-info">
+                <div class="category-image">
+                  <img v-if="category.imagePath" :src="getImageSrc(category.imagePath)" alt="分类图片"
+                       @error="$event.target.style.display='none'">
+                  <div v-else class="category-placeholder">{{ category.name.charAt(0) }}</div>
+                </div>
+                <span class="category-name">{{ category.name }}</span>
+              </div>
               <button :class="['view-btn', { active: selectedCategoryId === category.categoryId }]"
-                      @click="selectCategory(category.categoryId)">查看
+                      @click="selectCategory(category.categoryId)">
+                {{ selectedCategoryId === category.categoryId ? '取消' : '查看' }}
               </button>
             </li>
           </ul>
@@ -317,7 +330,7 @@ export default {
     const loading = ref(false)
     const noMore = ref(false)
     const pageNo = ref(1)
-    const pageSize = ref(15)
+    const pageSize = ref(10)
     const contentMainRef = ref(null)
     const listScrollTop = ref(0)
     const wantedScrollTop = ref(0)
@@ -552,6 +565,13 @@ export default {
       }
     }
 
+    // 获取图片 URL
+    const getImageSrc = (path) => {
+      if (!path) return ''
+      // 使用 web 模块的文件服务
+      return `/web/file/getResource/${path}`
+    }
+
     // 加载分类列表
     const loadCategoryList = async () => {
       try {
@@ -631,6 +651,18 @@ export default {
       if (selectedCategoryId.value === nextId) return
       selectedCategoryId.value = nextId
 
+      // 无论当前是否在详情页，点击分类后都回到列表视图
+      if (detailPostId.value) {
+        detailPostId.value = null
+        // 移除 URL 中的 postId，避免刷新后又进入详情
+        try {
+          const url = new URL(window.location.href)
+          url.searchParams.delete('postId')
+          window.history.pushState({}, '', url.toString())
+        } catch (e) {
+        }
+      }
+
       if (wantedMode.value) {
         // 招募模式下使用分类筛选招募列表
         wantedList.value = []
@@ -658,6 +690,14 @@ export default {
       detailPostId.value = postId
       // 进入详情后回到顶部，便于从图片开始浏览
       if (el) el.scrollTo({top: 0, behavior: 'auto'})
+
+      // 将当前帖子ID写入URL，便于从其他页面返回时恢复到详情页
+      try {
+        const url = new URL(window.location.href)
+        url.searchParams.set('postId', String(postId))
+        window.history.pushState({}, '', url.toString())
+      } catch (e) {
+      }
     }
 
     const closeDetail = () => {
@@ -829,18 +869,25 @@ export default {
 
     const goCreatorCenter = () => window.location.href = '/creatorCenter'
 
+    const goPublish = () => window.location.href = '/publish'
+
     onMounted(async () => {
       loadCategoryList()
 
-      // 根据 URL 决定默认模块
+      // 根据 URL 决定默认模块和是否直接进入帖子详情
       try {
         const params = new URLSearchParams(window.location.search)
         const wantedModeQuery = params.get('wantedMode')
+        const postIdFromUrl = params.get('postId')
+
         if (wantedModeQuery === '1') {
           wantedMode.value = true
           loadWantedList(true)
         } else {
           loadPostList(true)
+          if (postIdFromUrl) {
+            detailPostId.value = Number(postIdFromUrl)
+          }
         }
       } catch (e) {
         loadPostList(true)
@@ -905,6 +952,7 @@ export default {
       toggleUserMenu,
       goProfile,
       goCreatorCenter,
+      goPublish,
       goHomeList,
       goWantedList,
       openWantedDetail,
@@ -931,6 +979,7 @@ export default {
       switchTab,
       selectCategory,
       openDetail,
+      getImageSrc,
       closeDetail,
       sendCode,
       submitLogin,
@@ -957,14 +1006,14 @@ export default {
 .header {
   background-color: #fff;
   border-bottom: 1px solid #e0e0e0;
-  padding: 12px 0;
+  padding: 13px 0;
   position: sticky;
   top: 0;
   z-index: 100;
 }
 
 .header-content {
-  max-width: 1200px;
+  max-width: 1440px;
   margin: 0 auto;
   display: flex;
   align-items: center;
@@ -973,7 +1022,26 @@ export default {
 }
 
 .header-left {
-  width: 200px;
+  width: 240px;
+}
+
+.logo-section {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.logo-icon {
+  width: 42px;
+  height: 42px;
+  filter: brightness(0) saturate(100%) invert(7%) sepia(7%) saturate(1843%) hue-rotate(169deg) brightness(97%) contrast(93%);
+}
+
+.platform-name {
+  font-size: 26px;
+  font-weight: 700;
+  color: #14191e;
 }
 
 .header-center {
@@ -990,10 +1058,10 @@ export default {
 
 .search-input {
   width: 100%;
-  padding: 8px 40px 8px 16px;
+  padding: 9px 44px 9px 18px;
   border: 1px solid #e0e0e0;
-  border-radius: 20px;
-  font-size: 14px;
+  border-radius: 22px;
+  font-size: 15px;
   outline: none;
 }
 
@@ -1019,7 +1087,7 @@ export default {
 }
 
 .header-right {
-  width: 200px;
+  width: 240px;
   display: flex;
   justify-content: flex-end;
 }
@@ -1039,16 +1107,17 @@ export default {
 }
 
 .user-avatar {
-  width: 32px;
-  height: 32px;
+  width: 35px;
+  height: 35px;
   border-radius: 50%;
   background-color: #e0e0e0;
   flex-shrink: 0;
 }
 
 .username {
-  font-size: 14px;
-  color: #333;
+  font-size: 15px;
+  color: #14191e;
+  font-weight: 600;
 }
 
 .message-icon {
@@ -1068,17 +1137,17 @@ export default {
 }
 
 .message-icon svg {
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
 }
 
 .login-btn {
-  padding: 6px 14px;
-  background-color: #333;
+  padding: 7px 15px;
+  background: #333;
   color: #fff;
   border: none;
-  border-radius: 6px;
-  font-size: 14px;
+  border-radius: 7px;
+  font-size: 15px;
   cursor: pointer;
 }
 
@@ -1161,7 +1230,7 @@ export default {
 .primary-btn {
   width: 100%;
   height: 40px;
-  background: #333;
+  background: linear-gradient(to top right, #43484d 0%, #2a2d30 50%, #111 100%);
   color: #fff;
   border: none;
   border-radius: 6px;
@@ -1204,7 +1273,7 @@ export default {
 }
 
 .main-content {
-  max-width: 1200px;
+  max-width: 1440px;
   margin: 20px auto;
   display: flex;
   gap: 20px;
@@ -1212,7 +1281,7 @@ export default {
 }
 
 .sidebar-left {
-  width: 200px;
+  width: 240px;
   background-color: #fff;
   border-radius: 8px;
   padding: 20px;
@@ -1279,7 +1348,7 @@ export default {
 .publish-btn {
   width: 100%;
   padding: 12px;
-  background-color: #333;
+  background: linear-gradient(to top right, #43484d 0%, #2a2d30 50%, #111 100%);
   color: #fff;
   border: none;
   border-radius: 6px;
@@ -1289,12 +1358,13 @@ export default {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  transition: background-color 0.2s;
+  transition: opacity 0.2s;
 }
 
 .publish-btn:hover {
-  background-color: #555;
+  opacity: 0.85;
 }
+
 
 .publish-icon {
   font-size: 18px;
@@ -1309,6 +1379,13 @@ export default {
   max-height: calc(100vh - 120px);
   overflow-y: auto;
   overflow-x: hidden;
+  /* 隐藏滚动条 */
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* IE/Edge */
+}
+
+.content-main::-webkit-scrollbar {
+  display: none; /* Chrome/Safari/Webkit */
 }
 
 .tabs {
@@ -1381,14 +1458,21 @@ export default {
 .post-list {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  background: #fff;
 }
 
 .post-card {
-  padding: 20px;
-  background-color: #fafafa;
-  border-radius: 8px;
-  border: 1px solid #e0e0e0;
+  padding: 20px 20px;
+  cursor: pointer;
+  border-bottom: 4px solid #f5f5f5;
+  margin-left: -20px;
+  margin-right: -20px;
+  padding-left: 40px;
+  padding-right: 40px;
+}
+
+.post-card:last-child {
+  border-bottom: none;
 }
 
 .post-header {
@@ -1704,7 +1788,7 @@ export default {
 }
 
 .sidebar-right {
-  width: 280px;
+  width: 336px;
   background-color: #fff;
   border-radius: 8px;
   padding: 20px;
@@ -1742,28 +1826,59 @@ export default {
   border-bottom: none;
 }
 
+.category-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+}
+
+.category-image {
+  width: 50px;
+  height: 50px;
+  border-radius: 6px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.category-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.category-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #e0f2fe 0%, #bae6fd 100%);
+  color: #0284c7;
+  font-size: 16px;
+  font-weight: bold;
+}
+
 .category-name {
   font-size: 14px;
   color: #333;
 }
 
 .view-btn {
-  padding: 4px 12px;
-  background-color: #333;
+  padding: 6px 16px;
+  background: linear-gradient(to top right, #43484d 0%, #2a2d30 50%, #111 100%);
   color: #fff;
   border: none;
   border-radius: 4px;
-  font-size: 12px;
+  font-size: 13px;
   cursor: pointer;
-  transition: background-color 0.2s;
-}
-
-.view-btn:hover {
-  background-color: #555;
+  transition: color 0.2s;
 }
 
 .view-btn.active {
-  background-color: #111;
+  background: #999;
+  color: #fff;
+  border: none;
 }
 
 /* Toast 居中遮罩与外观 */

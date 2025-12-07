@@ -4,7 +4,12 @@
     <header class="header">
       <div class="header-content">
         <div class="header-left">
-          <div class="page-title">创作者中心</div>
+          <div class="logo-section">
+            <img alt="logo" class="logo-icon" src="../static/icon/camera_icon_151980.svg">
+            <span class="platform-name">合拍</span>
+            <span class="divider">|</span>
+            <span class="page-title">创作者中心</span>
+          </div>
         </div>
         <div class="header-center">
           <!-- 创作者中心不需要搜索框 -->
@@ -415,14 +420,14 @@ export default {
 .header {
   background-color: #fff;
   border-bottom: 1px solid #e0e0e0;
-  padding: 12px 0;
+  padding: 13px 0;
   position: sticky;
   top: 0;
   z-index: 100;
 }
 
 .header-content {
-  max-width: 1200px;
+  max-width: 1440px;
   margin: 0 auto;
   display: flex;
   align-items: center;
@@ -431,13 +436,39 @@ export default {
 }
 
 .header-left {
-  width: 200px;
+  width: 240px;
+}
+
+.logo-section {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.logo-icon {
+  width: 42px;
+  height: 42px;
+  filter: brightness(0) saturate(100%) invert(7%) sepia(7%) saturate(1843%) hue-rotate(169deg) brightness(97%) contrast(93%);
+}
+
+.platform-name {
+  font-size: 26px;
+  font-weight: 700;
+  color: #14191e;
+}
+
+.divider {
+  font-size: 24px;
+  color: #e0e0e0;
+  font-weight: 300;
+  margin: 0 4px;
 }
 
 .page-title {
   font-size: 18px;
-  font-weight: bold;
-  color: #333;
+  font-weight: 600;
+  color: #14191e;
 }
 
 .header-center {
@@ -446,7 +477,7 @@ export default {
 }
 
 .header-right {
-  width: 200px;
+  width: 240px;
   display: flex;
   justify-content: flex-end;
 }
@@ -475,7 +506,8 @@ export default {
 
 .username {
   font-size: 14px;
-  color: #333;
+  color: #14191e;
+  font-weight: 600;
 }
 
 .message-icon {
@@ -520,7 +552,7 @@ export default {
 
 /* Main Content - Consistent with Home.vue */
 .main-content {
-  max-width: 1200px;
+  max-width: 1440px;
   margin: 20px auto;
   display: flex;
   gap: 20px;
@@ -528,7 +560,7 @@ export default {
 }
 
 .sidebar-left {
-  width: 200px;
+  width: 240px;
   background-color: #fff;
   border-radius: 8px;
   padding: 20px;
@@ -589,7 +621,7 @@ export default {
 .publish-btn {
   width: 100%;
   padding: 12px;
-  background-color: #333;
+  background: linear-gradient(to top right, #43484d 0%, #2a2d30 50%, #111 100%);
   color: #fff;
   border: none;
   border-radius: 6px;
@@ -599,11 +631,11 @@ export default {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  transition: background-color 0.2s;
+  transition: opacity 0.2s;
 }
 
 .publish-btn:hover {
-  background-color: #555;
+  opacity: 0.85;
 }
 
 .publish-icon {

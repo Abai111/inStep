@@ -3,7 +3,12 @@
     <!-- 顶部导航栏（风格对齐 Home） -->
     <header class="header">
       <div class="header-content">
-        <div class="header-left"></div>
+        <div class="header-left">
+          <div class="logo-section">
+            <img alt="logo" class="logo-icon" src="../static/icon/camera_icon_151980.svg">
+            <span class="platform-name">合拍</span>
+          </div>
+        </div>
         <div class="header-center">
           <div class="search-box">
             <input v-model="searchText" class="search-input" placeholder="搜索聊天/用户" type="text"/>
@@ -1275,14 +1280,14 @@ export default {
 .header {
   background-color: #fff;
   border-bottom: 1px solid #e0e0e0;
-  padding: 12px 0;
+  padding: 13px 0;
   position: sticky;
   top: 0;
   z-index: 100;
 }
 
 .header-content {
-  max-width: 1200px;
+  max-width: 1440px;
   margin: 0 auto;
   display: flex;
   align-items: center;
@@ -1291,7 +1296,26 @@ export default {
 }
 
 .header-left {
-  width: 200px;
+  width: 240px;
+}
+
+.logo-section {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.logo-icon {
+  width: 42px;
+  height: 42px;
+  filter: brightness(0) saturate(100%) invert(7%) sepia(7%) saturate(1843%) hue-rotate(169deg) brightness(97%) contrast(93%);
+}
+
+.platform-name {
+  font-size: 26px;
+  font-weight: 700;
+  color: #14191e;
 }
 
 .header-center {
@@ -1308,10 +1332,10 @@ export default {
 
 .search-input {
   width: 100%;
-  padding: 8px 40px 8px 16px;
+  padding: 9px 44px 9px 18px;
   border: 1px solid #e0e0e0;
-  border-radius: 20px;
-  font-size: 14px;
+  border-radius: 22px;
+  font-size: 15px;
   outline: none;
 }
 
@@ -1337,7 +1361,7 @@ export default {
 }
 
 .header-right {
-  width: 200px;
+  width: 240px;
   display: flex;
   justify-content: flex-end;
 }
@@ -1376,7 +1400,8 @@ export default {
 
 .username {
   font-size: 14px;
-  color: #333;
+  color: #14191e;
+  font-weight: 600;
 }
 
 .message-icon {
@@ -1426,7 +1451,7 @@ export default {
 
 /* 主体区域与左侧导航，与 Home 一致 */
 .chat-main {
-  max-width: 1200px;
+  max-width: 1440px;
   margin: 20px auto;
   display: flex;
   gap: 20px;
@@ -1434,7 +1459,7 @@ export default {
 }
 
 .sidebar-left {
-  width: 200px;
+  width: 240px;
   background-color: #fff;
   border-radius: 8px;
   padding: 20px;
@@ -1839,23 +1864,21 @@ export default {
   padding: 0 10px;
   background: #f5f5f5;
   border: 1px solid #e0e0e0;
-  border-radius: 6px;
-  font-size: 13px;
   cursor: pointer;
 }
 
 .send-btn {
-  padding: 0 16px;
+  padding: 0 17.6px;
   background: #333;
   color: #fff;
   border: none;
-  border-radius: 6px;
+  border-radius: 6.6px;
   cursor: pointer;
 }
 
 /* 合作邀请按钮 */
 .cooperation-invite-btn {
-  padding: 0 12px;
+  padding: 0 13.2px;
   background: #333;
   color: #fff;
   border: none;
@@ -1883,8 +1906,8 @@ export default {
   background: #fafafa;
   border: 1px solid #e0e0e0;
   border-radius: 8px;
-  min-width: 200px;
-  max-width: 280px;
+  min-width: 240px;
+  max-width: 336px;
 }
 
 .cooperation-card.invite {

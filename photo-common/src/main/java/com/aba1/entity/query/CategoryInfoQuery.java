@@ -19,6 +19,11 @@ public class CategoryInfoQuery extends BaseParam {
 
     private String nameFuzzy;
 
+    /**
+     * 分类图片路径
+     */
+    private String imagePath;
+
     public Integer getCategoryId() {
         return this.categoryId;
     }
@@ -41,6 +46,14 @@ public class CategoryInfoQuery extends BaseParam {
 
     public void setNameFuzzy(String nameFuzzy) {
         this.nameFuzzy = nameFuzzy;
+    }
+
+    public String getImagePath() {
+        return imagePath;
+    }
+
+    public void setImagePath(String imagePath) {
+        this.imagePath = imagePath;
     }
 
 }

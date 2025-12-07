@@ -61,7 +61,7 @@ public class PostInfoServiceImpl implements PostInfoService {
     @Override
     public PaginationResultVO<PostInfoVO> findListByPage(PostInfoQuery param) {
         int count = this.findCountByParam(param);
-        int pageSize = param.getPageSize() == null ? PageSize.SIZE15.getSize() : param.getPageSize();
+        int pageSize = param.getPageSize() == null ? PageSize.SIZE10.getSize() : param.getPageSize();
 
         SimplePage page = new SimplePage(param.getPageNo(), count, pageSize);
         param.setSimplePage(page);

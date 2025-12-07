@@ -67,7 +67,12 @@ public class AccountController extends ABaseController {
             }
             String token = redisComponent.saveTokenInfo4Admin(account);
             saveToken2Cookie(response, token);
-            return getSuccessResponseVO(account);
+
+            // 返回 token 和 account
+            Map<String, String> result = new HashMap<>();
+            result.put("token", token);
+            result.put("account", account);
+            return getSuccessResponseVO(result);
         } finally {
             redisUtils.delete(Constants.REDIS_KEY_IMG_CODE + checkCodeKey);
             Cookie[] cookies = request.getCookies();

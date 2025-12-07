@@ -3,16 +3,18 @@ package com.aba1.service.impl;
 import com.aba1.entity.enums.PageSize;
 import com.aba1.entity.po.CategoryInfo;
 import com.aba1.entity.query.CategoryInfoQuery;
+import com.aba1.entity.query.PostInfoQuery;
 import com.aba1.entity.query.SimplePage;
 import com.aba1.entity.vo.PaginationResultVO;
+import com.aba1.exception.BusinessException;
 import com.aba1.mappers.CategoryInfoMapper;
+import com.aba1.mappers.PostInfoMapper;
 import com.aba1.service.CategoryInfoService;
 import com.aba1.utils.StringTools;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
 import java.util.List;
-
 
 /**
  * 分类表 业务接口实现
@@ -22,6 +24,9 @@ public class CategoryInfoServiceImpl implements CategoryInfoService {
 
     @Resource
     private CategoryInfoMapper<CategoryInfo, CategoryInfoQuery> categoryInfoMapper;
+
+    @Resource
+    private PostInfoMapper postInfoMapper;
 
     /**
      * 根据条件查询列表
@@ -123,6 +128,13 @@ public class CategoryInfoServiceImpl implements CategoryInfoService {
      */
     @Override
     public Integer deleteCategoryInfoByCategoryId(Integer categoryId) {
+        // 检查该分类下是否有帖子
+        PostInfoQuery query = new PostInfoQuery();
+        query.setCategoryId(categoryId);
+        Integer postCount = postInfoMapper.selectCount(query);
+        if (postCount != null && postCount > 0) {
+            throw new BusinessException("该分类下存在 " + postCount + " 个帖子，无法删除");
+        }
         return this.categoryInfoMapper.deleteByCategoryId(categoryId);
     }
 }

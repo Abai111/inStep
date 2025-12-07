@@ -247,11 +247,11 @@
         where config_key = #{configKey}
     </delete>
 
-    <!-- 根据PrimaryKey获取对象-->
+    <!-- 根据ConfigKey获取对象-->
     <select id="selectByConfigKey" resultMap="base_result_map">
         select
         <include refid="base_column_list"/>
-        from base_config b where config_key=#{configKey}
+        from base_config b where b.config_key=#{configKey}
     </select>
 
 </mapper>

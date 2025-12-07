@@ -19,6 +19,11 @@ public class CategoryInfo implements Serializable {
      */
     private String name;
 
+    /**
+     * 分类图片路径
+     */
+    private String imagePath;
+
     public Integer getCategoryId() {
         return this.categoryId;
     }
@@ -35,8 +40,16 @@ public class CategoryInfo implements Serializable {
         this.name = name;
     }
 
+    public String getImagePath() {
+        return imagePath;
+    }
+
+    public void setImagePath(String imagePath) {
+        this.imagePath = imagePath;
+    }
+
     @Override
     public String toString() {
-        return "分类id:" + (categoryId == null ? "空" : categoryId) + "，分类名称:" + (name == null ? "空" : name);
+        return "分类id:" + (categoryId == null ? "空" : categoryId) + "，分类名称:" + (name == null ? "空" : name) + "，分类图片路径:" + (imagePath == null ? "空" : imagePath);
     }
 }

@@ -2,16 +2,10 @@
   <div class="profile-container">
     <header class="header">
       <div class="header-content">
-        <div class="header-left"></div>
-        <div class="header-center">
-          <div class="search-box">
-            <input class="search-input" placeholder="搜索内容" type="text"/>
-            <span class="search-icon">
-              <svg fill="none" height="16" viewBox="0 0 16 16" width="16" xmlns="http://www.w3.org/2000/svg">
-                <circle cx="7" cy="7" r="5" stroke="currentColor" stroke-width="1.5"/>
-                <path d="M11 11L14 14" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"/>
-              </svg>
-            </span>
+        <div class="header-left">
+          <div class="logo-section">
+            <img alt="logo" class="logo-icon" src="../static/icon/camera_icon_151980.svg">
+            <span class="platform-name">合拍</span>
           </div>
         </div>
         <div class="header-right">
@@ -167,6 +161,9 @@
         </div>
 
         <div v-else class="profile-wrapper">
+          <div class="profile-top-bar">
+            <button class="profile-back-btn" type="button" @click="goBack">&lt; 返回</button>
+          </div>
           <div ref="scrollAreaRef" class="profile-scroll-area" @scroll="handleMainScroll">
             <!-- 用户信息头部 -->
             <div class="profile-header">
@@ -763,6 +760,17 @@ export default {
     watch(() => props.userId, loadData, {immediate: true})
 
     const goHomeLogin = () => window.location.href = '/'
+    const goBack = () => {
+      try {
+        if (window.history.length > 1) {
+          window.history.back()
+        } else {
+          window.location.href = '/'
+        }
+      } catch (e) {
+        window.location.href = '/'
+      }
+    }
     const goHomeCommunity = () => window.location.href = '/'
     const goHomeWanted = () => window.location.href = '/?wantedMode=1'
     const goCreatorCenter = () => window.location.href = '/creatorCenter'
@@ -796,6 +804,7 @@ export default {
       goProfile,
       openChatIcon,
       openWantedDetail,
+      goBack,
       showFollowList,
       followTab,
       followList,
@@ -830,19 +839,51 @@ export default {
 
 <style scoped>
 .profile-wrapper {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: calc(100vh - 100px);
   background: #fff;
   border-radius: 8px;
   overflow: hidden;
-  position: relative;
+}
+
+.profile-top-bar {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  padding: 12px 16px;
+  background-color: #fff;
+}
+
+.profile-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 14px;
+  font-size: 14px;
+  color: #111;
+  background-color: #f5f5f5;
+  border: 1px solid #e0e0e0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.profile-back-btn:hover {
+  background-color: #ececec;
 }
 
 .profile-scroll-area {
   flex: 1;
   overflow-y: auto;
   padding-bottom: 20px;
+  -ms-overflow-style: none; /* IE and Edge */
+  scrollbar-width: none; /* Firefox */
+}
+
+/* 隐藏 .profile-scroll-area 的滚动条 */
+.profile-scroll-area::-webkit-scrollbar {
+  display: none;
 }
 
 .bottom-action-bar {
@@ -1062,14 +1103,14 @@ export default {
 .header {
   background-color: #fff;
   border-bottom: 1px solid #e0e0e0;
-  padding: 12px 0;
+  padding: 13px 0;
   position: sticky;
   top: 0;
   z-index: 100;
 }
 
 .header-content {
-  max-width: 1200px;
+  max-width: 1440px;
   margin: 0 auto;
   display: flex;
   justify-content: space-between;
@@ -1077,7 +1118,26 @@ export default {
 }
 
 .header-left {
-  width: 200px;
+  width: 240px;
+}
+
+.logo-section {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.logo-icon {
+  width: 42px;
+  height: 42px;
+  filter: brightness(0) saturate(100%) invert(7%) sepia(7%) saturate(1843%) hue-rotate(169deg) brightness(97%) contrast(93%);
+}
+
+.platform-name {
+  font-size: 26px;
+  font-weight: 700;
+  color: #14191e;
 }
 
 .header-center {
@@ -1087,7 +1147,7 @@ export default {
 }
 
 .header-right {
-  width: 200px;
+  width: 240px;
   display: flex;
   justify-content: flex-end;
 }
@@ -1095,15 +1155,15 @@ export default {
 .search-box {
   position: relative;
   width: 100%;
-  max-width: 500px;
+  max-width: 550px;
 }
 
 .search-input {
   width: 100%;
-  padding: 8px 40px 8px 16px;
+  padding: 9px 44px 9px 18px;
   border: 1px solid #e0e0e0;
-  border-radius: 20px;
-  outline: none;
+  border-radius: 22px;
+  font-size: 15px;
 }
 
 .search-icon {
@@ -1166,16 +1226,16 @@ export default {
 }
 
 .login-btn {
-  padding: 6px 14px;
+  padding: 7px 15px;
   background: #333;
   color: #fff;
   border: none;
-  border-radius: 6px;
+  border-radius: 7px;
   cursor: pointer;
 }
 
 .main-content {
-  max-width: 1200px;
+  max-width: 1440px;
   margin: 20px auto;
   display: flex;
   gap: 20px;
@@ -1183,7 +1243,7 @@ export default {
 }
 
 .sidebar-left {
-  width: 200px;
+  width: 240px;
   background-color: #fff;
   border-radius: 8px;
   padding: 20px;
@@ -1207,32 +1267,69 @@ export default {
   color: #333;
   text-decoration: none;
   border-radius: 6px;
+  transition: background-color 0.2s;
 }
 
 .nav-item:hover {
   background-color: #f5f5f5;
 }
 
+/* 选中态样式 */
+.nav-item.active {
+  background-color: #f7f7f7;
+}
+
+.nav-item.active .nav-text {
+  color: #111;
+  font-weight: 600;
+}
+
+.nav-item.active .nav-icon {
+  color: #333;
+}
+
 .nav-icon {
-  width: 20px;
-  height: 20px;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
+  width: 20px;
+  height: 20px;
+  color: #666;
+  flex-shrink: 0;
+}
+
+.nav-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.nav-text {
+  font-size: 14px;
 }
 
 .publish-btn {
   width: 100%;
   padding: 12px;
-  background: #333;
+  background: linear-gradient(to top right, #43484d 0%, #2a2d30 50%, #111 100%);
   color: #fff;
   border: none;
   border-radius: 6px;
+  font-size: 14px;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
+  transition: opacity 0.2s;
+}
+
+.publish-btn:hover {
+  opacity: 0.85;
+}
+
+.publish-icon {
+  font-size: 18px;
+  font-weight: bold;
 }
 
 .content-main {
@@ -1241,7 +1338,15 @@ export default {
   border-radius: 8px;
   /* padding: 20px; Remove padding to allow full width lines */
   padding-bottom: 20px;
-  overflow: hidden; /* Ensure rounded corners clip content */
+  overflow-y: auto; /* 允许垂直滚动 */
+  overflow-x: hidden; /* 隐藏水平滚动条 */
+  -ms-overflow-style: none; /* IE and Edge */
+  scrollbar-width: none; /* Firefox */
+}
+
+/* 隐藏 Webkit 浏览器的滚动条 */
+.content-main::-webkit-scrollbar {
+  display: none;
 }
 
 .profile-header {
@@ -1765,6 +1870,13 @@ export default {
 .follow-list {
   flex: 1;
   overflow-y: auto;
+  -ms-overflow-style: none; /* IE and Edge */
+  scrollbar-width: none; /* Firefox */
+}
+
+/* 隐藏 .follow-list 的滚动条 */
+.follow-list::-webkit-scrollbar {
+  display: none;
 }
 
 .follow-item {
@@ -1786,10 +1898,10 @@ export default {
   flex: 1;
 }
 
-.follow-name {
-  font-size: 15px;
-  color: #333;
-  font-weight: 500;
+.follow-username {
+  font-size: 14px;
+  color: #14191e;
+  font-weight: 600;
   margin-bottom: 4px;
 }
 

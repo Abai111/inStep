@@ -11,7 +11,7 @@ export default defineConfig({
                 target: 'http://localhost:7071',
                 changeOrigin: true
             },
-            '/admin': {
+            '/admin/': {
                 target: 'http://localhost:7070',
                 changeOrigin: true
             }

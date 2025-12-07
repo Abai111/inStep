@@ -6,13 +6,6 @@
         <span>‹</span>
         <span>返回</span>
       </button>
-      <button aria-label="分享" class="top-btn share-btn">
-        <svg fill="none" height="18" viewBox="0 0 24 24" width="18" xmlns="http://www.w3.org/2000/svg">
-          <path d="M12 16v-8m0 0l-4 4m4-4l4 4" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"
-                stroke-width="1.8"/>
-          <path d="M6 20h12a2 2 0 0 0 2-2v-3" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"/>
-        </svg>
-      </button>
     </div>
 
     <!-- 中间可滚动区域：帖子详情 + 评论 -->
@@ -96,6 +89,10 @@
             </div>
           </div>
         </div>
+
+        <!-- 加载状态 -->
+        <div v-if="commentLoading" class="loading-more">加载中...</div>
+        <div v-if="!commentLoading && commentNoMore && comments.length > 0" class="no-more">没有更多评论了</div>
       </section>
     </div>
 
@@ -143,7 +140,7 @@
 </template>
 
 <script>
-import {computed, onMounted, ref, watch} from 'vue'
+import {computed, onMounted, onUnmounted, ref, watch} from 'vue'
 import {getPostDetail} from '../api/post'
 import {loadComment, loadMoreChildComments, postComment} from '../api/comment'
 import {cancelFocus, focusUser, isFocus} from '../api/userCenter'
@@ -163,6 +160,9 @@ export default {
     const commentTotal = ref(0)
     const comments = ref([])
     const orderType = ref(0) // 0 热度，1 时间
+    const commentPageNo = ref(1)
+    const commentLoading = ref(false)
+    const commentNoMore = ref(false)
 
     const scrollAreaRef = ref(null)
     const isFocused = ref(false) // 是否已关注
@@ -191,8 +191,19 @@ export default {
     }
 
     const goProfile = (userId) => {
-      if (userId) {
-        window.location.href = `/?userId=${userId}`
+      if (!userId) return
+      const postId = props.postId
+      try {
+        const url = new URL(window.location.origin + '/')
+        url.searchParams.set('userId', String(userId))
+        if (postId) {
+          url.searchParams.set('postId', String(postId))
+        }
+        window.location.href = url.toString()
+      } catch (e) {
+        let href = `/?userId=${userId}`
+        if (postId) href += `&postId=${postId}`
+        window.location.href = href
       }
     }
 
@@ -276,15 +287,43 @@ export default {
       }
     }
 
-    const fetchComments = async () => {
-      const res = await loadComment({postId: props.postId, pageNo: 1, orderType: orderType.value})
-      const data = res?.data || res
-      if (data && data.commentData) {
-        commentTotal.value = data.commentData.totalCount || 0
-        comments.value = (data.commentData.list || []).map(it => ({...it}))
-        // 解析评论的点赞状态
-        parseCommentActions(data.userActionList || [])
+    const fetchComments = async (isRefresh = true) => {
+      if (commentLoading.value) return
+      commentLoading.value = true
+
+      try {
+        const pageNo = isRefresh ? 1 : commentPageNo.value
+        const res = await loadComment({postId: props.postId, pageNo, orderType: orderType.value})
+        const data = res?.data || res
+
+        if (data && data.commentData) {
+          commentTotal.value = data.commentData.totalCount || 0
+          const newComments = (data.commentData.list || []).map(it => ({...it}))
+
+          if (isRefresh) {
+            comments.value = newComments
+            commentPageNo.value = 2 // 下一页从第2页开始
+            commentNoMore.value = false
+          } else {
+            comments.value = comments.value.concat(newComments)
+            commentPageNo.value += 1 // 加载完成后指向下一页
+          }
+
+          // 检查是否还有更多
+          const pageTotal = data.commentData.pageTotal || 1
+          commentNoMore.value = pageNo >= pageTotal
+
+          // 解析评论的点赞状态
+          parseCommentActions(data.userActionList || [])
+        }
+      } finally {
+        commentLoading.value = false
       }
+    }
+
+    const loadMoreComments = () => {
+      if (commentLoading.value || commentNoMore.value) return
+      fetchComments(false)
     }
 
     // 解析评论点赞状态
@@ -371,7 +410,23 @@ export default {
     const switchOrder = (type) => {
       if (orderType.value === type) return
       orderType.value = type
-      fetchComments()
+      commentPageNo.value = 1
+      commentNoMore.value = false
+      fetchComments(true)
+    }
+
+    const handleScroll = () => {
+      const container = scrollAreaRef.value
+      if (!container) return
+
+      const scrollTop = container.scrollTop
+      const scrollHeight = container.scrollHeight
+      const clientHeight = container.clientHeight
+
+      // 距离底部100px时触发加载
+      if (scrollTop + clientHeight >= scrollHeight - 100) {
+        loadMoreComments()
+      }
     }
 
     // 滑动切换
@@ -390,12 +445,26 @@ export default {
 
     onMounted(() => {
       fetchDetail()
-      fetchComments()
+      fetchComments(true)
+
+      // 添加滚动监听
+      if (scrollAreaRef.value) {
+        scrollAreaRef.value.addEventListener('scroll', handleScroll)
+      }
+    })
+
+    onUnmounted(() => {
+      // 移除滚动监听
+      if (scrollAreaRef.value) {
+        scrollAreaRef.value.removeEventListener('scroll', handleScroll)
+      }
     })
 
     watch(() => props.postId, () => {
+      commentPageNo.value = 1
+      commentNoMore.value = false
       fetchDetail()
-      fetchComments()
+      fetchComments(true)
       if (scrollAreaRef.value) scrollAreaRef.value.scrollTo({top: 0})
     })
 
@@ -540,6 +609,8 @@ export default {
       commentTotal,
       comments,
       orderType,
+      commentLoading,
+      commentNoMore,
       scrollAreaRef,
       isFocused,
       focusStatus,
@@ -595,27 +666,42 @@ export default {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 20px;
+  padding: 12px 16px;
   background: #fff;
-  border-bottom: 1px solid #eee;
   z-index: 100;
 }
 
 .top-btn {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 4px 10px;
-  border: 1px solid #eee;
-  border-radius: 8px;
-  background: #fff;
+  border: none;
+  background: transparent;
   color: #333;
   cursor: pointer;
-  font-size: 13px;
+  font-size: 14px;
 }
 
-.top-btn:hover {
-  background: #f7f7f7;
+.back-btn {
+  padding: 6px 14px;
+  background-color: #f5f5f5;
+  border: 1px solid #e0e0e0;
+  border-radius: 6px;
+}
+
+.back-btn:hover {
+  background-color: #ececec;
+}
+
+.share-btn {
+  padding: 6px;
+  border-radius: 50%;
+  background-color: #f5f5f5;
+  border: 1px solid #e0e0e0;
+}
+
+.share-btn:hover {
+  background-color: #ececec;
 }
 
 /* 中间可滚动区域 */
@@ -624,6 +710,13 @@ export default {
   overflow-y: auto;
   overflow-x: hidden;
   background: #f5f5f5;
+  /* 隐藏滚动条 */
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* IE/Edge */
+}
+
+.detail-scroll-area::-webkit-scrollbar {
+  display: none; /* Chrome/Safari/Webkit */
 }
 
 /* 图片轮播 */
@@ -817,6 +910,20 @@ export default {
 .comment-list {
   display: flex;
   flex-direction: column;
+}
+
+.loading-more {
+  padding: 16px;
+  text-align: center;
+  color: #999;
+  font-size: 14px;
+}
+
+.no-more {
+  padding: 16px;
+  text-align: center;
+  color: #999;
+  font-size: 14px;
 }
 
 .comment-card {

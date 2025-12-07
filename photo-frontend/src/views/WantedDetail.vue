@@ -1,9 +1,10 @@
 <template>
   <div class="wanted-detail">
     <header class="wd-header">
-      <img :src="getAvatarUrl(detail && detail.avatar)" class="wd-avatar" @error="handleAvatarError"/>
+      <img :src="getAvatarUrl(detail && detail.avatar)" class="wd-avatar" @click="goProfile"
+           @error="handleAvatarError"/>
       <div class="wd-user">
-        <div class="wd-name">{{ (detail && detail.nickName) || '' }}</div>
+        <div class="wd-name" @click="goProfile">{{ (detail && detail.nickName) || '' }}</div>
         <div class="wd-tags">
           <span v-if="detail && detail.needType === 0" class="wd-tag">TA是摄影师</span>
           <span v-else class="wd-tag">TA是模特</span>
@@ -79,6 +80,18 @@ export default {
       }
     }
 
+    const goProfile = () => {
+      if (!detail.value || !detail.value.userId) return
+      const userId = detail.value.userId
+      try {
+        const url = new URL(window.location.origin + '/')
+        url.searchParams.set('userId', String(userId))
+        window.location.href = url.toString()
+      } catch (e) {
+        window.location.href = `/?userId=${userId}`
+      }
+    }
+
     const prev = () => {
       if (!images.value.length) return
       currentIndex.value = (currentIndex.value - 1 + images.value.length) % images.value.length
@@ -113,8 +126,9 @@ export default {
       handleAvatarError,
       handleImageError,
       prev,
-      next
-      , openChat
+      next,
+      openChat,
+      goProfile
     }
   }
 }
@@ -157,6 +171,7 @@ export default {
   font-size: 16px;
   color: #333;
   font-weight: 600;
+  cursor: pointer;
 }
 
 .wd-tags {
