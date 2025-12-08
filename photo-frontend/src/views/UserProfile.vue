@@ -726,9 +726,10 @@ export default {
     const getOrderStatusText = (status) => {
       const statusMap = {
         0: '待付款',
-        1: '进行中',
-        2: '已完成',
-        3: '已取消'
+        1: '待拍摄',
+        2: '已拍摄',
+        3: '已完成',
+        4: '已取消'
       }
       return statusMap[status] || '未知'
     }

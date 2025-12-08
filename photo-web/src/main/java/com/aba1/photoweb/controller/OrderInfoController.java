@@ -153,13 +153,13 @@ public class OrderInfoController extends ABaseController {
         if (orderInfo == null) {
             return getServerErrorResponseVO("订单不存在");
         }
-        if (orderInfo.getOrderStatus() != 1) {
+        if (orderInfo.getOrderStatus() != 1 && orderInfo.getOrderStatus() != 2) {
             return getServerErrorResponseVO("订单状态不正确，无法完成");
         }
 
         // 更新订单状态为已完成
         OrderInfo updateOrder = new OrderInfo();
-        updateOrder.setOrderStatus(2);  // 2：已完成
+        updateOrder.setOrderStatus(3);  // 3：已完成
         orderInfoService.updateOrderInfoByOrderId(updateOrder, orderId);
 
         return getSuccessResponseVO(null);

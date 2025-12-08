@@ -91,8 +91,8 @@ public class PhotoInitController extends ABaseController {
         if (orderInfo == null) {
             return getServerErrorResponseVO("订单不存在");
         }
-        if (orderInfo.getOrderStatus() != 1) {
-            return getServerErrorResponseVO("订单状态不正确，只有待拍摄状态才能上传底片");
+        if (orderInfo.getOrderStatus() != 1 && orderInfo.getOrderStatus() != 2) {
+            return getServerErrorResponseVO("订单状态不正确，只有待拍摄或已拍摄状态才能上传底片");
         }
 
         // 验证当前用户是否是摄影师（发布者）
@@ -116,6 +116,13 @@ public class PhotoInitController extends ABaseController {
         photoInit.setIsSelected(0);  // 默认未选中
         photoInit.setUploadTime(new Date());
         photoInitService.add(photoInit);
+
+        // 如果是第一次上传底片（订单状态为1），更新订单状态为2（已拍摄）
+        if (orderInfo.getOrderStatus() == 1) {
+            OrderInfo updateOrder = new OrderInfo();
+            updateOrder.setOrderStatus(2);  // 2：已拍摄
+            orderInfoService.updateOrderInfoByOrderId(updateOrder, orderId);
+        }
 
         return getSuccessResponseVO(photoInit);
     }
@@ -157,8 +164,8 @@ public class PhotoInitController extends ABaseController {
         if (orderInfo == null) {
             return getServerErrorResponseVO("订单不存在");
         }
-        if (orderInfo.getOrderStatus() != 1) {
-            return getServerErrorResponseVO("订单状态不正确");
+        if (orderInfo.getOrderStatus() != 1 && orderInfo.getOrderStatus() != 2) {
+            return getServerErrorResponseVO("订单状态不正确，只有待拍摄或已拍摄状态才能选择底片");
         }
 
         // 验证当前用户是否是模特（接受者）

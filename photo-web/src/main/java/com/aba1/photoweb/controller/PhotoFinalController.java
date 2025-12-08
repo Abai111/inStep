@@ -104,8 +104,8 @@ public class PhotoFinalController extends ABaseController {
         if (orderInfo == null) {
             return getServerErrorResponseVO("订单不存在");
         }
-        if (orderInfo.getOrderStatus() != 1) {
-            return getServerErrorResponseVO("订单状态不正确");
+        if (orderInfo.getOrderStatus() != 1 && orderInfo.getOrderStatus() != 2) {
+            return getServerErrorResponseVO("订单状态不正确，只有待拍摄或已拍摄状态才能上传成片");
         }
 
         Integer currentUserId = getTokenUserInfoDto().getUserId();

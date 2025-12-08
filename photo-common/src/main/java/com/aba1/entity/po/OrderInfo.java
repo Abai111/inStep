@@ -36,7 +36,7 @@ public class OrderInfo implements Serializable {
     private Integer wantedId;
 
     /**
-     * 订单状态 0：待付款 1：待接单 2：已完成 3：已取消
+     * 订单状态 0：待付款 1：待拍摄 2：已拍摄 3：已完成 4：已取消
      */
     private Integer orderStatus;
 
@@ -123,6 +123,6 @@ public class OrderInfo implements Serializable {
 
     @Override
     public String toString() {
-        return "订单id:" + (orderId == null ? "空" : orderId) + "，发布者id:" + (postId == null ? "空" : postId) + "，接受者id:" + (receiverId == null ? "空" : receiverId) + "，需求id:" + (wantedId == null ? "空" : wantedId) + "，订单状态 0：待付款 1：待接单 2：已完成 3：已取消:" + (orderStatus == null ? "空" : orderStatus) + "，创建时间:" + (createTime == null ? "空" : DateUtil.format(createTime, DateTimePatternEnum.YYYY_MM_DD_HH_MM_SS.getPattern()));
+        return "订单id:" + (orderId == null ? "空" : orderId) + "，发布者id:" + (postId == null ? "空" : postId) + "，接受者id:" + (receiverId == null ? "空" : receiverId) + "，需求id:" + (wantedId == null ? "空" : wantedId) + "，订单状态 0：待付款 1：待拍摄 2：已拍摄 3：已完成 4：已取消:" + (orderStatus == null ? "空" : orderStatus) + "，创建时间:" + (createTime == null ? "空" : DateUtil.format(createTime, DateTimePatternEnum.YYYY_MM_DD_HH_MM_SS.getPattern()));
     }
 }

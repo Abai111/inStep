@@ -33,8 +33,9 @@
         <button class="primary-btn" @click="goToPay">立即支付</button>
       </div>
 
-      <!-- 待拍摄状态 - 摄影师上传底片 -->
-      <div v-if="orderInfo && orderInfo.orderStatus === 1 && isPhotographer" class="action-card">
+      <!-- 待拍摄/已拍摄状态 - 摄影师上传底片 -->
+      <div v-if="orderInfo && (orderInfo.orderStatus === 1 || orderInfo.orderStatus === 2) && isPhotographer"
+           class="action-card">
         <div class="card-title">上传底片</div>
         <p class="tip">拍摄完成后，请上传底片供模特选择</p>
 
@@ -64,8 +65,9 @@
         </div>
       </div>
 
-      <!-- 待拍摄状态 - 模特查看和选择底片 -->
-      <div v-if="orderInfo && orderInfo.orderStatus === 1 && isModel" class="action-card">
+      <!-- 待拍摄/已拍摄状态 - 模特查看和选择底片 -->
+      <div v-if="orderInfo && (orderInfo.orderStatus === 1 || orderInfo.orderStatus === 2) && isModel"
+           class="action-card">
         <div class="card-title">选择底片</div>
         <p class="tip">请从底片中选择您满意的照片，摄影师将进行后期处理</p>
 
@@ -100,8 +102,10 @@
         </div>
       </div>
 
-      <!-- 待拍摄状态 - 摄影师上传成片 -->
-      <div v-if="orderInfo && orderInfo.orderStatus === 1 && isPhotographer && hasSelectedPhotos" class="action-card">
+      <!-- 待拍摄/已拍摄状态 - 摄影师上传成片 -->
+      <div
+          v-if="orderInfo && (orderInfo.orderStatus === 1 || orderInfo.orderStatus === 2) && isPhotographer && hasSelectedPhotos"
+          class="action-card">
         <div class="card-title">上传成片</div>
         <p class="tip">模特已选择底片，请完成后期处理并上传成片</p>
 
@@ -132,7 +136,7 @@
       </div>
 
       <!-- 已完成状态 - 查看成片 -->
-      <div v-if="orderInfo && orderInfo.orderStatus === 2" class="action-card">
+      <div v-if="orderInfo && orderInfo.orderStatus === 3" class="action-card">
         <div class="card-title">✨ 订单已完成</div>
         <p class="tip">感谢您的合作！</p>
 
@@ -198,8 +202,9 @@ export default {
       const statusMap = {
         0: '待付款',
         1: '待拍摄',
-        2: '已完成',
-        3: '已取消'
+        2: '已拍摄',
+        3: '已完成',
+        4: '已取消'
       }
       return statusMap[status] || '未知'
     }
@@ -260,6 +265,7 @@ export default {
           await uploadPhotoInit(formData)
         }
         alert('底片上传成功！')
+        await loadOrderInfo()  // 刷新订单状态
         await loadPhotoInits()
       } catch (e) {
         alert('上传失败：' + (e.message || '未知错误'))
@@ -308,6 +314,7 @@ export default {
           await uploadPhotoFinal(formData)
         }
         alert('成片上传成功！')
+        await loadOrderInfo()  // 刷新订单状态
         await loadPhotoFinals()
       } catch (e) {
         alert('上传失败：' + (e.message || '未知错误'))
