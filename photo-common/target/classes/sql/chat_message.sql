@@ -1,0 +1,26 @@
+CREATE TABLE `chat_message`
+(
+    `message_id`     int NOT NULL AUTO_INCREMENT COMMENT '消息ID',
+    `session_id`     int NOT NULL COMMENT '会话ID',
+    `sender_id`      int NOT NULL COMMENT '发送者ID',
+    `receiver_id`    int NOT NULL COMMENT '接收者ID',
+    `content_type`   tinyint(1) NOT NULL DEFAULT '1' COMMENT '消息类型：1-文本 2-图片',
+    `content`        text COMMENT '消息内容（文本内容或图片描述）',
+    `file_url`       varchar(500) DEFAULT NULL COMMENT '图片URL',
+    `file_name`      varchar(255) DEFAULT NULL COMMENT '图片文件名',
+    `file_size`      int          DEFAULT NULL COMMENT '文件大小(字节)',
+    `send_time`      datetime     DEFAULT CURRENT_TIMESTAMP COMMENT '发送时间',
+    `read_status`    tinyint(1) DEFAULT '0' COMMENT '已读状态：0-未读 1-已读',
+    `read_time`      datetime     DEFAULT NULL COMMENT '已读时间',
+    `message_status` tinyint(1) DEFAULT '1' COMMENT '消息状态：1-正常',
+    `extra_data`     json         DEFAULT NULL COMMENT '扩展数据',
+    PRIMARY KEY (`message_id`),
+    KEY              `idx_session_id` (`session_id`),
+    KEY              `idx_sender_id` (`sender_id`),
+    KEY              `idx_receiver_id` (`receiver_id`),
+    KEY              `idx_send_time` (`send_time`),
+    KEY              `idx_session_time` (`session_id`,`send_time`),
+    CONSTRAINT `fk_chat_message_receiver` FOREIGN KEY (`receiver_id`) REFERENCES `user_info` (`user_id`),
+    CONSTRAINT `fk_chat_message_sender` FOREIGN KEY (`sender_id`) REFERENCES `user_info` (`user_id`),
+    CONSTRAINT `fk_chat_message_session` FOREIGN KEY (`session_id`) REFERENCES `chat_session` (`session_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='聊天消息表';

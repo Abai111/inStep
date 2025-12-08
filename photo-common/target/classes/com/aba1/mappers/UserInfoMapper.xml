@@ -1,0 +1,495 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aba1.mappers.UserInfoMapper">
+
+    <!--实体映射-->
+    <resultMap id="base_result_map" type="com.aba1.entity.po.UserInfo">
+        <!--用户id-->
+        <id column="user_id" property="userId"/>
+        <!--昵称-->
+        <result column="nick_name" property="nickName"/>
+        <!--头像-->
+        <result column="avatar" property="avatar"/>
+        <!--手机号-->
+        <result column="phone" property="phone"/>
+        <!--密码-->
+        <result column="password" property="password"/>
+        <!--0:女 1：男 2：未知-->
+        <result column="sex" property="sex"/>
+        <!--个人介绍-->
+        <result column="person_introduction" property="personIntroduction"/>
+        <!--最后登录ip-->
+        <result column="last_login_ip" property="lastLoginIp"/>
+        <!--最后登录时间-->
+        <result column="last_login_time" property="lastLoginTime"/>
+        <!--身份标识-->
+        <result column="identify" property="identify"/>
+    </resultMap>
+
+
+    <!-- 通用查询结果列-->
+    <sql id="base_column_list">
+        u
+        .
+        user_id
+        ,u.nick_name,u.avatar,u.phone,u.password,
+		 u.sex,u.person_introduction,u.last_login_ip,u.last_login_time,u.identify
+    </sql>
+
+    <sql id="base_condition_filed">
+        <if test="query.userId != null">
+            and u.user_id = #{query.userId}
+        </if>
+        <if test="query.nickName != null and query.nickName!=''">
+            and u.nick_name = #{query.nickName}
+        </if>
+        <if test="query.avatar != null and query.avatar!=''">
+            and u.avatar = #{query.avatar}
+        </if>
+        <if test="query.phone != null and query.phone!=''">
+            and u.phone = #{query.phone}
+        </if>
+        <if test="query.password != null and query.password!=''">
+            and u.password = #{query.password}
+        </if>
+        <if test="query.sex != null">
+            and u.sex = #{query.sex}
+        </if>
+        <if test="query.personIntroduction != null and query.personIntroduction!=''">
+            and u.person_introduction = #{query.personIntroduction}
+        </if>
+        <if test="query.lastLoginIp != null and query.lastLoginIp!=''">
+            and u.last_login_ip = #{query.lastLoginIp}
+        </if>
+        <if test="query.lastLoginTime != null and query.lastLoginTime!=''">
+            <![CDATA[ and  u.last_login_time=str_to_date(#{query.lastLoginTime}, '%Y-%m-%d') ]]>
+        </if>
+    </sql>
+    <!-- 通用条件列-->
+    <sql id="base_condition">
+        <where>
+            <include refid="base_condition_filed"/>
+        </where>
+    </sql>
+
+    <!-- 通用查询条件列-->
+    <sql id="query_condition">
+        <where>
+            <include refid="base_condition_filed"/>
+            <if test="query.nickNameFuzzy!= null  and query.nickNameFuzzy!=''">
+                and u.nick_name like concat('%', #{query.nickNameFuzzy}, '%')
+            </if>
+            <if test="query.avatarFuzzy!= null  and query.avatarFuzzy!=''">
+                and u.avatar like concat('%', #{query.avatarFuzzy}, '%')
+            </if>
+            <if test="query.phoneFuzzy!= null  and query.phoneFuzzy!=''">
+                and u.phone like concat('%', #{query.phoneFuzzy}, '%')
+            </if>
+            <if test="query.passwordFuzzy!= null  and query.passwordFuzzy!=''">
+                and u.password like concat('%', #{query.passwordFuzzy}, '%')
+            </if>
+            <if test="query.personIntroductionFuzzy!= null  and query.personIntroductionFuzzy!=''">
+                and u.person_introduction like concat('%', #{query.personIntroductionFuzzy}, '%')
+            </if>
+            <if test="query.lastLoginIpFuzzy!= null  and query.lastLoginIpFuzzy!=''">
+                and u.last_login_ip like concat('%', #{query.lastLoginIpFuzzy}, '%')
+            </if>
+            <if test="query.lastLoginTimeStart!= null and query.lastLoginTimeStart!=''">
+                <![CDATA[ and  u.last_login_time>=str_to_date(#{query.lastLoginTimeStart}, '%Y-%m-%d') ]]>
+            </if>
+            <if test="query.lastLoginTimeEnd!= null and query.lastLoginTimeEnd!=''">
+                <![CDATA[ and  u.last_login_time< date_sub(str_to_date(#{query.lastLoginTimeEnd},'%Y-%m-%d'),interval -1 day) ]]>
+            </if>
+        </where>
+    </sql>
+
+    <!-- 查询集合-->
+    <select id="selectList" resultMap="base_result_map">
+        SELECT
+        <include refid="base_column_list"/>
+        FROM user_info u
+        <include refid="query_condition"/>
+        <if test="query.orderBy!=null">
+            order by ${query.orderBy}
+        </if>
+        <if test="query.simplePage!=null">
+            limit #{query.simplePage.start},#{query.simplePage.end}
+        </if>
+    </select>
+
+    <!-- 查询数量-->
+    <select id="selectCount" resultType="java.lang.Integer">
+        SELECT count(1) FROM user_info u
+        <include refid="query_condition"/>
+    </select>
+
+    <!-- 插入 （匹配有值的字段）-->
+    <insert id="insert" parameterType="com.aba1.entity.po.UserInfo">
+        <selectKey keyProperty="bean.userId" resultType="Integer" order="AFTER">
+            SELECT LAST_INSERT_ID()
+        </selectKey>
+        INSERT INTO user_info
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="bean.nickName != null">
+                nick_name,
+            </if>
+            <if test="bean.avatar != null">
+                avatar,
+            </if>
+            <if test="bean.phone != null">
+                phone,
+            </if>
+            <if test="bean.password != null">
+                password,
+            </if>
+            <if test="bean.sex != null">
+                sex,
+            </if>
+            <if test="bean.personIntroduction != null">
+                person_introduction,
+            </if>
+            <if test="bean.lastLoginIp != null">
+                last_login_ip,
+            </if>
+            <if test="bean.lastLoginTime != null">
+                last_login_time,
+            </if>
+            <if test="bean.identify != null">
+                identify,
+            </if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="bean.nickName!=null">
+                #{bean.nickName},
+            </if>
+            <if test="bean.avatar!=null">
+                #{bean.avatar},
+            </if>
+            <if test="bean.phone!=null">
+                #{bean.phone},
+            </if>
+            <if test="bean.password!=null">
+                #{bean.password},
+            </if>
+            <if test="bean.sex!=null">
+                #{bean.sex},
+            </if>
+            <if test="bean.personIntroduction!=null">
+                #{bean.personIntroduction},
+            </if>
+            <if test="bean.lastLoginIp!=null">
+                #{bean.lastLoginIp},
+            </if>
+            <if test="bean.lastLoginTime!=null">
+                #{bean.lastLoginTime},
+            </if>
+            <if test="bean.identify != null">
+                #{bean.identify},
+            </if>
+        </trim>
+    </insert>
+
+    <!-- 插入或者更新 （匹配有值的字段）-->
+    <insert id="insertOrUpdate" parameterType="com.aba1.entity.po.UserInfo">
+        INSERT INTO user_info
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="bean.userId != null">
+                user_id,
+            </if>
+            <if test="bean.nickName != null">
+                nick_name,
+            </if>
+            <if test="bean.avatar != null">
+                avatar,
+            </if>
+            <if test="bean.phone != null">
+                phone,
+            </if>
+            <if test="bean.password != null">
+                password,
+            </if>
+            <if test="bean.sex != null">
+                sex,
+            </if>
+            <if test="bean.personIntroduction != null">
+                person_introduction,
+            </if>
+            <if test="bean.lastLoginIp != null">
+                last_login_ip,
+            </if>
+            <if test="bean.lastLoginTime != null">
+                last_login_time,
+            </if>
+            <if test="bean.identify != null">
+                identify,
+            </if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="bean.userId!=null">
+                #{bean.userId},
+            </if>
+            <if test="bean.nickName!=null">
+                #{bean.nickName},
+            </if>
+            <if test="bean.avatar!=null">
+                #{bean.avatar},
+            </if>
+            <if test="bean.phone!=null">
+                #{bean.phone},
+            </if>
+            <if test="bean.password!=null">
+                #{bean.password},
+            </if>
+            <if test="bean.sex!=null">
+                #{bean.sex},
+            </if>
+            <if test="bean.personIntroduction!=null">
+                #{bean.personIntroduction},
+            </if>
+            <if test="bean.lastLoginIp!=null">
+                #{bean.lastLoginIp},
+            </if>
+            <if test="bean.lastLoginTime!=null">
+                #{bean.lastLoginTime},
+            </if>
+            <if test="bean.identify != null">
+                identify = VALUES(identify),
+            </if>
+        </trim>
+        on DUPLICATE key update
+        <trim prefix="" suffix="" suffixOverrides=",">
+            <if test="bean.nickName!=null">
+                nick_name = VALUES(nick_name),
+            </if>
+            <if test="bean.avatar!=null">
+                avatar = VALUES(avatar),
+            </if>
+            <if test="bean.phone!=null">
+                phone = VALUES(phone),
+            </if>
+            <if test="bean.password!=null">
+                password = VALUES(password),
+            </if>
+            <if test="bean.sex!=null">
+                sex = VALUES(sex),
+            </if>
+            <if test="bean.personIntroduction!=null">
+                person_introduction = VALUES(person_introduction),
+            </if>
+            <if test="bean.lastLoginIp!=null">
+                last_login_ip = VALUES(last_login_ip),
+            </if>
+            <if test="bean.lastLoginTime!=null">
+                last_login_time = VALUES(last_login_time),
+            </if>
+            <if test="bean.identify != null">
+                identify = VALUES(identify),
+            </if>
+        </trim>
+    </insert>
+
+    <!-- 添加 （批量插入）-->
+    <insert id="insertBatch" parameterType="com.aba1.entity.po.UserInfo" useGeneratedKeys="true"
+            keyProperty="userId">
+        INSERT INTO user_info(
+        nick_name,
+        avatar,
+        phone,
+        password,
+        sex,
+        person_introduction,
+        last_login_ip,
+        last_login_time,
+        identify
+        )values
+        <foreach collection="list" item="item" separator=",">
+            (
+            #{item.nickName},
+            #{item.avatar},
+            #{item.phone},
+            #{item.password},
+            #{item.sex},
+            #{item.personIntroduction},
+            #{item.lastLoginIp},
+            #{item.lastLoginTime},
+            #{item.identify}
+            )
+        </foreach>
+    </insert>
+
+    <!-- 批量新增修改 （批量插入）-->
+    <insert id="insertOrUpdateBatch" parameterType="com.aba1.entity.po.UserInfo">
+        INSERT INTO user_info(
+        nick_name,
+        avatar,
+        phone,
+        password,
+        sex,
+        person_introduction,
+        last_login_ip,
+        last_login_time,
+        identify
+        )values
+        <foreach collection="list" item="item" separator=",">
+            (
+            #{item.nickName},
+            #{item.avatar},
+            #{item.phone},
+            #{item.password},
+            #{item.sex},
+            #{item.personIntroduction},
+            #{item.lastLoginIp},
+            #{item.lastLoginTime},
+            #{item.identify}
+            )
+        </foreach>
+        on DUPLICATE key update
+        nick_name = VALUES(nick_name),
+        avatar = VALUES(avatar),
+        phone = VALUES(phone),
+        password = VALUES(password),
+        sex = VALUES(sex),
+        person_introduction = VALUES(person_introduction),
+        last_login_ip = VALUES(last_login_ip),
+        last_login_time = VALUES(last_login_time),
+        identify = VALUES(identify)
+    </insert>
+
+    <!--多条件修改-->
+    <update id="updateByParam" parameterType="com.aba1.entity.query.UserInfoQuery">
+        UPDATE user_info u
+        <set>
+            <if test="bean.nickName != null">
+                nick_name = #{bean.nickName},
+            </if>
+            <if test="bean.avatar != null">
+                avatar = #{bean.avatar},
+            </if>
+            <if test="bean.phone != null">
+                phone = #{bean.phone},
+            </if>
+            <if test="bean.password != null">
+                password = #{bean.password},
+            </if>
+            <if test="bean.sex != null">
+                sex = #{bean.sex},
+            </if>
+            <if test="bean.personIntroduction != null">
+                person_introduction = #{bean.personIntroduction},
+            </if>
+            <if test="bean.lastLoginIp != null">
+                last_login_ip = #{bean.lastLoginIp},
+            </if>
+            <if test="bean.lastLoginTime != null">
+                last_login_time = #{bean.lastLoginTime},
+            </if>
+            <if test="bean.identify != null">
+                identify = #{bean.identify},
+            </if>
+        </set>
+        <include refid="query_condition"/>
+    </update>
+
+    <!--多条件删除-->
+    <delete id="deleteByParam">
+        delete u from user_info u
+        <include refid="query_condition"/>
+    </delete>
+
+    <!-- 根据UserId修改-->
+    <update id="updateByUserId" parameterType="com.aba1.entity.po.UserInfo">
+        UPDATE user_info
+        <set>
+            <if test="bean.nickName != null">
+                nick_name = #{bean.nickName},
+            </if>
+            <if test="bean.avatar != null">
+                avatar = #{bean.avatar},
+            </if>
+            <if test="bean.phone != null">
+                phone = #{bean.phone},
+            </if>
+            <if test="bean.password != null">
+                password = #{bean.password},
+            </if>
+            <if test="bean.sex != null">
+                sex = #{bean.sex},
+            </if>
+            <if test="bean.personIntroduction != null">
+                person_introduction = #{bean.personIntroduction},
+            </if>
+            <if test="bean.lastLoginIp != null">
+                last_login_ip = #{bean.lastLoginIp},
+            </if>
+            <if test="bean.lastLoginTime != null">
+                last_login_time = #{bean.lastLoginTime},
+            </if>
+            <if test="bean.identify != null">
+                identify = #{bean.identify},
+            </if>
+        </set>
+        where user_id=#{userId}
+    </update>
+
+    <!-- 根据UserId删除-->
+    <delete id="deleteByUserId">
+        delete
+        from user_info
+        where user_id = #{userId}
+    </delete>
+
+    <!-- 根据PrimaryKey获取对象-->
+    <select id="selectByUserId" resultMap="base_result_map">
+        select
+        <include refid="base_column_list"/>
+        from user_info u where user_id=#{userId}
+    </select>
+
+    <!-- 根据Phone修改-->
+    <update id="updateByPhone" parameterType="com.aba1.entity.po.UserInfo">
+        UPDATE user_info
+        <set>
+            <if test="bean.nickName != null">
+                nick_name = #{bean.nickName},
+            </if>
+            <if test="bean.avatar != null">
+                avatar = #{bean.avatar},
+            </if>
+            <if test="bean.password != null">
+                password = #{bean.password},
+            </if>
+            <if test="bean.sex != null">
+                sex = #{bean.sex},
+            </if>
+            <if test="bean.personIntroduction != null">
+                person_introduction = #{bean.personIntroduction},
+            </if>
+            <if test="bean.lastLoginIp != null">
+                last_login_ip = #{bean.lastLoginIp},
+            </if>
+            <if test="bean.lastLoginTime != null">
+                last_login_time = #{bean.lastLoginTime},
+            </if>
+            <if test="bean.identify != null">
+                identify = #{bean.identify},
+            </if>
+        </set>
+        where phone=#{phone}
+    </update>
+
+    <!-- 根据Phone删除-->
+    <delete id="deleteByPhone">
+        delete
+        from user_info
+        where phone = #{phone}
+    </delete>
+
+    <!-- 根据PrimaryKey获取对象-->
+    <select id="selectByPhone" resultMap="base_result_map">
+        select
+        <include refid="base_column_list"/>
+        from user_info u where phone=#{phone}
+    </select>
+
+</mapper>
