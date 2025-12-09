@@ -6,21 +6,13 @@ import com.aba1.entity.dto.MessageDto;
 import com.aba1.entity.enums.ChatMessageTypeEnum;
 import com.aba1.entity.enums.DateTimePatternEnum;
 import com.aba1.entity.enums.ReadStatusEnum;
-import com.aba1.entity.po.ChatMessage;
-import com.aba1.entity.po.ChatSession;
-import com.aba1.entity.po.OrderInfo;
-import com.aba1.entity.po.UserInfo;
-import com.aba1.entity.po.WantedInfo;
+import com.aba1.entity.po.*;
 import com.aba1.entity.query.ChatMessageQuery;
 import com.aba1.entity.query.ChatSessionQuery;
 import com.aba1.entity.vo.PaginationResultVO;
 import com.aba1.entity.vo.ResponseVO;
 import com.aba1.photoweb.websocket.message.MessageHandler;
-import com.aba1.service.ChatMessageService;
-import com.aba1.service.ChatSessionService;
-import com.aba1.service.OrderInfoService;
-import com.aba1.service.UserInfoService;
-import com.aba1.service.WantedInfoService;
+import com.aba1.service.*;
 import com.aba1.utils.DateUtil;
 import com.aba1.utils.StringTools;
 import lombok.extern.slf4j.Slf4j;
@@ -226,7 +218,7 @@ public class ChatController extends ABaseController {
         // 合并两个列表（这里简化处理，实际应该合并并排序）
         list1.addAll(list2);
 
-        // 为每个会话补充对方用户的昵称和头像
+        // 为每个会话补充对方用户的昵称、头像和最后一条消息内容
         for (ChatSession session : list1) {
             if (session == null) {
                 continue;
@@ -243,6 +235,23 @@ public class ChatController extends ABaseController {
                 if (otherUser != null) {
                     session.setOtherNickName(otherUser.getNickName());
                     session.setOtherAvatar(otherUser.getAvatar());
+                }
+            }
+
+            // 填充最后一条消息的内容
+            if (session.getLastMessageId() != null) {
+                ChatMessage lastMessage = chatMessageService.getChatMessageByMessageId(session.getLastMessageId());
+                if (lastMessage != null) {
+                    String content = lastMessage.getContent();
+                    // 如果是图片消息，显示 "[图片]"
+                    if (ChatMessageTypeEnum.IMAGE.getType().equals(lastMessage.getContentType())) {
+                        content = "[图片]";
+                    } else if (ChatMessageTypeEnum.COOPERATION_INVITE.getType().equals(lastMessage.getContentType())) {
+                        content = "[合作邀请]";
+                    } else if (ChatMessageTypeEnum.COOPERATION_CONFIRM.getType().equals(lastMessage.getContentType())) {
+                        content = "[合作确认]";
+                    }
+                    session.setLastMessageContent(content);
                 }
             }
         }

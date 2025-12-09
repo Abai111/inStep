@@ -112,7 +112,7 @@
                 <img :src="getAvatarUrl(s.avatar)" class="session-avatar" @error="handleAvatarError"/>
                 <div class="session-meta">
                   <div class="session-title">{{ s.name }}</div>
-                  <div class="session-sub">{{ s.lastMsg || '点击开始聊天' }}</div>
+                  <div class="session-sub">{{ s.lastMsg || (s.isSystem ? '暂无消息' : '') }}</div>
                 </div>
                 <div class="session-time">
                   <span>{{ s.time || '' }}</span>
@@ -144,9 +144,34 @@
             </div>
           </div>
           <div ref="dialogBodyRef" class="dialog-body" @scroll="handleDialogScroll">
-            <div v-if="loadingMessages" class="dialog-status">消息加载中...</div>
+            <div v-if="loadingMessages || loadingNotifications" class="dialog-status">消息加载中...</div>
             <div v-else-if="messageError" class="dialog-status error">{{ messageError }}</div>
+            <!-- 系统消息列表 - 优先判断 -->
+            <template v-else-if="activeSessionId === 'system-notification'">
+              <div v-if="!systemNotifications.length" class="dialog-empty">暂无系统消息</div>
+              <div v-else class="notification-list">
+                <div
+                    v-for="notification in systemNotifications"
+                    :key="notification.messageId"
+                    class="notification-item"
+                    @click="handleNotificationClick(notification)"
+                >
+                  <img
+                      :src="notification.senderAvatar || '/web/file/getResource/image/avatar/default.jpg'"
+                      class="notification-avatar"
+                      @error="$event.target.src='/web/file/getResource/image/avatar/default.jpg'"
+                  />
+                  <div class="notification-content">
+                    <div class="notification-text">{{ notification.content }}</div>
+                    <div class="notification-time">{{ formatNotificationTime(notification.sendTime) }}</div>
+                  </div>
+                  <div v-if="notification.readStatus === 0" class="notification-unread-dot"></div>
+                </div>
+              </div>
+            </template>
+            <!-- 未选择会话 -->
             <div v-else-if="!activeSession" class="dialog-empty">请选择左侧会话开始聊天</div>
+            <!-- 普通聊天消息 -->
             <template v-else>
               <template v-if="computedMessages.length">
                 <template v-for="(m, idx) in computedMessages" :key="idx">
@@ -240,6 +265,7 @@ import {
   uploadChatImage
 } from '../api/chat'
 import {findWantedInfoByWantedId} from '../api/wanted'
+import {getUnreadCount, loadNotifications, markAsRead as markNotificationAsRead} from '../api/notification'
 
 // 消息类型常量
 const MESSAGE_TYPE = {
@@ -319,6 +345,12 @@ export default {
     const messageError = ref('')
     const sending = ref(false)
     const imageInputRef = ref(null)
+
+    // 系统通知状态
+    const systemNotifications = ref([])
+    const loadingNotifications = ref(false)
+    const latestNotificationMsg = ref('暂无消息') // 最新系统消息内容
+    const latestNotificationTime = ref('') // 最新系统消息时间
 
     // 先定义 activeSessionId，避免在 ensureSessionFromProps 中提前访问
     const activeSessionId = ref(null)
@@ -423,6 +455,7 @@ export default {
     const draft = ref('')
     const searchText = ref('')
     const currentTab = ref('all')
+    const notificationUnreadCount = ref(0)
 
     const filteredSessions = computed(() => {
       let list = sessions.value
@@ -432,13 +465,146 @@ export default {
         list = list.filter(s => s.wantedInfoId)
       }
 
-      if (!searchText.value) return list
-      return list.filter(s => s.name && s.name.includes(searchText.value))
+      // 过滤搜索
+      if (searchText.value) {
+        list = list.filter(s => s.name && s.name.includes(searchText.value))
+      }
+
+      // 在列表开头添加系统消息会话
+      const systemSession = {
+        id: 'system-notification',
+        name: '系统消息',
+        avatar: 'image/avatar/system.jpg', // 系统消息头像
+        lastMsg: latestNotificationMsg.value,
+        time: latestNotificationTime.value,
+        unreadCount: notificationUnreadCount.value,
+        isSystem: true
+      }
+
+      const result = [systemSession, ...list]
+      console.log('[Chat] 会话列表已更新，包含系统消息会话，总数:', result.length)
+      console.log('[Chat] 系统消息会话详情:', {
+        未读数量: notificationUnreadCount.value,
+        最新消息: latestNotificationMsg.value,
+        时间: latestNotificationTime.value
+      })
+      return result
     })
     const formatUnread = (n) => {
       if (!n) return ''
       return n > 99 ? '99+' : String(n)
     }
+
+    // 格式化通知时间
+    const formatNotificationTime = (time) => {
+      if (!time) return ''
+      try {
+        const date = new Date(time)
+        const now = new Date()
+        const diff = now - date
+        const seconds = Math.floor(diff / 1000)
+        const minutes = Math.floor(seconds / 60)
+        const hours = Math.floor(minutes / 60)
+        const days = Math.floor(hours / 24)
+
+        if (seconds < 60) return '刚刚'
+        if (minutes < 60) return `${minutes}分钟前`
+        if (hours < 24) return `${hours}小时前`
+        if (days < 7) return `${days}天前`
+
+        const year = date.getFullYear()
+        const month = String(date.getMonth() + 1).padStart(2, '0')
+        const day = String(date.getDate()).padStart(2, '0')
+        return `${year}-${month}-${day}`
+      } catch (e) {
+        return ''
+      }
+    }
+
+    // 加载未读通知数量
+    const loadNotificationUnreadCount = async () => {
+      try {
+        const res = await getUnreadCount()
+        console.log('[Chat] 未读通知数量接口返回:', res)
+
+        // axios 拦截器已经解构了数据，直接使用返回值
+        if (typeof res === 'number') {
+          notificationUnreadCount.value = res
+        } else if (res && res.code === 200) {
+          notificationUnreadCount.value = res.data || 0
+        } else if (res !== undefined && res !== null) {
+          notificationUnreadCount.value = res
+        }
+
+        console.log('[Chat] 未读通知数量已更新为:', notificationUnreadCount.value)
+      } catch (e) {
+        console.error('加载未读通知数量失败:', e)
+      }
+    }
+
+    // 加载最新系统消息（用于会话列表显示）
+    const loadLatestNotification = async () => {
+      try {
+        const res = await loadNotifications({
+          pageNo: 1,
+          pageSize: 1,
+          readStatus: null,
+          notificationType: null
+        })
+
+        let list = []
+        if (res) {
+          if (res.code === 200 && res.data) {
+            if (Array.isArray(res.data.list)) {
+              list = res.data.list
+            } else if (Array.isArray(res.data)) {
+              list = res.data
+            }
+          } else if (res.list && Array.isArray(res.list)) {
+            list = res.list
+          } else if (Array.isArray(res)) {
+            list = res
+          }
+        }
+
+        if (list.length > 0) {
+          const latest = list[0]
+          latestNotificationMsg.value = latest.content || '系统消息'
+          latestNotificationTime.value = formatNotificationTime(latest.sendTime)
+        } else {
+          latestNotificationMsg.value = '暂无消息'
+          latestNotificationTime.value = ''
+        }
+      } catch (e) {
+        console.error('[Chat] 加载最新系统消息失败:', e)
+      }
+    }
+
+    // 处理通知点击
+    const handleNotificationClick = async (notification) => {
+      console.log('[Chat] 点击通知:', notification)
+
+      // 标记为已读
+      if (notification.readStatus === 0) {
+        try {
+          await markNotificationAsRead({messageId: notification.messageId})
+          notification.readStatus = 1
+          console.log('[Chat] 通知已标记为已读:', notification.messageId)
+          // 刷新未读数量
+          loadNotificationUnreadCount()
+        } catch (e) {
+          console.error('[Chat] 标记已读失败:', e)
+        }
+      }
+
+      // 跳转到相关内容
+      if (notification.relatedId) {
+        console.log('[Chat] 跳转到相关内容:', notification.relatedId)
+        // 根据通知类型跳转到对应的帖子或评论
+        window.location.href = `/post/${notification.relatedId}`
+      }
+    }
+
 
     const formatTime = (time) => {
       if (!time) return ''
@@ -478,7 +644,7 @@ export default {
               otherUserId,
               name,
               avatar,
-              lastMsg: '',
+              lastMsg: item.lastMessageContent || '',
               time: formatTime(item.lastMessageTime),
               unreadCount: selfId
                   ? (item.user1Id === selfId ? item.unreadCount1 : item.unreadCount2)
@@ -706,8 +872,67 @@ export default {
       loadMoreMessages(session)
     }
 
+    // 加载系统通知
+    const loadSystemNotifications = async () => {
+      loadingNotifications.value = true
+      try {
+        const res = await loadNotifications({
+          pageNo: 1,
+          pageSize: 100,
+          readStatus: null, // 加载所有通知
+          notificationType: null
+        })
+        console.log('[Chat] loadNotifications 接口返回:', res)
+
+        // 处理多种可能的数据结构
+        let list = []
+
+        if (res) {
+          // 情况1: {code: 200, data: {list: [...]}}
+          if (res.code === 200 && res.data) {
+            if (Array.isArray(res.data.list)) {
+              list = res.data.list
+            } else if (Array.isArray(res.data)) {
+              list = res.data
+            }
+          }
+          // 情况2: 直接是分页对象 {totalCount, pageSize, list: [...]}
+          else if (res.list && Array.isArray(res.list)) {
+            list = res.list
+          }
+          // 情况3: 直接是数组 [...]
+          else if (Array.isArray(res)) {
+            list = res
+          }
+        }
+
+        console.log('[Chat] 解析到的通知列表，数量:', list.length)
+        console.log('[Chat] 通知详情:', list)
+        systemNotifications.value = list
+
+        // 刷新未读数量
+        loadNotificationUnreadCount()
+      } catch (e) {
+        console.error('[Chat] 加载系统通知失败:', e)
+      } finally {
+        loadingNotifications.value = false
+      }
+    }
+
     const activateSession = async (id) => {
+      console.log('[Chat] 激活会话:', id)
       activeSessionId.value = id
+
+      // 判断是否是系统消息会话
+      if (id === 'system-notification') {
+        console.log('[Chat] 这是系统消息会话，开始加载通知列表')
+        await loadSystemNotifications()
+        console.log('[Chat] 通知加载完成，systemNotifications.value.length =', systemNotifications.value.length)
+        console.log('[Chat] activeSessionId.value =', activeSessionId.value)
+        scrollToBottom()
+        return
+      }
+      
       const session = sessions.value.find(s => s.id === id)
       if (session && session.sessionId) {
         await loadMessages(session)
@@ -1046,6 +1271,20 @@ export default {
       if (!selfId) return
       if (!msg.receiverId || msg.receiverId !== selfId) return
 
+      // 处理系统通知消息
+      if (msg.contentType === MESSAGE_TYPE.SYSTEM) {
+        console.log('[Chat] 收到系统通知消息')
+        // 刷新未读数量
+        loadNotificationUnreadCount()
+        // 刷新最新消息预览
+        loadLatestNotification()
+        // 如果当前正在查看系统消息会话，刷新列表
+        if (activeSessionId.value === 'system-notification') {
+          loadSystemNotifications()
+        }
+        return
+      }
+
       const sessionId = msg.sessionId
       const sendTime = msg.sendTime || msg.createTime
 
@@ -1205,6 +1444,8 @@ export default {
       document.addEventListener('click', closeUserMenu)
       loadSessions()
       connectWebSocket()
+      loadNotificationUnreadCount()
+      loadLatestNotification() // 加载最新系统消息
     })
 
     onUnmounted(() => {
@@ -1246,6 +1487,11 @@ export default {
       searchText,
       currentTab,
       formatUnread,
+      notificationUnreadCount,
+      systemNotifications,
+      loadingNotifications,
+      handleNotificationClick,
+      formatNotificationTime,
       imageInputRef,
       userMenuOpen,
       toggleUserMenu,
@@ -1764,6 +2010,73 @@ export default {
   padding: 40px 0;
   text-align: center;
   color: #999;
+}
+
+/* 系统通知列表样式 */
+.notification-list {
+  padding: 8px 0;
+}
+
+.notification-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 20px;
+  margin-bottom: 0;
+  background: #fafafa;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+  position: relative;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.notification-item:hover {
+  background: #f5f5f5;
+}
+
+.notification-item:first-child {
+  border-top: 1px solid #f0f0f0;
+}
+
+.notification-avatar {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.notification-content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.notification-text {
+  color: #262626;
+  font-size: 14px;
+  line-height: 1.5;
+  word-break: break-word;
+  font-weight: 400;
+}
+
+.notification-time {
+  color: #8c8c8c;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.notification-unread-dot {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  background: #ff4d4f;
+  border-radius: 50%;
+  margin-left: 8px;
 }
 
 .message-time {

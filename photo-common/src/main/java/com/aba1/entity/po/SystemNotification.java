@@ -62,6 +62,16 @@ public class SystemNotification implements Serializable {
      */
     private String notificationTitle;
 
+    /**
+     * 发送者头像（非数据库字段，用于前端展示）
+     */
+    private String senderAvatar;
+
+    /**
+     * 发送者昵称（非数据库字段，用于前端展示）
+     */
+    private String senderNickname;
+
     public Integer getMessageId() {
         return this.messageId;
     }
@@ -132,6 +142,22 @@ public class SystemNotification implements Serializable {
 
     public void setNotificationTitle(String notificationTitle) {
         this.notificationTitle = notificationTitle;
+    }
+
+    public String getSenderAvatar() {
+        return senderAvatar;
+    }
+
+    public void setSenderAvatar(String senderAvatar) {
+        this.senderAvatar = senderAvatar;
+    }
+
+    public String getSenderNickname() {
+        return senderNickname;
+    }
+
+    public void setSenderNickname(String senderNickname) {
+        this.senderNickname = senderNickname;
     }
 
     @Override

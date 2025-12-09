@@ -86,6 +86,11 @@ public class ChatSession implements Serializable {
      */
     private String otherAvatar;
 
+    /**
+     * 最后一条消息内容（仅用于接口返回，不参与持久化）
+     */
+    private String lastMessageContent;
+
     public Integer getWantedInfoId() {
         return wantedInfoId;
     }
@@ -188,6 +193,14 @@ public class ChatSession implements Serializable {
 
     public void setOtherAvatar(String otherAvatar) {
         this.otherAvatar = otherAvatar;
+    }
+
+    public String getLastMessageContent() {
+        return lastMessageContent;
+    }
+
+    public void setLastMessageContent(String lastMessageContent) {
+        this.lastMessageContent = lastMessageContent;
     }
 
     @Override

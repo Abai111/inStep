@@ -19,7 +19,6 @@ import javax.annotation.Resource;
 import java.util.Date;
 import java.util.List;
 
-
 /**
  * 业务接口实现
  */
@@ -31,6 +30,9 @@ public class UserFocusServiceImpl implements UserFocusService {
 
     @Resource
     private UserInfoMapper<UserInfo, UserInfoQuery> userInfoMapper;
+
+    @Resource
+    private SystemNotificationHelper systemNotificationHelper;
 
     /**
      * 根据条件查询列表
@@ -153,6 +155,9 @@ public class UserFocusServiceImpl implements UserFocusService {
         focus.setFocusUserId(focusUserId);
         focus.setFocusTime(new Date());
         this.userFocusMapper.insert(focus);
+
+        // 发送关注通知
+        systemNotificationHelper.sendFollowNotification(Integer.valueOf(userId), Integer.valueOf(focusUserId));
     }
 
     @Override

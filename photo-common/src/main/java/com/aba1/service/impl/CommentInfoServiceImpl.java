@@ -40,6 +40,9 @@ public class CommentInfoServiceImpl implements CommentInfoService {
     @Resource
     private UserInfoMapper<UserInfo, UserInfoQuery> userInfoMapper;
 
+    @Resource
+    private SystemNotificationHelper systemNotificationHelper;
+
     /**
      * 根据条件查询列表
      */
@@ -225,6 +228,32 @@ public class CommentInfoServiceImpl implements CommentInfoService {
         this.commentInfoMapper.insert(comment);
         //增加评论数
         this.postInfoMapper.updateCountInfo(String.valueOf(postInfo.getPostId()), UserActionTypeEnum.POST_COMMENT.getFieldName(), 1);
+
+        // 发送通知
+        if (replyCommentId != null) {
+            // 回复评论，发送回复通知
+            Integer replyToUserId = comment.getReplyUserId() != null ? comment.getReplyUserId() : comment.getParentId();
+            if (replyToUserId != null) {
+                CommentInfo replyToComment = getCommentInfoByCommentId(replyCommentId);
+                if (replyToComment != null && replyToComment.getUserId() != null) {
+                    systemNotificationHelper.sendReplyNotification(
+                            comment.getUserId(),
+                            replyToComment.getUserId(),
+                            comment.getCommentId(),
+                            comment.getPostId(),
+                            comment.getContent()
+                    );
+                }
+            }
+        } else {
+            // 直接评论动态，发送评论通知
+            systemNotificationHelper.sendPostCommentNotification(
+                    comment.getUserId(),
+                    comment.getPostId(),
+                    comment.getCommentId(),
+                    comment.getContent()
+            );
+        }
     }
 
     @Override

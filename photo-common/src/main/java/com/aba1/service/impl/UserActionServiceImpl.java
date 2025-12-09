@@ -41,6 +41,9 @@ public class UserActionServiceImpl implements UserActionService {
     @Resource
     private CommentInfoMapper<CommentInfo, CommentInfoQuery> commentInfoMapper;
 
+    @Resource
+    private SystemNotificationHelper systemNotificationHelper;
+
     /**
      * 根据条件查询列表
      */
@@ -195,6 +198,12 @@ public class UserActionServiceImpl implements UserActionService {
                 } else {
                     // 如果不存在，则新增
                     this.userActionMapper.insert(bean);
+                    // 发送点赞或收藏通知（只在新增时发送）
+                    if (userActionTypeEnum == UserActionTypeEnum.POST_LIKE) {
+                        systemNotificationHelper.sendPostLikeNotification(Integer.valueOf(bean.getUserId()), Integer.valueOf(bean.getPostId()));
+                    } else if (userActionTypeEnum == UserActionTypeEnum.POST_COLLECT) {
+                        systemNotificationHelper.sendPostCollectNotification(Integer.valueOf(bean.getUserId()), Integer.valueOf(bean.getPostId()));
+                    }
                 }
                 // 更新帖子的点赞数或收藏数
                 Integer changeCount = dbUserAction == null ? 1 : -1;
@@ -217,6 +226,19 @@ public class UserActionServiceImpl implements UserActionService {
                     userActionMapper.deleteByActionId(dbUserAction.getActionId());
                 } else {
                     userActionMapper.insert(bean);
+                    // 发送评论点赞通知（只在新增点赞时发送，不在讨厌时发送）
+                    if (userActionTypeEnum == UserActionTypeEnum.COMMENT_LIKE) {
+                        // 获取评论信息
+                        CommentInfo comment = commentInfoMapper.selectByCommentId(bean.getCommentId());
+                        if (comment != null) {
+                            systemNotificationHelper.sendCommentLikeNotification(
+                                    Integer.valueOf(bean.getUserId()),
+                                    comment.getUserId(),
+                                    bean.getCommentId(),
+                                    Integer.valueOf(bean.getPostId())
+                            );
+                        }
+                    }
                 }
                 changeCount = dbUserAction == null ? 1 : -1;
                 Integer opposeChangeCount = changeCount * -1;
