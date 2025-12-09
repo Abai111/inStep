@@ -1,12 +1,14 @@
 package com.aba1.photoweb.controller;
 
 import com.aba1.entity.dto.TokenUserInfoDto;
+import com.aba1.entity.po.CommentInfo;
 import com.aba1.entity.po.SystemNotification;
 import com.aba1.entity.po.UserInfo;
 import com.aba1.entity.query.SystemNotificationQuery;
 import com.aba1.entity.vo.PaginationResultVO;
 import com.aba1.entity.vo.ResponseVO;
 import com.aba1.exception.BusinessException;
+import com.aba1.service.CommentInfoService;
 import com.aba1.service.SystemNotificationService;
 import com.aba1.service.UserInfoService;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -28,6 +30,9 @@ public class SystemNotificationController extends ABaseController {
 
     @Resource
     private UserInfoService userInfoService;
+
+    @Resource
+    private CommentInfoService commentInfoService;
 
     /**
      * 获取通知列表（分页）
@@ -60,16 +65,18 @@ public class SystemNotificationController extends ABaseController {
 
         PaginationResultVO<SystemNotification> result = systemNotificationService.findListByPage(query);
 
-        // 填充发送者头像和昵称
+        // 填充发送者头像、昵称和postId
         if (result != null && result.getList() != null) {
             for (SystemNotification notification : result.getList()) {
                 if (notification.getSenderId() != null) {
                     UserInfo sender = userInfoService.getUserInfoByUserId(notification.getSenderId());
                     if (sender != null) {
-                        notification.setSenderAvatar("image/avatar/" + sender.getAvatar());
+                        notification.setSenderAvatar(sender.getAvatar());
                         notification.setSenderNickname(sender.getNickName());
                     }
                 }
+                // 填充postId（对于评论和回复通知）
+                fillPostId(notification);
             }
         }
 
@@ -201,19 +208,55 @@ public class SystemNotificationController extends ABaseController {
 
         List<SystemNotification> notifications = systemNotificationService.findListByParam(query);
 
-        // 填充发送者头像和昵称
+        // 填充发送者头像、昵称和postId
         if (notifications != null) {
             for (SystemNotification notification : notifications) {
                 if (notification.getSenderId() != null) {
                     UserInfo sender = userInfoService.getUserInfoByUserId(notification.getSenderId());
                     if (sender != null) {
-                        notification.setSenderAvatar("image/avatar/" + sender.getAvatar());
+                        notification.setSenderAvatar(sender.getAvatar());
                         notification.setSenderNickname(sender.getNickName());
                     }
                 }
+                // 填充postId（对于评论和回复通知）
+                fillPostId(notification);
             }
         }
 
         return getSuccessResponseVO(notifications);
+    }
+
+    /**
+     * 填充postId（对于评论、回复、点赞评论等通知）
+     * 注意：点赞通知的relatedId可能是postId（点赞动态）或commentId（点赞评论）
+     */
+    private void fillPostId(SystemNotification notification) {
+        Integer notificationType = notification.getNotificationType();
+        Integer relatedId = notification.getRelatedId();
+
+        // 类型 4-评论 6-回复，relatedId 是 commentId
+        if ((notificationType == 4 || notificationType == 6) && relatedId != null) {
+            CommentInfo comment = commentInfoService.getCommentInfoByCommentId(relatedId);
+            if (comment != null) {
+                notification.setPostId(Integer.valueOf(comment.getPostId()));
+            }
+        }
+        // 类型 2-点赞，relatedId 可能是 postId 或 commentId，需要判断
+        else if (notificationType == 2 && relatedId != null) {
+            // 先尝试作为 commentId 查询
+            CommentInfo comment = commentInfoService.getCommentInfoByCommentId(relatedId);
+            if (comment != null) {
+                // relatedId 是 commentId（点赞评论）
+                notification.setPostId(Integer.valueOf(comment.getPostId()));
+            } else {
+                // relatedId 是 postId（点赞动态）
+                notification.setPostId(relatedId);
+            }
+        }
+        // 类型 3-收藏，relatedId 直接是 postId
+        else if (notificationType == 3 && relatedId != null) {
+            notification.setPostId(relatedId);
+        }
+        // 类型 5-关注，不需要postId
     }
 }

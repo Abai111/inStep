@@ -157,9 +157,9 @@
                     @click="handleNotificationClick(notification)"
                 >
                   <img
-                      :src="notification.senderAvatar || '/web/file/getResource/image/avatar/default.jpg'"
+                      :src="getAvatarUrl(notification.senderAvatar)"
                       class="notification-avatar"
-                      @error="$event.target.src='/web/file/getResource/image/avatar/default.jpg'"
+                      @error="handleAvatarError"
                   />
                   <div class="notification-content">
                     <div class="notification-text">{{ notification.content }}</div>
@@ -597,11 +597,53 @@ export default {
         }
       }
 
-      // 跳转到相关内容
-      if (notification.relatedId) {
-        console.log('[Chat] 跳转到相关内容:', notification.relatedId)
-        // 根据通知类型跳转到对应的帖子或评论
-        window.location.href = `/post/${notification.relatedId}`
+      // 根据通知类型和relatedId跳转到相关内容
+      const notificationType = notification.notificationType
+      const relatedId = notification.relatedId
+      const senderId = notification.senderId
+      const postId = notification.postId
+
+      console.log('[Chat] 准备跳转，通知类型:', notificationType, 'relatedId:', relatedId, 'postId:', postId, 'senderId:', senderId)
+
+      // 根据通知类型确定跳转目标
+      switch (notificationType) {
+        case 2: // LIKE - 点赞（可能是点赞动态或点赞评论）
+          if (postId) {
+            // 判断是点赞动态还是点赞评论
+            if (relatedId === postId) {
+              // relatedId 等于 postId，说明是点赞动态
+              window.location.href = `/post.html?postId=${postId}`
+            } else {
+              // relatedId 不等于 postId，说明是点赞评论
+              window.location.href = `/post.html?postId=${postId}#comment-${relatedId}`
+            }
+          }
+          break
+
+        case 3: // COLLECT - 收藏动态
+          // postId 指向动态，跳转到动态详情页
+          if (postId) {
+            window.location.href = `/post.html?postId=${postId}`
+          }
+          break
+
+        case 4: // COMMENT - 评论动态
+        case 6: // REPLY - 回复评论
+          // postId 指向动态，relatedId 指向评论
+          if (postId) {
+            window.location.href = `/post.html?postId=${postId}#comment-${relatedId}`
+          }
+          break
+
+        case 5: // FOLLOW - 关注
+          // 跳转到关注者的主页
+          if (senderId) {
+            window.location.href = `/userCenter.html?userId=${senderId}`
+          }
+          break
+
+        default:
+          console.warn('[Chat] 未知的通知类型:', notificationType)
       }
     }
 

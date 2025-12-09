@@ -72,6 +72,11 @@ public class SystemNotification implements Serializable {
      */
     private String senderNickname;
 
+    /**
+     * 动态ID（非数据库字段，用于前端跳转）
+     */
+    private Integer postId;
+
     public Integer getMessageId() {
         return this.messageId;
     }
@@ -158,6 +163,14 @@ public class SystemNotification implements Serializable {
 
     public void setSenderNickname(String senderNickname) {
         this.senderNickname = senderNickname;
+    }
+
+    public Integer getPostId() {
+        return postId;
+    }
+
+    public void setPostId(Integer postId) {
+        this.postId = postId;
     }
 
     @Override
