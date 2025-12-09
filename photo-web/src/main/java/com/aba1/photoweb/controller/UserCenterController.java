@@ -1,5 +1,6 @@
 package com.aba1.photoweb.controller;
 
+import com.aba1.component.EsSearchComponent;
 import com.aba1.component.RedisComponent;
 import com.aba1.entity.config.AppConfig;
 import com.aba1.entity.dto.TokenUserInfoDto;
@@ -36,6 +37,11 @@ public class UserCenterController extends ABaseController {
 
     @Resource
     private AppConfig appConfig;
+
+    @Resource
+    private EsSearchComponent esSearchComponent;
+
+
 
     @Resource
     private RedisComponent redisComponent;
@@ -119,7 +125,10 @@ public class UserCenterController extends ABaseController {
 
         tokenUserInfoDto.setNickName(bean.getNickName());
         tokenUserInfoDto.setAvatar(bean.getAvatar());
+        bean.setUserId(tokenUserInfoDto.getUserId());
         redisComponent.updateTokenUserInfoDto(tokenUserInfoDto);
+
+        esSearchComponent.syncUserToEs(bean);
 
         return getSuccessResponseVO(null);
     }

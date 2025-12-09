@@ -8,6 +8,7 @@
     <UserProfile v-else-if="userId" :userId="userId"/>
     <CreatorCenter v-else-if="creatorCenter"/>
     <PublishContent v-else-if="publish"/>
+    <SearchResult v-else-if="searchResult"/>
     <AdminLogin v-else-if="adminLogin"/>
     <AdminDashboard v-else-if="adminDashboard"/>
     <Home v-else/>
@@ -21,6 +22,7 @@ import Chat from './views/Chat.vue'
 import UserProfile from './views/UserProfile.vue'
 import CreatorCenter from './views/CreatorCenter.vue'
 import PublishContent from './views/PublishContent.vue'
+import SearchResult from './views/SearchResult.vue'
 import AdminLogin from './views/AdminLogin.vue'
 import AdminDashboard from './views/AdminDashboard.vue'
 import OrderPay from './views/OrderPay.vue'
@@ -35,6 +37,7 @@ export default {
     UserProfile,
     CreatorCenter,
     PublishContent,
+    SearchResult,
     AdminLogin,
     AdminDashboard,
     OrderPay,
@@ -51,6 +54,7 @@ export default {
       userId: null,
       creatorCenter: false,
       publish: false,
+      searchResult: false,
       adminLogin: false,
       adminDashboard: false,
       orderPay: false,
@@ -73,6 +77,7 @@ export default {
       const isChatPath = path === '/chat'
       const isCreatorPath = path === '/creatorCenter'
       const isPublishPath = path === '/publish'
+      const isSearchResultPath = path === '/searchResult'
       const isAdminLoginPath = path === '/adminLogin'
       const isAdminDashboardPath = path === '/adminDashboard'
       const isOrderPayPath = path === '/orderPay'
@@ -95,6 +100,8 @@ export default {
         this.creatorCenter = true
       } else if (isPublishPath) {
         this.publish = true
+      } else if (isSearchResultPath) {
+        this.searchResult = true
       } else if (isAdminLoginPath) {
         this.adminLogin = true
       } else if (isAdminDashboardPath) {

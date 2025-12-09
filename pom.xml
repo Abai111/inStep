@@ -39,7 +39,7 @@
         <commons.io.version>2.5</commons.io.version>
         <lombok.version>1.18.22</lombok.version>
         <captcha.verion>1.6.2</captcha.verion>
-        <es.version>3.3.2</es.version>
+        <es.version>8.11.3</es.version>
         <hutool.version>5.8.38</hutool.version>
         <QLExpress.version>4.0.4</QLExpress.version>
         <netty.version>4.1.50.Final</netty.version>
@@ -123,11 +123,27 @@
             </dependency>
 
             <!---es search-->
+            <!-- Elasticsearch 8.11.3 新 Java API Client -->
             <dependency>
-                <groupId>org.springframework.boot</groupId>
-                <artifactId>spring-boot-starter-data-elasticsearch</artifactId>
+                <groupId>co.elastic.clients</groupId>
+                <artifactId>elasticsearch-java</artifactId>
                 <version>${es.version}</version>
             </dependency>
+
+            <!-- Jakarta JSON-P API (ES 8.x 必需) -->
+            <dependency>
+                <groupId>jakarta.json</groupId>
+                <artifactId>jakarta.json-api</artifactId>
+                <version>2.1.1</version>
+            </dependency>
+
+            <!-- Jakarta JSON-P 实现 -->
+            <dependency>
+                <groupId>org.glassfish</groupId>
+                <artifactId>jakarta.json</artifactId>
+                <version>2.0.1</version>
+            </dependency>
+
 
             <dependency>
                 <groupId>org.projectlombok</groupId>

@@ -192,6 +192,45 @@ public class RedisUtils<V> {
         return list;
     }
 
+    public List<String> lrange(String key, long start, long end) {
+        try {
+            List<V> range = redisTemplate.opsForList().range(key, start, end);
+            if (range == null) {
+                return new ArrayList<>();
+            }
+            return range.stream()
+                    .map(Object::toString)
+                    .collect(Collectors.toList());
+        } catch (Exception e) {
+            logger.error("lrange error, key:{}", key, e);
+            return new ArrayList<>();
+        }
+    }
+
+    public Set<String> zrevrange(String key, long start, long end) {
+        try {
+            Set<V> range = redisTemplate.opsForZSet().reverseRange(key, start, end);
+            if (range == null) {
+                return new LinkedHashSet<>();
+            }
+            return range.stream()
+                    .map(Object::toString)
+                    .collect(Collectors.toCollection(LinkedHashSet::new));
+        } catch (Exception e) {
+            logger.error("zrevrange error, key:{}", key, e);
+            return new LinkedHashSet<>();
+        }
+    }
+
+    public Double zincrby(String key, V member, Double score) {
+        try {
+            return redisTemplate.opsForZSet().incrementScore(key, member, score);
+        } catch (Exception e) {
+            logger.error("zincrby error, key:{}, member:{}", key, member, e);
+            return null;
+        }
+    }
+
     /**
      * 获取RedisTemplate实例
      */

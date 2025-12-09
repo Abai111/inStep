@@ -35,6 +35,9 @@ public class WantedInfoServiceImpl implements WantedInfoService {
     @Resource
     private WantedInfoMapper<WantedInfo, WantedInfoQuery> wantedInfoMapper;
 
+    @Resource
+    private com.aba1.component.EsSearchComponent esSearchComponent;
+
     /**
      * 根据条件查询列表
      */
@@ -79,7 +82,11 @@ public class WantedInfoServiceImpl implements WantedInfoService {
      */
     @Override
     public Integer add(WantedInfo bean) {
-        return this.wantedInfoMapper.insert(bean);
+        Integer result = this.wantedInfoMapper.insert(bean);
+        if (result > 0) {
+            esSearchComponent.syncWantedToEs(bean);
+        }
+        return result;
     }
 
     /**
@@ -135,7 +142,14 @@ public class WantedInfoServiceImpl implements WantedInfoService {
      */
     @Override
     public Integer updateWantedInfoByWantedId(WantedInfo bean, Integer wantedId) {
-        return this.wantedInfoMapper.updateByWantedId(bean, wantedId);
+        Integer result = this.wantedInfoMapper.updateByWantedId(bean, wantedId);
+        if (result > 0) {
+            WantedInfo updatedWanted = this.wantedInfoMapper.selectByWantedId(wantedId);
+            if (updatedWanted != null) {
+                esSearchComponent.syncWantedToEs(updatedWanted);
+            }
+        }
+        return result;
     }
 
     /**
@@ -143,7 +157,11 @@ public class WantedInfoServiceImpl implements WantedInfoService {
      */
     @Override
     public Integer deleteWantedInfoByWantedId(Integer wantedId) {
-        return this.wantedInfoMapper.deleteByWantedId(wantedId);
+        Integer result = this.wantedInfoMapper.deleteByWantedId(wantedId);
+        if (result > 0) {
+            esSearchComponent.deleteWantedFromEs(wantedId);
+        }
+        return result;
     }
 
     @Override

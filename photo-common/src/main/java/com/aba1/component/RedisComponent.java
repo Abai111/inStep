@@ -79,4 +79,28 @@ public class RedisComponent {
     public TokenUserInfoDto getTokenInfoByUserId(String userId) {
         return (TokenUserInfoDto) redisUtils.get(Constants.REDIS_KEY_TOKEN_WEB + userId);
     }
+
+    public void saveList(String key, java.util.List<String> list, Integer expireSeconds) {
+        redisUtils.delete(key);
+        if (list != null && !list.isEmpty()) {
+            for (String item : list) {
+                redisUtils.lpush(key, item, null);
+            }
+            if (expireSeconds != null && expireSeconds > 0) {
+                redisUtils.expire(key, expireSeconds * 1000L);
+            }
+        }
+    }
+
+    public java.util.List<String> getList(String key) {
+        return redisUtils.lrange(key, 0, -1);
+    }
+
+    public java.util.Set<String> getZSetReverseRange(String key, Integer start, Integer end) {
+        return redisUtils.zrevrange(key, start, end);
+    }
+
+    public void incrementZSetScore(String key, String member, Double score) {
+        redisUtils.zincrby(key, member, score);
+    }
 }

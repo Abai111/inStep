@@ -163,6 +163,10 @@
 			<if test="bean.money != null">
 				money,
 			</if>
+			<!--默认状态为0-->
+			<if test="bean.status != null">
+				status,
+			</if>
 			<if test="bean.createTime != null">
 				create_time,
 			</if>
@@ -194,6 +198,10 @@
 			</if>
 			<if test="bean.money!=null">
 				#{bean.money},
+			</if>
+			<!--默认状态为0-->
+			<if test="bean.status != null">
+				#{bean.status},
 			</if>
 			<if test="bean.createTime!=null">
 				#{bean.createTime},

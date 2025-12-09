@@ -66,6 +66,7 @@ public class WantedController extends ABaseController {
         wanted.setWantedType(wantedType);
         wanted.setMoney(money > 0 ? money : 0);
         wanted.setTags(tags);
+        wanted.setStatus(0);
         wanted.setUserId(getTokenUserInfoDto().getUserId());
         wanted.setIpAddress(getTokenUserInfoDto().getIpAddress());
         wanted.setCreateTime(new Date());

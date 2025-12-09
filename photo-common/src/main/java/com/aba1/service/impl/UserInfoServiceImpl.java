@@ -1,5 +1,6 @@
 package com.aba1.service.impl;
 
+import com.aba1.component.EsSearchComponent;
 import com.aba1.component.RedisComponent;
 import com.aba1.entity.config.AppConfig;
 import com.aba1.entity.dto.TokenUserInfoDto;
@@ -38,10 +39,8 @@ public class UserInfoServiceImpl implements UserInfoService {
     @Resource
     private RedisComponent redisComponent;
 
-    /**
-     * 根据条件查询列表
-     */
-    @Override
+    @Resource
+    private EsSearchComponent esSearchComponent;
     public List<UserInfo> findListByParam(UserInfoQuery param) {
         return this.userInfoMapper.selectList(param);
     }
@@ -196,6 +195,11 @@ public class UserInfoServiceImpl implements UserInfoService {
         userInfo.setSex(SexTypeEnum.UNKNOWN.getCode());
         userInfo.setPersonIntroduction("TA还没有设置个性签名");
         this.userInfoMapper.insert(userInfo);
+
+        UserInfo registeredUser = this.getUserInfoByPhone(phone);
+        if (registeredUser != null) {
+            esSearchComponent.syncUserToEs(registeredUser);
+        }
     }
 
     @Override

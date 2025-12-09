@@ -10,14 +10,61 @@
           </div>
         </div>
         <div class="header-center">
-          <div class="search-box">
-            <input class="search-input" placeholder="搜索内容" type="text"/>
-            <span class="search-icon">
+          <div ref="searchBoxRef" class="search-box">
+            <input
+                v-model="searchKeyword"
+                class="search-input"
+                placeholder="搜索内容"
+                type="text"
+                @focus="showSearchDrawer = true"
+                @keyup.enter="handleSearch"
+            />
+            <span class="search-icon" @click="handleSearch">
               <svg fill="none" height="16" viewBox="0 0 16 16" width="16" xmlns="http://www.w3.org/2000/svg">
                 <circle cx="7" cy="7" r="5" stroke="currentColor" stroke-width="1.5"/>
                 <path d="M11 11L14 14" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"/>
               </svg>
             </span>
+
+            <!-- 搜索抽屉 -->
+            <transition name="drawer">
+              <div v-if="showSearchDrawer" class="search-drawer">
+                <!-- 历史搜索 -->
+                <div v-if="searchHistory.length > 0" class="drawer-section">
+                  <div class="section-header">
+                    <span class="section-title">历史搜索</span>
+                    <span class="clear-btn" @click="clearHistory">清空</span>
+                  </div>
+                  <div class="keyword-list">
+                    <span
+                        v-for="(keyword, index) in searchHistory"
+                        :key="index"
+                        class="keyword-tag"
+                        @click="searchByKeyword(keyword)"
+                    >
+                      {{ keyword }}
+                    </span>
+                  </div>
+                </div>
+
+                <!-- 热门搜索 -->
+                <div v-if="hotKeywords.length > 0" class="drawer-section">
+                  <div class="section-header">
+                    <span class="section-title">热门搜索</span>
+                  </div>
+                  <div class="hot-keyword-list">
+                    <div
+                        v-for="(keyword, index) in hotKeywords"
+                        :key="index"
+                        class="hot-keyword-item"
+                        @click="searchByKeyword(keyword)"
+                    >
+                      {{ keyword }}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </transition>
           </div>
         </div>
         <div class="header-right">
@@ -100,7 +147,8 @@
       <!-- 左侧边栏 -->
       <aside class="sidebar-left">
         <nav class="sidebar-nav">
-          <a :class="['nav-item', { active: !detailPostId && !wantedMode }]" href="#" @click.prevent="goHomeList">
+          <a :class="['nav-item', { active: !detailPostId && !wantedMode && !isSearchMode }]" href="#"
+             @click.prevent="goHomeList">
             <span class="nav-icon icon-grid">
               <svg fill="none" height="16" viewBox="0 0 16 16" width="16" xmlns="http://www.w3.org/2000/svg">
                 <rect fill="none" height="5" stroke="currentColor" stroke-width="1.5" width="5" x="2" y="2"/>
@@ -111,7 +159,8 @@
             </span>
             <span class="nav-text">社区内容</span>
           </a>
-          <a :class="['nav-item', { active: !detailPostId && wantedMode } ]" href="#" @click.prevent="goWantedList">
+          <a :class="['nav-item', { active: !detailPostId && wantedMode && !isSearchMode } ]" href="#"
+             @click.prevent="goWantedList">
             <span class="nav-icon icon-grid">
               <svg fill="none" height="16" viewBox="0 0 16 16" width="16" xmlns="http://www.w3.org/2000/svg">
                 <rect fill="none" height="5" stroke="currentColor" stroke-width="1.5" width="5" x="2" y="2"/>
@@ -188,8 +237,31 @@
           <div v-if="wantedNoMore" class="no-more">没有更多了</div>
         </template>
         <template v-else>
+          <!-- 搜索结果模式 - 标签和退出按钮合并 -->
+          <div v-if="isSearchMode" class="tabs">
+            <button
+                :class="['tab-item', { active: searchResultType === 'posts' }]"
+                @click="switchSearchType('posts')"
+            >
+              动态
+            </button>
+            <button
+                :class="['tab-item', { active: searchResultType === 'wanted' }]"
+                @click="switchSearchType('wanted')"
+            >
+              招募
+            </button>
+            <button
+                :class="['tab-item', { active: searchResultType === 'users' }]"
+                @click="switchSearchType('users')"
+            >
+              用户
+            </button>
+            <button class="exit-search-btn" @click="exitSearchMode">退出搜索</button>
+          </div>
+
           <!-- 标签切换 -->
-          <div class="tabs">
+          <div v-if="!isSearchMode" class="tabs">
             <button
                 :class="['tab-item', { active: activeTab === 'follow' }]"
                 @click="switchTab('follow')"
@@ -210,11 +282,42 @@
             </button>
           </div>
 
-          <!-- 帖子列表 -->
-          <div class="post-list">
+          <!-- 搜索结果 - 招募列表 -->
+          <div v-if="isSearchMode && searchResultType === 'wanted'" class="wanted-masonry">
+            <div v-for="item in searchResultList" :key="item.wantedId" class="wanted-card"
+                 @click="openWantedDetail(item.wantedId)">
+              <div class="wanted-body">
+                <div :class="['wanted-need-type', item.needType === 0 ? 'need-model' : 'need-photo']">
+                  {{ item.needType === 0 ? '正在招募模特' : '正在招募摄影' }}
+                </div>
+                <div class="wanted-category">{{ item.categoryName }}</div>
+                <div class="wanted-title">{{ item.title || item.content }}</div>
+                <div v-if="item.wantedType === 1" class="wanted-money">￥{{ item.money }}</div>
+              </div>
+              <div class="wanted-user">
+                <img :src="getAvatarUrl(item.avatar)" class="wanted-avatar" @error="handleAvatarError"/>
+                <span class="wanted-nick">{{ item.nickName }}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 搜索结果 - 用户列表 -->
+          <div v-else-if="isSearchMode && searchResultType === 'users'" class="user-list">
+            <div v-for="user in searchResultList" :key="user.userId" class="user-card"
+                 @click="goUserProfile(user.userId)">
+              <img :src="getAvatarUrl(user.avatar)" class="user-avatar-large" @error="handleAvatarError"/>
+              <div class="user-info-box">
+                <div class="user-name-large">{{ user.nickName || `用户${user.userId}` }}</div>
+                <div class="user-intro">{{ user.personIntroduction || '这个人很懒，什么都没写' }}</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 帖子列表（正常模式或搜索动态） -->
+          <div v-else class="post-list">
             <div
-                v-for="post in postList"
-                :key="post.postId"
+                v-for="post in (isSearchMode ? searchResultList : postList)"
+                :key="post.postId || post.wantedId || post.userId"
                 class="post-card"
                 @click="openDetail(post.postId)"
             >
@@ -275,8 +378,8 @@
                 </div>
               </div>
             </div>
-            <div v-if="loading" class="loading">加载中...</div>
-            <div v-if="noMore" class="no-more">没有更多了</div>
+            <div v-if="isSearchMode ? searchLoading : loading" class="loading">加载中...</div>
+            <div v-if="isSearchMode ? searchNoMore : noMore" class="no-more">没有更多了</div>
           </div>
         </template>
       </main>
@@ -319,6 +422,7 @@ import {getCategoryList} from '../api/category'
 import {autoLogin, getSmsCode as getSmsCodeApi, loginByPassword, logout, registerLoginByCode} from '../api/account'
 import {updateUserInfo} from '../api/userCenter'
 import {findWantedListByParam} from '../api/wanted'
+import {getHotKeywords, getSearchHistory, searchAll} from '../api/search'
 
 export default {
   name: 'Home',
@@ -378,6 +482,19 @@ export default {
     const showSetPassword = ref(false)
     const newPassword = ref('')
     const confirmPassword = ref('')
+
+    // 搜索相关
+    const searchKeyword = ref('')
+    const showSearchDrawer = ref(false)
+    const searchHistory = ref([])
+    const hotKeywords = ref([])
+    const searchBoxRef = ref(null)
+    const isSearchMode = ref(false)
+    const searchResultList = ref([])
+    const searchResultType = ref('posts')
+    const searchLoading = ref(false)
+    const searchNoMore = ref(false)
+    const searchPageNo = ref(1)
 
     // 获取图片完整URL
     const getImageUrl = (path) => {
@@ -647,6 +764,9 @@ export default {
     }
 
     const selectCategory = (categoryId) => {
+      if (isSearchMode.value) {
+        exitSearchMode()
+      }
       const nextId = selectedCategoryId.value === categoryId ? null : categoryId
       if (selectedCategoryId.value === nextId) return
       selectedCategoryId.value = nextId
@@ -715,6 +835,9 @@ export default {
 
     // 左侧“社区内容”点击：返回首页并恢复滚动位置，不重新请求
     const goHomeList = () => {
+      if (isSearchMode.value) {
+        exitSearchMode()
+      }
       wantedMode.value = false
       if (detailPostId.value) {
         closeDetail()
@@ -730,6 +853,9 @@ export default {
 
     // 进入合作招募模块
     const goWantedList = () => {
+      if (isSearchMode.value) {
+        exitSearchMode()
+      }
       wantedMode.value = true
       if (detailPostId.value) {
         closeDetail()
@@ -855,6 +981,10 @@ export default {
         window.location.href = `/?userId=${currentUser.value.userId}`
       }
     }
+
+    const goUserProfile = (userId) => {
+      window.location.href = `/?userId=${userId}`
+    }
     // 右上角私信：跳转到聊天界面（使用 /chat 路径）
     const openChat = () => {
       try {
@@ -870,6 +1000,115 @@ export default {
     const goCreatorCenter = () => window.location.href = '/creatorCenter'
 
     const goPublish = () => window.location.href = '/publish'
+
+    // 搜索相关方法
+    const loadSearchHistory = async () => {
+      try {
+        const res = await getSearchHistory()
+        if (res && Array.isArray(res)) {
+          searchHistory.value = res
+        }
+      } catch (e) {
+        console.error('加载搜索历史失败', e)
+      }
+    }
+
+    const loadHotKeywords = async () => {
+      try {
+        const res = await getHotKeywords(10)
+        if (res && Array.isArray(res)) {
+          hotKeywords.value = res
+        }
+      } catch (e) {
+        console.error('加载热门搜索失败', e)
+      }
+    }
+
+    const handleSearch = async () => {
+      if (!searchKeyword.value || !searchKeyword.value.trim()) {
+        showToast('请输入搜索关键词')
+        return
+      }
+      showSearchDrawer.value = false
+      isSearchMode.value = true
+      searchResultType.value = 'posts'
+      searchPageNo.value = 1
+      searchNoMore.value = false
+      await loadSearchResults(true)
+    }
+
+    const loadSearchResults = async (reset = false) => {
+      if (searchLoading.value || searchNoMore.value) return
+      if (!searchKeyword.value || !searchKeyword.value.trim()) return
+
+      searchLoading.value = true
+      try {
+        const keyword = searchKeyword.value.trim()
+        const currentPageNo = reset ? 1 : searchPageNo.value
+        let res
+        let resultData = []
+
+        if (searchResultType.value === 'posts') {
+          res = await searchAll(keyword, currentPageNo, 20)
+          resultData = res && res.posts ? res.posts : []
+        } else if (searchResultType.value === 'wanted') {
+          res = await searchAll(keyword, currentPageNo, 20)
+          resultData = res && res.wanted ? res.wanted : []
+        } else if (searchResultType.value === 'users') {
+          res = await searchAll(keyword, currentPageNo, 20)
+          resultData = res && res.users ? res.users : []
+        }
+
+        if (reset) {
+          searchResultList.value = resultData
+        } else {
+          searchResultList.value.push(...resultData)
+        }
+
+        if (resultData.length < 20) {
+          searchNoMore.value = true
+        }
+        if (!reset) {
+          searchPageNo.value++
+        }
+      } catch (error) {
+        console.error('搜索失败:', error)
+        showToast('搜索失败，请重试')
+      } finally {
+        searchLoading.value = false
+      }
+    }
+
+    const switchSearchType = (type) => {
+      if (searchResultType.value === type) return
+      searchResultType.value = type
+      searchPageNo.value = 1
+      searchNoMore.value = false
+      loadSearchResults(true)
+    }
+
+    const exitSearchMode = () => {
+      isSearchMode.value = false
+      searchKeyword.value = ''
+      searchResultList.value = []
+      searchPageNo.value = 1
+      searchNoMore.value = false
+    }
+
+    const searchByKeyword = (keyword) => {
+      searchKeyword.value = keyword
+      handleSearch()
+    }
+
+    const clearHistory = () => {
+      searchHistory.value = []
+    }
+
+    const closeSearchDrawer = (e) => {
+      if (searchBoxRef.value && !searchBoxRef.value.contains(e.target)) {
+        showSearchDrawer.value = false
+      }
+    }
 
     onMounted(async () => {
       loadCategoryList()
@@ -906,12 +1145,17 @@ export default {
       } catch (e) {
       }
 
+      // 加载搜索历史和热词
+      loadSearchHistory()
+      loadHotKeywords()
+
       nextTick(() => {
         const container = contentMainRef.value
         if (container) {
           container.addEventListener('scroll', handleScroll)
         }
         document.addEventListener('click', closeUserMenu)
+        document.addEventListener('click', closeSearchDrawer)
       })
     })
 
@@ -929,6 +1173,7 @@ export default {
         toastTimer = null
       }
       document.removeEventListener('click', closeUserMenu)
+      document.removeEventListener('click', closeSearchDrawer)
     })
 
     return {
@@ -951,6 +1196,7 @@ export default {
       userMenuOpen,
       toggleUserMenu,
       goProfile,
+      goUserProfile,
       goCreatorCenter,
       goPublish,
       goHomeList,
@@ -991,7 +1237,22 @@ export default {
       getTags,
       getImageGridClass,
       handleImageError,
-      handleAvatarError
+      handleAvatarError,
+      searchKeyword,
+      showSearchDrawer,
+      searchHistory,
+      hotKeywords,
+      searchBoxRef,
+      handleSearch,
+      searchByKeyword,
+      clearHistory,
+      isSearchMode,
+      searchResultList,
+      searchResultType,
+      searchLoading,
+      searchNoMore,
+      exitSearchMode,
+      switchSearchType
     }
   }
 }
@@ -1047,22 +1308,27 @@ export default {
 .header-center {
   flex: 1;
   display: flex;
-  justify-content: center;
+  justify-content: flex-start;
+  padding: 0 20px;
 }
 
 .search-box {
   position: relative;
   width: 100%;
-  max-width: 500px;
 }
 
 .search-input {
   width: 100%;
   padding: 9px 44px 9px 18px;
   border: 1px solid #e0e0e0;
-  border-radius: 22px;
+  border-radius: 6px;
   font-size: 15px;
   outline: none;
+  background-color: #fafbfc;
+}
+
+.search-input::placeholder {
+  color: #c9ced2;
 }
 
 .search-input:focus {
@@ -1087,7 +1353,7 @@ export default {
 }
 
 .header-right {
-  width: 240px;
+  width: 336px;
   display: flex;
   justify-content: flex-end;
 }
@@ -1386,6 +1652,39 @@ export default {
 
 .content-main::-webkit-scrollbar {
   display: none; /* Chrome/Safari/Webkit */
+}
+
+.search-result-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #e0e0e0;
+}
+
+.search-result-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: #333;
+  margin: 0;
+}
+
+.exit-search-btn {
+  margin-left: auto;
+  padding: 6px 16px;
+  background: #fff;
+  color: #333;
+  border: 1px solid #e0e0e0;
+  border-radius: 6px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.exit-search-btn:hover {
+  background: #f5f5f5;
+  border-color: #d0d0d0;
 }
 
 .tabs {
@@ -1787,6 +2086,59 @@ export default {
   color: #333;
 }
 
+.user-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.user-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 20px;
+  cursor: pointer;
+  border-bottom: 1px solid #f0f0f0;
+  transition: background 0.2s;
+  margin-left: -20px;
+  margin-right: -20px;
+  padding-left: 40px;
+  padding-right: 40px;
+}
+
+.user-card:hover {
+  background: #fafafa;
+}
+
+.user-avatar-large {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: #e0e0e0;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.user-info-box {
+  flex: 1;
+}
+
+.user-name-large {
+  font-size: 16px;
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 4px;
+}
+
+.user-intro {
+  font-size: 14px;
+  color: #666;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
 .sidebar-right {
   width: 336px;
   background-color: #fff;
@@ -1929,6 +2281,110 @@ export default {
 .fade-enter-from, .fade-leave-to {
   opacity: 0;
   transform: translateY(6px) scale(.98);
+}
+
+/* 搜索抽屉样式 */
+.search-drawer {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  padding: 16px;
+  z-index: 1000;
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.drawer-section {
+  margin-bottom: 16px;
+}
+
+.drawer-section:last-child {
+  margin-bottom: 0;
+}
+
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.section-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #333;
+}
+
+.clear-btn {
+  font-size: 13px;
+  color: #666;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+
+.clear-btn:hover {
+  color: #333;
+}
+
+.keyword-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.keyword-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 12px;
+  background: #f5f5f5;
+  border-radius: 4px;
+  font-size: 13px;
+  color: #333;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.keyword-tag:hover {
+  background: #e8e8e8;
+  color: #111;
+}
+
+.hot-keyword-list {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px 16px;
+}
+
+.hot-keyword-item {
+  font-size: 14px;
+  color: #333;
+  cursor: pointer;
+  transition: color 0.2s;
+  padding: 4px 0;
+}
+
+.hot-keyword-item:hover {
+  color: #666;
+}
+
+/* 抽屉动画 */
+.drawer-enter-active, .drawer-leave-active {
+  transition: all 0.3s ease;
+}
+
+.drawer-enter-from {
+  opacity: 0;
+  transform: translateY(-10px);
+}
+
+.drawer-leave-to {
+  opacity: 0;
+  transform: translateY(-10px);
 }
 </style>
 

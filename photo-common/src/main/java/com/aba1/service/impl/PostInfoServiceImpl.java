@@ -39,6 +39,9 @@ public class PostInfoServiceImpl implements PostInfoService {
     @Resource
     private UserFocusMapper<UserFocus, UserFocusQuery> userFocusMapper;
 
+    @Resource
+    private com.aba1.component.EsSearchComponent esSearchComponent;
+
     /**
      * 根据条件查询列表
      */
@@ -81,7 +84,11 @@ public class PostInfoServiceImpl implements PostInfoService {
      */
     @Override
     public Integer add(PostInfo bean) {
-        return this.postInfoMapper.insert(bean);
+        Integer result = this.postInfoMapper.insert(bean);
+        if (result > 0) {
+            esSearchComponent.syncPostToEs(bean);
+        }
+        return result;
     }
 
     /**
@@ -137,7 +144,14 @@ public class PostInfoServiceImpl implements PostInfoService {
      */
     @Override
     public Integer updatePostInfoByPostId(PostInfo bean, Integer postId) {
-        return this.postInfoMapper.updateByPostId(bean, postId);
+        Integer result = this.postInfoMapper.updateByPostId(bean, postId);
+        if (result > 0) {
+            PostInfo updatedPost = this.postInfoMapper.selectByPostId(postId);
+            if (updatedPost != null) {
+                esSearchComponent.syncPostToEs(updatedPost);
+            }
+        }
+        return result;
     }
 
     /**
@@ -145,7 +159,11 @@ public class PostInfoServiceImpl implements PostInfoService {
      */
     @Override
     public Integer deletePostInfoByPostId(Integer postId) {
-        return this.postInfoMapper.deleteByPostId(postId);
+        Integer result = this.postInfoMapper.deleteByPostId(postId);
+        if (result > 0) {
+            esSearchComponent.deletePostFromEs(postId);
+        }
+        return result;
     }
 
     @Override

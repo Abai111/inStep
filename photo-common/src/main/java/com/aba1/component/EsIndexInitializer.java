@@ -44,10 +44,7 @@ public class EsIndexInitializer implements CommandLineRunner {
                 log.info("索引 {} 不存在，开始创建...", indexName);
                 client.indices().create(c -> c
                         .index(indexName)
-                        .settings(s -> s
-                                .numberOfShards("1")
-                                .numberOfReplicas("0")
-                        )
+                        .withJson(new java.io.StringReader(mapping))
                 );
                 log.info("索引 {} 创建成功", indexName);
             } else {
@@ -59,14 +56,155 @@ public class EsIndexInitializer implements CommandLineRunner {
     }
 
     private String getPostIndexMapping() {
-        return "{}";
+        return "{\n" +
+                "  \"settings\": {\n" +
+                "    \"number_of_shards\": 1,\n" +
+                "    \"number_of_replicas\": 0,\n" +
+                "    \"analysis\": {\n" +
+                "      \"analyzer\": {\n" +
+                "        \"ik_max_word_analyzer\": {\n" +
+                "          \"type\": \"ik_max_word\"\n" +
+                "        },\n" +
+                "        \"ik_smart_analyzer\": {\n" +
+                "          \"type\": \"ik_smart\"\n" +
+                "        }\n" +
+                "      }\n" +
+                "    }\n" +
+                "  },\n" +
+                "  \"mappings\": {\n" +
+                "    \"properties\": {\n" +
+                "      \"postId\": { \"type\": \"integer\" },\n" +
+                "      \"userId\": { \"type\": \"integer\" },\n" +
+                "      \"title\": {\n" +
+                "        \"type\": \"text\",\n" +
+                "        \"analyzer\": \"ik_max_word\",\n" +
+                "        \"search_analyzer\": \"ik_smart\"\n" +
+                "      },\n" +
+                "      \"content\": {\n" +
+                "        \"type\": \"text\",\n" +
+                "        \"analyzer\": \"ik_max_word\",\n" +
+                "        \"search_analyzer\": \"ik_smart\"\n" +
+                "      },\n" +
+                "      \"tags\": {\n" +
+                "        \"type\": \"text\",\n" +
+                "        \"analyzer\": \"ik_max_word\",\n" +
+                "        \"search_analyzer\": \"ik_smart\"\n" +
+                "      },\n" +
+                "      \"categoryId\": { \"type\": \"integer\" },\n" +
+                "      \"categoryName\": {\n" +
+                "        \"type\": \"text\",\n" +
+                "        \"analyzer\": \"ik_max_word\",\n" +
+                "        \"search_analyzer\": \"ik_smart\"\n" +
+                "      },\n" +
+                "      \"nickName\": {\n" +
+                "        \"type\": \"text\",\n" +
+                "        \"analyzer\": \"ik_max_word\",\n" +
+                "        \"search_analyzer\": \"ik_smart\"\n" +
+                "      },\n" +
+                "      \"avatar\": { \"type\": \"keyword\" },\n" +
+                "      \"postTime\": { \"type\": \"date\" },\n" +
+                "      \"likeCount\": { \"type\": \"integer\" },\n" +
+                "      \"commentCount\": { \"type\": \"integer\" },\n" +
+                "      \"imagePath\": { \"type\": \"nested\" }\n" +
+                "    }\n" +
+                "  }\n" +
+                "}";
     }
 
     private String getWantedIndexMapping() {
-        return "{}";
+        return "{\n" +
+                "  \"settings\": {\n" +
+                "    \"number_of_shards\": 1,\n" +
+                "    \"number_of_replicas\": 0,\n" +
+                "    \"analysis\": {\n" +
+                "      \"analyzer\": {\n" +
+                "        \"ik_max_word_analyzer\": {\n" +
+                "          \"type\": \"ik_max_word\"\n" +
+                "        },\n" +
+                "        \"ik_smart_analyzer\": {\n" +
+                "          \"type\": \"ik_smart\"\n" +
+                "        }\n" +
+                "      }\n" +
+                "    }\n" +
+                "  },\n" +
+                "  \"mappings\": {\n" +
+                "    \"properties\": {\n" +
+                "      \"wantedId\": { \"type\": \"integer\" },\n" +
+                "      \"userId\": { \"type\": \"integer\" },\n" +
+                "      \"title\": {\n" +
+                "        \"type\": \"text\",\n" +
+                "        \"analyzer\": \"ik_max_word\",\n" +
+                "        \"search_analyzer\": \"ik_smart\"\n" +
+                "      },\n" +
+                "      \"content\": {\n" +
+                "        \"type\": \"text\",\n" +
+                "        \"analyzer\": \"ik_max_word\",\n" +
+                "        \"search_analyzer\": \"ik_smart\"\n" +
+                "      },\n" +
+                "      \"tags\": {\n" +
+                "        \"type\": \"text\",\n" +
+                "        \"analyzer\": \"ik_max_word\",\n" +
+                "        \"search_analyzer\": \"ik_smart\"\n" +
+                "      },\n" +
+                "      \"categoryId\": { \"type\": \"integer\" },\n" +
+                "      \"categoryName\": {\n" +
+                "        \"type\": \"text\",\n" +
+                "        \"analyzer\": \"ik_max_word\",\n" +
+                "        \"search_analyzer\": \"ik_smart\"\n" +
+                "      },\n" +
+                "      \"nickName\": {\n" +
+                "        \"type\": \"text\",\n" +
+                "        \"analyzer\": \"ik_max_word\",\n" +
+                "        \"search_analyzer\": \"ik_smart\"\n" +
+                "      },\n" +
+                "      \"avatar\": { \"type\": \"keyword\" },\n" +
+                "      \"needType\": { \"type\": \"integer\" },\n" +
+                "      \"wantedType\": { \"type\": \"integer\" },\n" +
+                "      \"status\": { \"type\": \"integer\" },\n" +
+                "      \"money\": { \"type\": \"double\" },\n" +
+                "      \"createTime\": { \"type\": \"date\" },\n" +
+                "      \"imagePath\": { \"type\": \"nested\" }\n" +
+                "    }\n" +
+                "  }\n" +
+                "}";
     }
 
     private String getUserIndexMapping() {
-        return "{}";
+        return "{\n" +
+                "  \"settings\": {\n" +
+                "    \"number_of_shards\": 1,\n" +
+                "    \"number_of_replicas\": 0,\n" +
+                "    \"analysis\": {\n" +
+                "      \"analyzer\": {\n" +
+                "        \"ik_max_word_analyzer\": {\n" +
+                "          \"type\": \"ik_max_word\"\n" +
+                "        },\n" +
+                "        \"ik_smart_analyzer\": {\n" +
+                "          \"type\": \"ik_smart\"\n" +
+                "        }\n" +
+                "      }\n" +
+                "    }\n" +
+                "  },\n" +
+                "  \"mappings\": {\n" +
+                "    \"properties\": {\n" +
+                "      \"userId\": { \"type\": \"integer\" },\n" +
+                "      \"nickName\": {\n" +
+                "        \"type\": \"text\",\n" +
+                "        \"analyzer\": \"ik_max_word\",\n" +
+                "        \"search_analyzer\": \"ik_smart\"\n" +
+                "      },\n" +
+                "      \"personIntroduction\": {\n" +
+                "        \"type\": \"text\",\n" +
+                "        \"analyzer\": \"ik_max_word\",\n" +
+                "        \"search_analyzer\": \"ik_smart\"\n" +
+                "      },\n" +
+                "      \"avatar\": { \"type\": \"keyword\" },\n" +
+                "      \"phone\": { \"type\": \"keyword\" },\n" +
+                "      \"sex\": { \"type\": \"integer\" },\n" +
+                "      \"joinTime\": { \"type\": \"date\" },\n" +
+                "      \"lastLoginTime\": { \"type\": \"date\" }\n" +
+                "    }\n" +
+                "  }\n" +
+                "}";
     }
 }

@@ -36,6 +36,12 @@ spring:
         max-idle: 10
         min-idle: 0
     timeout: 2000
+  elasticsearch:
+    uris: https://127.0.0.1:9200
+    username: elastic
+    socket-timeout: 30s
+    connection-timeout: 5s
+    password: elastic
   #mybatis 大小写转驼峰
   mybatis:
     configuration:
@@ -50,9 +56,9 @@ project:
   folder: f:/webser/photo_shop/
   default-avatar: image/avatar/default.jpg
 #mybatis 日志
-mybatis:
-  configuration:
-    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+#mybatis:
+#  configuration:
+#    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
 
 # Netty服务器配置
 netty:
