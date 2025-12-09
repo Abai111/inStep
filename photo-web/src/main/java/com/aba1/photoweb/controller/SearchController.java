@@ -22,10 +22,12 @@ public class SearchController extends ABaseController {
                                 @RequestParam(defaultValue = "10") Integer pageSize) {
         try {
             TokenUserInfoDto tokenUserInfo = getTokenUserInfoDto();
+            Integer currentUserId = null;
             if (tokenUserInfo != null) {
                 searchService.saveSearchHistory(tokenUserInfo.getUserId(), keyword);
+                currentUserId = tokenUserInfo.getUserId();
             }
-            Map<String, Object> result = searchService.searchAll(keyword, pageNo, pageSize);
+            Map<String, Object> result = searchService.searchAll(keyword, pageNo, pageSize, currentUserId);
             return getSuccessResponseVO(result);
         } catch (Exception e) {
             return getServerErrorResponseVO(null);
@@ -70,10 +72,12 @@ public class SearchController extends ABaseController {
                                   @RequestParam(defaultValue = "10") Integer pageSize) {
         try {
             TokenUserInfoDto tokenUserInfo = getTokenUserInfoDto();
+            Integer currentUserId = null;
             if (tokenUserInfo != null) {
                 searchService.saveSearchHistory(tokenUserInfo.getUserId(), keyword);
+                currentUserId = tokenUserInfo.getUserId();
             }
-            Map<String, Object> result = searchService.searchUsers(keyword, pageNo, pageSize);
+            Map<String, Object> result = searchService.searchUsers(keyword, pageNo, pageSize, currentUserId);
             return getSuccessResponseVO(result);
         } catch (Exception e) {
             return getServerErrorResponseVO(null);

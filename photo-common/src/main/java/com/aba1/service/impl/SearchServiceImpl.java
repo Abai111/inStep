@@ -5,6 +5,9 @@ import com.aba1.component.RedisComponent;
 import com.aba1.entity.document.PostDocument;
 import com.aba1.entity.document.UserDocument;
 import com.aba1.entity.document.WantedDocument;
+import com.aba1.entity.po.UserFocus;
+import com.aba1.entity.query.UserFocusQuery;
+import com.aba1.mappers.UserFocusMapper;
 import com.aba1.service.SearchService;
 import org.springframework.stereotype.Service;
 
@@ -21,14 +24,28 @@ public class SearchServiceImpl implements SearchService {
     @Resource
     private RedisComponent redisComponent;
 
+    @Resource
+    private UserFocusMapper<UserFocus, UserFocusQuery> userFocusMapper;
+
     private static final String SEARCH_HISTORY_KEY = "search:history:";
     private static final String HOT_KEYWORDS_KEY = "search:hot:keywords";
     private static final Integer MAX_HISTORY_SIZE = 10;
 
     @Override
-    public Map<String, Object> searchAll(String keyword, Integer pageNo, Integer pageSize) {
+    public Map<String, Object> searchAll(String keyword, Integer pageNo, Integer pageSize, Integer currentUserId) {
         incrementHotKeyword(keyword);
-        return esSearchComponent.searchAll(keyword, pageNo, pageSize);
+        Map<String, Object> result = esSearchComponent.searchAll(keyword, pageNo, pageSize);
+
+        // 填充用户列表的关注状态
+        if (currentUserId != null && result.containsKey("users")) {
+            @SuppressWarnings("unchecked")
+            List<UserDocument> users = (List<UserDocument>) result.get("users");
+            if (users != null && !users.isEmpty()) {
+                fillFollowStatus(users, currentUserId);
+            }
+        }
+
+        return result;
     }
 
     @Override
@@ -52,13 +69,48 @@ public class SearchServiceImpl implements SearchService {
     }
 
     @Override
-    public Map<String, Object> searchUsers(String keyword, Integer pageNo, Integer pageSize) {
+    public Map<String, Object> searchUsers(String keyword, Integer pageNo, Integer pageSize, Integer currentUserId) {
         incrementHotKeyword(keyword);
         Map<String, Object> result = new HashMap<>();
         List<UserDocument> users = esSearchComponent.searchUsers(keyword, pageNo, pageSize);
+
+        // 填充关注状态
+        if (currentUserId != null && !users.isEmpty()) {
+            fillFollowStatus(users, currentUserId);
+        }
+        
         result.put("list", users);
         result.put("total", users.size());
         return result;
+    }
+
+    /**
+     * 填充用户列表的关注状态
+     */
+    private void fillFollowStatus(List<UserDocument> users, Integer currentUserId) {
+        if (users == null || users.isEmpty()) return;
+
+        // 查询当前用户关注的所有用户ID
+        UserFocusQuery focusQuery = new UserFocusQuery();
+        focusQuery.setUserId(String.valueOf(currentUserId));
+        List<UserFocus> focusList = userFocusMapper.selectList(focusQuery);
+        Set<Integer> focusUserIds = focusList.stream()
+                .map(uf -> Integer.valueOf(uf.getFocusUserId()))
+                .collect(Collectors.toSet());
+
+        // 查询关注当前用户的所有粉丝ID
+        UserFocusQuery fansQuery = new UserFocusQuery();
+        fansQuery.setFocusUserId(String.valueOf(currentUserId));
+        List<UserFocus> fansList = userFocusMapper.selectList(fansQuery);
+        Set<Integer> fanUserIds = fansList.stream()
+                .map(uf -> Integer.valueOf(uf.getUserId()))
+                .collect(Collectors.toSet());
+
+        // 为每个用户设置关注状态
+        for (UserDocument user : users) {
+            user.setHaveFocus(focusUserIds.contains(user.getUserId()));
+            user.setIsFan(fanUserIds.contains(user.getUserId()));
+        }
     }
 
     @Override

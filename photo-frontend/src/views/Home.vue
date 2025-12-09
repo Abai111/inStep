@@ -310,6 +310,13 @@
                 <div class="user-name-large">{{ user.nickName || `用户${user.userId}` }}</div>
                 <div class="user-intro">{{ user.personIntroduction || '这个人很懒，什么都没写' }}</div>
               </div>
+              <button v-if="currentUser && user.userId !== currentUser.userId"
+                      :class="['user-follow-btn', {'active': !user.haveFocus}]"
+                      @click.stop="handleFollowUser(user)">
+                {{
+                  (user.haveFocus && user.isFan) ? '互相关注' : (user.haveFocus ? '已关注' : (user.isFan ? '回关' : '关注'))
+                }}
+              </button>
             </div>
           </div>
 
@@ -420,9 +427,9 @@ import PostDetail from './PostDetail.vue'
 import {getFollowPostList, getPostList} from '../api/post'
 import {getCategoryList} from '../api/category'
 import {autoLogin, getSmsCode as getSmsCodeApi, loginByPassword, logout, registerLoginByCode} from '../api/account'
-import {updateUserInfo} from '../api/userCenter'
+import {cancelFocus, focusUser, updateUserInfo} from '../api/userCenter'
 import {findWantedListByParam} from '../api/wanted'
-import {getHotKeywords, getSearchHistory, searchAll} from '../api/search'
+import {getHotKeywords, getSearchHistory, searchPosts, searchUsers, searchWanted} from '../api/search'
 
 export default {
   name: 'Home',
@@ -985,6 +992,25 @@ export default {
     const goUserProfile = (userId) => {
       window.location.href = `/?userId=${userId}`
     }
+
+    // 处理用户关注/取消关注
+    const handleFollowUser = async (user) => {
+      if (!currentUser.value || user.userId === currentUser.value.userId) return
+      try {
+        if (user.haveFocus) {
+          await cancelFocus(user.userId)
+          user.haveFocus = false
+          showToast('已取消关注')
+        } else {
+          await focusUser(user.userId)
+          user.haveFocus = true
+          showToast('关注成功')
+        }
+      } catch (e) {
+        showToast((e && e.message) || '操作失败')
+      }
+    }
+
     // 右上角私信：跳转到聊天界面（使用 /chat 路径）
     const openChat = () => {
       try {
@@ -1048,15 +1074,16 @@ export default {
         let res
         let resultData = []
 
+        // 根据搜索类型调用不同的接口
         if (searchResultType.value === 'posts') {
-          res = await searchAll(keyword, currentPageNo, 20)
-          resultData = res && res.posts ? res.posts : []
+          res = await searchPosts(keyword, currentPageNo, 20)
+          resultData = res && res.list ? res.list : []
         } else if (searchResultType.value === 'wanted') {
-          res = await searchAll(keyword, currentPageNo, 20)
-          resultData = res && res.wanted ? res.wanted : []
+          res = await searchWanted(keyword, currentPageNo, 20)
+          resultData = res && res.list ? res.list : []
         } else if (searchResultType.value === 'users') {
-          res = await searchAll(keyword, currentPageNo, 20)
-          resultData = res && res.users ? res.users : []
+          res = await searchUsers(keyword, currentPageNo, 20)
+          resultData = res && res.list ? res.list : []
         }
 
         if (reset) {
@@ -2137,6 +2164,27 @@ export default {
   -webkit-line-clamp: 1;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+.user-follow-btn {
+  padding: 6px 16px;
+  border-radius: 4px;
+  font-size: 13px;
+  cursor: pointer;
+  border: none;
+  background: #f5f5f5;
+  color: #666;
+  transition: all 0.2s;
+  flex-shrink: 0;
+}
+
+.user-follow-btn.active {
+  background: #333;
+  color: #fff;
+}
+
+.user-follow-btn:hover {
+  opacity: 0.8;
 }
 
 .sidebar-right {
