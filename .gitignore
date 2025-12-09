@@ -1,2 +1,14 @@
-"target/" 
-"*/target/" 
+# Maven构建输出
+target/
+*/target/
+
+# IDE文件
+.idea/
+*.iml
+*.classpath
+*.project
+.settings/
+
+# 日志和临时文件
+*.log
+*.tmp
