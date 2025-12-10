@@ -234,7 +234,16 @@
             </div>
           </div>
           <div v-if="wantedLoading" class="loading">加载中...</div>
-          <div v-if="wantedNoMore" class="no-more">没有更多了</div>
+          <div v-else-if="wantedList.length > 0" class="pagination">
+            <button :disabled="wantedPageNo <= 1" class="page-btn" @click="handleWantedPageChange(wantedPageNo - 1)">
+              上一页
+            </button>
+            <span class="page-info">{{ wantedPageNo }} / {{ wantedPageTotal }}</span>
+            <button :disabled="wantedPageNo >= wantedPageTotal" class="page-btn"
+                    @click="handleWantedPageChange(wantedPageNo + 1)">下一页
+            </button>
+          </div>
+          <div v-else class="no-more">暂无数据</div>
         </template>
         <template v-else>
           <!-- 搜索结果模式 - 标签和退出按钮合并 -->
@@ -386,15 +395,26 @@
               </div>
             </div>
             <div v-if="isSearchMode ? searchLoading : loading" class="loading">加载中...</div>
-            <div v-if="isSearchMode ? searchNoMore : noMore" class="no-more">没有更多了</div>
+            <div v-if="isSearchMode && searchNoMore" class="no-more">没有更多了</div>
+
+            <div v-if="!isSearchMode && !loading && postList.length > 0" class="pagination">
+              <button :disabled="pageNo <= 1" class="page-btn" @click="handlePostPageChange(pageNo - 1)">上一页</button>
+              <span class="page-info">{{ pageNo }} / {{ postPageTotal }}</span>
+              <button :disabled="pageNo >= postPageTotal" class="page-btn" @click="handlePostPageChange(pageNo + 1)">
+                下一页
+              </button>
+            </div>
+            <div v-if="!isSearchMode && !loading && postList.length === 0" class="no-more">暂无数据</div>
           </div>
         </template>
       </main>
 
       <!-- 右侧边栏 -->
       <aside class="sidebar-right">
-        <div class="category-section">
+        <div class="category-header">
           <h3 class="category-title">分类</h3>
+        </div>
+        <div class="category-content-scrollable">
           <ul class="category-list">
             <li
                 v-for="category in categoryList"
@@ -415,6 +435,17 @@
               </button>
             </li>
           </ul>
+        </div>
+        <div v-if="categoryTotalCount > 1" class="category-pagination">
+          <button :disabled="categoryPageNo <= 1" class="cat-page-btn"
+                  @click="handleCategoryPageChange(categoryPageNo - 1)">
+            &lt;
+          </button>
+          <span class="cat-page-info">{{ categoryPageNo }}/{{ categoryTotalCount }}</span>
+          <button :disabled="categoryPageNo >= categoryTotalCount" class="cat-page-btn"
+                  @click="handleCategoryPageChange(categoryPageNo + 1)">
+            &gt;
+          </button>
         </div>
       </aside>
     </div>
@@ -438,10 +469,14 @@ export default {
     const activeTab = ref('latest')
     const postList = ref([])
     const categoryList = ref([])
+    const categoryPageNo = ref(1)
+    const categoryPageSize = ref(8)
+    const categoryTotalCount = ref(0)
     const loading = ref(false)
     const noMore = ref(false)
     const pageNo = ref(1)
     const pageSize = ref(10)
+    const postPageTotal = ref(0)
     const contentMainRef = ref(null)
     const listScrollTop = ref(0)
     const wantedScrollTop = ref(0)
@@ -455,6 +490,7 @@ export default {
     const wantedNoMore = ref(false)
     const wantedPageNo = ref(1)
     const wantedPageSize = ref(15)
+    const wantedPageTotal = ref(0)
     // 招募筛选：类型（全部/互勉/接单）与对象（摄影/模特/随便）
     const filterWantedType = ref('all') // all | mutual(0) | paid(1)
     const filterNeedType = ref('any')   // any | photo(1) | model(0)
@@ -697,25 +733,38 @@ export default {
     }
 
     // 加载分类列表
-    const loadCategoryList = async () => {
+    const loadCategoryList = async (page = 1) => {
       try {
-        const res = await getCategoryList()
+        const res = await getCategoryList({
+          pageNo: page,
+          pageSize: categoryPageSize.value
+        })
         if (res && res.list) {
           categoryList.value = res.list
+          categoryPageNo.value = res.pageNo || page
+          categoryTotalCount.value = res.totalCount || res.pageTotal || 0
         }
       } catch (error) {
         console.error('加载分类失败:', error)
       }
     }
 
-    // 加载帖子列表
-    const loadPostList = async (reset = false) => {
-      if (loading.value || noMore.value) return
+    const handleCategoryPageChange = (page) => {
+      // 假设 totalCount 是总页数或者计算总页数
+      // 如果后端返回的是 totalCount (总条数)，则需要计算 pageTotal
+      // 如果后端返回的是 pageTotal (总页数)，则直接用
+      // 暂且假设 categoryTotalCount 是总页数，参考帖子列表的实现
+      const totalPage = categoryTotalCount.value
+      if (page < 1 || page > totalPage || page === categoryPageNo.value) return
+      loadCategoryList(page)
+    }
 
+    // 加载帖子列表
+    const loadPostList = async (page = 1) => {
       loading.value = true
       try {
         const params = {
-          pageNo: reset ? 1 : pageNo.value,
+          pageNo: page,
           pageSize: pageSize.value,
           orderBy: 'post_time desc'
         }
@@ -738,36 +787,33 @@ export default {
         }
 
         if (res && res.list) {
-          if (reset) {
-            postList.value = res.list
-            pageNo.value = res.pageNo || 1
-            pageNo.value++
-          } else {
-            postList.value.push(...res.list)
-            pageNo.value++
-          }
-
-          if (res.list.length < pageSize.value || (res.pageNo && res.pageNo >= res.pageTotal)) {
-            noMore.value = true
-          }
+          postList.value = res.list
+          pageNo.value = res.pageNo || page
+          postPageTotal.value = res.pageTotal || 0
         } else {
-          noMore.value = true
+          postList.value = []
+          postPageTotal.value = 0
         }
       } catch (error) {
         console.error('加载帖子失败:', error)
       } finally {
         loading.value = false
+        if (contentMainRef.value) {
+          contentMainRef.value.scrollTo({top: 0, behavior: 'auto'})
+        }
       }
+    }
+
+    const handlePostPageChange = (page) => {
+      if (page < 1 || page > postPageTotal.value || page === pageNo.value) return
+      loadPostList(page)
     }
 
     // 切换标签
     const switchTab = (tab) => {
       if (activeTab.value === tab) return
       activeTab.value = tab
-      postList.value = []
-      pageNo.value = 1
-      noMore.value = false
-      loadPostList(true)
+      loadPostList(1)
     }
 
     const selectCategory = (categoryId) => {
@@ -795,13 +841,13 @@ export default {
         wantedList.value = []
         wantedPageNo.value = 1
         wantedNoMore.value = false
-        loadWantedList(true)
+        loadWantedList(1)
       } else {
         // 社区内容模式
         postList.value = []
         pageNo.value = 1
         noMore.value = false
-        loadPostList(true)
+        loadPostList(1)
       }
     }
 
@@ -884,19 +930,13 @@ export default {
     const switchWantedType = (type) => {
       if (filterWantedType.value === type) return
       filterWantedType.value = type
-      wantedList.value = []
-      wantedPageNo.value = 1
-      wantedNoMore.value = false
-      loadWantedList(true)
+      loadWantedList(1)
     }
 
     const switchNeedType = (type) => {
       if (filterNeedType.value === type) return
       filterNeedType.value = type
-      wantedList.value = []
-      wantedPageNo.value = 1
-      wantedNoMore.value = false
-      loadWantedList(true)
+      loadWantedList(1)
     }
 
     // 右侧切换按钮：在 摄影 -> 模特 -> 随便看看 之间循环
@@ -913,12 +953,11 @@ export default {
       return '随便看看'
     })
 
-    const loadWantedList = async (reset = false) => {
-      if (wantedLoading.value || wantedNoMore.value) return
+    const loadWantedList = async (page = 1) => {
       wantedLoading.value = true
       try {
         const params = {
-          pageNo: reset ? 1 : wantedPageNo.value,
+          pageNo: page,
           pageSize: wantedPageSize.value
         }
         // 排除当前登录用户的招募
@@ -938,43 +977,24 @@ export default {
 
         const res = await findWantedListByParam(params)
         if (res && res.list) {
-          if (reset) {
-            wantedList.value = res.list
-            wantedPageNo.value = res.pageNo || 1
-            wantedPageNo.value++
-          } else {
-            wantedList.value.push(...res.list)
-            wantedPageNo.value++
-          }
-          if (res.list.length < wantedPageSize.value || (res.pageNo && res.pageNo >= res.pageTotal)) {
-            wantedNoMore.value = true
-          }
+          wantedList.value = res.list
+          wantedPageNo.value = res.pageNo || page
+          wantedPageTotal.value = res.pageTotal || 0
         } else {
-          wantedNoMore.value = true
+          wantedList.value = []
+          wantedPageTotal.value = 0
         }
       } finally {
         wantedLoading.value = false
+        if (contentMainRef.value) {
+          contentMainRef.value.scrollTo({top: 0, behavior: 'auto'})
+        }
       }
     }
 
-    // 滚动加载
-    const handleScroll = () => {
-      if (detailPostId.value) return
-
-      const container = contentMainRef.value
-      if (!container) return
-
-      const scrollTop = container.scrollTop
-      const scrollHeight = container.scrollHeight
-      const clientHeight = container.clientHeight
-
-      if (scrollTop + clientHeight >= scrollHeight - 100) {
-        if (wantedMode.value) {
-          if (!wantedLoading.value && !wantedNoMore.value) loadWantedList()
-        } else {
-          if (!loading.value && !noMore.value) loadPostList()
-        }
-      }
+    const handleWantedPageChange = (page) => {
+      if (page < 1 || page > wantedPageTotal.value || page === wantedPageNo.value) return
+      loadWantedList(page)
     }
 
     const closeUserMenu = () => {
@@ -1152,7 +1172,7 @@ export default {
 
     onMounted(async () => {
       window.addEventListener('popstate', handlePopState)
-      loadCategoryList()
+      loadCategoryList(1)
 
       // 根据 URL 决定默认模块和是否直接进入帖子详情
       try {
@@ -1162,15 +1182,15 @@ export default {
 
         if (wantedModeQuery === '1') {
           wantedMode.value = true
-          loadWantedList(true)
+          loadWantedList(1)
         } else {
-          loadPostList(true)
+          loadPostList(1)
           if (postIdFromUrl) {
             detailPostId.value = Number(postIdFromUrl)
           }
         }
       } catch (e) {
-        loadPostList(true)
+        loadPostList(1)
       }
 
       // 自动登录（若本地已有 token）
@@ -1192,9 +1212,9 @@ export default {
 
       nextTick(() => {
         const container = contentMainRef.value
-        if (container) {
-          container.addEventListener('scroll', handleScroll)
-        }
+        // if (container) {
+        //   container.addEventListener('scroll', handleScroll)
+        // }
         document.addEventListener('click', closeUserMenu)
         document.addEventListener('click', closeSearchDrawer)
       })
@@ -1203,9 +1223,9 @@ export default {
     onUnmounted(() => {
       window.removeEventListener('popstate', handlePopState)
       const container = contentMainRef.value
-      if (container) {
-        container.removeEventListener('scroll', handleScroll)
-      }
+      // if (container) {
+      //   container.removeEventListener('scroll', handleScroll)
+      // }
       if (codeTimer) {
         clearInterval(codeTimer)
         codeTimer = null
@@ -1222,6 +1242,9 @@ export default {
       activeTab,
       postList,
       categoryList,
+      categoryPageNo,
+      categoryTotalCount,
+      handleCategoryPageChange,
       selectedCategoryId,
       detailPostId,
       listScrollTop,
@@ -1246,6 +1269,12 @@ export default {
       openWantedDetail,
       switchWantedType,
       switchNeedType,
+      handlePostPageChange,
+      handleWantedPageChange,
+      postPageTotal,
+      wantedPageTotal,
+      pageNo,
+      wantedPageNo,
       openChat,
       openLogin,
       closeLogin,
@@ -2207,20 +2236,75 @@ export default {
   background-color: #fff;
   border-radius: 8px;
   padding: 20px;
-  height: fit-content;
-  position: sticky;
-  top: 80px;
+  height: calc(100vh - 120px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
 
-.category-section {
-  margin-bottom: 20px;
+.category-header {
+  flex-shrink: 0;
+  margin-bottom: 16px;
+}
+
+.category-content-scrollable {
+  flex: 1;
+  overflow-y: auto;
+  min-height: 0;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.category-content-scrollable::-webkit-scrollbar {
+  display: none;
+}
+
+.category-pagination {
+  flex-shrink: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid #f0f0f0;
+  margin-top: 10px;
+}
+
+.cat-page-btn {
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #e0e0e0;
+  background: #fff;
+  border-radius: 4px;
+  cursor: pointer;
+  color: #666;
+  font-family: monospace;
+}
+
+.cat-page-btn:hover:not(:disabled) {
+  background: #f5f5f5;
+  border-color: #ccc;
+}
+
+.cat-page-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  background: #f9f9f9;
+}
+
+.cat-page-info {
+  font-size: 13px;
+  color: #666;
 }
 
 .category-title {
   font-size: 16px;
   font-weight: bold;
   color: #333;
-  margin-bottom: 16px;
+  margin-bottom: 0;
 }
 
 .category-list {
@@ -2448,6 +2532,42 @@ export default {
 .drawer-leave-to {
   opacity: 0;
   transform: translateY(-10px);
+}
+
+.pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 0;
+  margin-top: 20px;
+}
+
+.page-btn {
+  padding: 8px 16px;
+  background: #fff;
+  border: 1px solid #e0e0e0;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  color: #333;
+  transition: all 0.2s;
+}
+
+.page-btn:hover:not(:disabled) {
+  background: #f5f5f5;
+  border-color: #ccc;
+}
+
+.page-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+  background: #f9f9f9;
+}
+
+.page-info {
+  font-size: 14px;
+  color: #666;
 }
 </style>
 

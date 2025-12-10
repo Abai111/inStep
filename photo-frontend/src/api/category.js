@@ -1,9 +1,13 @@
 import request from '../utils/request'
 
-export function getCategoryList() {
+export function getCategoryList(params) {
     return request({
         url: '/admin/categoryInfo/loadCategoryInfoList',
-        method: 'get'
+        method: 'post',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded'
+        },
+        params: params
     })
 }
 

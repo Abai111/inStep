@@ -50,7 +50,7 @@ public class CategoryInfoServiceImpl implements CategoryInfoService {
     @Override
     public PaginationResultVO<CategoryInfo> findListByPage(CategoryInfoQuery param) {
         int count = this.findCountByParam(param);
-        int pageSize = param.getPageSize() == null ? PageSize.SIZE15.getSize() : param.getPageSize();
+        int pageSize = param.getPageSize() == null ? PageSize.SIZE8.getSize() : param.getPageSize();
 
         SimplePage page = new SimplePage(param.getPageNo(), count, pageSize);
         param.setSimplePage(page);
