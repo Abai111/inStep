@@ -1,6 +1,8 @@
 package com.aba1.service.impl;
 
 import cn.hutool.core.date.DateTime;
+import com.aba1.annotation.SensitiveCheck;
+import com.aba1.entity.enums.ContentTypeEnum;
 import com.aba1.entity.enums.PageSize;
 import com.aba1.entity.enums.ResponseCodeEnum;
 import com.aba1.entity.enums.UserActionTypeEnum;
@@ -23,7 +25,6 @@ import org.springframework.stereotype.Service;
 import javax.annotation.Resource;
 import java.util.Date;
 import java.util.List;
-
 
 /**
  * 评论表 业务接口实现
@@ -128,6 +129,7 @@ public class CommentInfoServiceImpl implements CommentInfoService {
      * 新增
      */
     @Override
+    @SensitiveCheck(value = ContentTypeEnum.COMMENT, fields = {"content"})
     public Integer add(CommentInfo bean) {
         return this.commentInfoMapper.insert(bean);
     }
@@ -184,6 +186,7 @@ public class CommentInfoServiceImpl implements CommentInfoService {
      * 根据CommentId修改
      */
     @Override
+    @SensitiveCheck(value = ContentTypeEnum.COMMENT, fields = {"content"})
     public Integer updateCommentInfoByCommentId(CommentInfo bean, Integer commentId) {
         return this.commentInfoMapper.updateByCommentId(bean, commentId);
     }
@@ -197,6 +200,7 @@ public class CommentInfoServiceImpl implements CommentInfoService {
     }
 
     @Override
+    @SensitiveCheck(value = ContentTypeEnum.COMMENT, fields = {"content"})
     public void postComment(CommentInfo comment, Integer replyCommentId) {
         PostInfo postInfo = postInfoMapper.selectByPostId(comment.getPostId());
         if (postInfo == null) {

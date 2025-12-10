@@ -527,7 +527,9 @@ export default {
         }, 1500)
       } catch (e) {
         console.error('提交失败', e)
-        showToast('提交失败，请重试')
+        // 如果后端返回了明确的错误信息（如敏感词拦截），显示具体错误
+        const errorMessage = e.response?.data?.info || e.message || '提交失败，请重试'
+        showToast(errorMessage)
       } finally {
         submitting.value = false
       }

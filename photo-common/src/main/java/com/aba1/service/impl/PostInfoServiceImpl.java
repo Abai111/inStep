@@ -1,5 +1,7 @@
 package com.aba1.service.impl;
 
+import com.aba1.annotation.SensitiveCheck;
+import com.aba1.entity.enums.ContentTypeEnum;
 import com.aba1.entity.enums.PageSize;
 import com.aba1.entity.po.PostImage;
 import com.aba1.entity.po.PostInfo;
@@ -22,7 +24,6 @@ import javax.annotation.Resource;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
-
 
 /**
  * 帖子表 业务接口实现
@@ -83,6 +84,7 @@ public class PostInfoServiceImpl implements PostInfoService {
      * 新增
      */
     @Override
+    @SensitiveCheck(value = ContentTypeEnum.POST, fields = {"title", "content"})
     public Integer add(PostInfo bean) {
         Integer result = this.postInfoMapper.insert(bean);
         if (result > 0) {
@@ -143,6 +145,7 @@ public class PostInfoServiceImpl implements PostInfoService {
      * 根据PostId修改
      */
     @Override
+    @SensitiveCheck(value = ContentTypeEnum.POST, fields = {"title", "content"})
     public Integer updatePostInfoByPostId(PostInfo bean, Integer postId) {
         Integer result = this.postInfoMapper.updateByPostId(bean, postId);
         if (result > 0) {

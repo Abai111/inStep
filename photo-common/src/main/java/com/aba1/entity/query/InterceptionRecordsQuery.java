@@ -24,6 +24,37 @@ public class InterceptionRecordsQuery extends BaseParam {
      */
     private Long interceptionId;
 
+    /**
+     * 拦截文本
+     */
+    private String interceptionText;
+    /**
+     * 拦截文本模糊查询
+     */
+    private String interceptionTextFuzzy;
+
+    /**
+     * 拦截文本
+     */
+    public String getInterceptionText() {
+        return this.interceptionText;
+    }
+
+    public void setInterceptionText(String interceptionText) {
+        this.interceptionText = interceptionText;
+    }
+
+    /**
+     * 拦截文本模糊查询
+     */
+    public String getInterceptionTextFuzzy() {
+        return this.interceptionTextFuzzy;
+    }
+
+    public void setInterceptionTextFuzzy(String interceptionTextFuzzy) {
+        this.interceptionTextFuzzy = interceptionTextFuzzy;
+    }
+
     public Long getId() {
         return this.id;
     }

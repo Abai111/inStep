@@ -37,6 +37,51 @@ export function loadFormulaParams(params) {
     })
 }
 
+// 敏感词相关
+export function loadSensitiveWordsList(params) {
+    return request({
+        url: '/admin/sensitiveWords/loadDataList',
+        method: 'post',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded'
+        },
+        params: params
+    })
+}
+
+export function addSensitiveWords(data) {
+    return request({
+        url: '/admin/sensitiveWords/add',
+        method: 'post',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded'
+        },
+        params: data
+    })
+}
+
+export function updateSensitiveWords(data) {
+    return request({
+        url: '/admin/sensitiveWords/updateSensitiveWordsById',
+        method: 'post',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded'
+        },
+        params: data
+    })
+}
+
+export function deleteSensitiveWords(id) {
+    return request({
+        url: '/admin/sensitiveWords/deleteSensitiveWordsById',
+        method: 'post',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded'
+        },
+        params: {id}
+    })
+}
+
 // 类别相关
 export function loadCategoryList(params) {
     return request({

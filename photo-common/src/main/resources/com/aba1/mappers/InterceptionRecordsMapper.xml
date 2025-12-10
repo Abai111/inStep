@@ -11,6 +11,8 @@
         <result column="interception_type" property="interceptionType"/>
         <!--拦截对象ID-->
         <result column="interception_id" property="interceptionId"/>
+        <!--拦截文本-->
+        <result column="interception_text" property="interceptionText"/>
     </resultMap>
 
 
@@ -19,7 +21,7 @@
         i
         .
         id
-        ,i.interception_type,i.interception_id
+        ,i.interception_type,i.interception_id,i.interception_text
     </sql>
 
     <sql id="base_condition_filed">
@@ -31,6 +33,9 @@
         </if>
         <if test="query.interceptionId != null">
             and i.interception_id = #{query.interceptionId}
+        </if>
+        <if test="query.interceptionText != null and query.interceptionText!=''">
+            and i.interception_text = #{query.interceptionText}
         </if>
     </sql>
     <!-- 通用条件列-->
@@ -83,6 +88,9 @@
             <if test="bean.interceptionId != null">
                 interception_id,
             </if>
+            <if test="bean.interceptionText != null">
+                interception_text,
+            </if>
         </trim>
         <trim prefix="values (" suffix=")" suffixOverrides=",">
             <if test="bean.id!=null">
@@ -93,6 +101,9 @@
             </if>
             <if test="bean.interceptionId!=null">
                 #{bean.interceptionId},
+            </if>
+            <if test="bean.interceptionText!=null">
+                #{bean.interceptionText},
             </if>
         </trim>
     </insert>
@@ -110,6 +121,9 @@
             <if test="bean.interceptionId != null">
                 interception_id,
             </if>
+            <if test="bean.interceptionText != null">
+                interception_text,
+            </if>
         </trim>
         <trim prefix="values (" suffix=")" suffixOverrides=",">
             <if test="bean.id!=null">
@@ -120,6 +134,9 @@
             </if>
             <if test="bean.interceptionId!=null">
                 #{bean.interceptionId},
+            </if>
+            <if test="bean.interceptionText!=null">
+                #{bean.interceptionText},
             </if>
         </trim>
         on DUPLICATE key update
@@ -141,13 +158,15 @@
         INSERT INTO interception_records(
         id,
         interception_type,
-        interception_id
+        interception_id,
+        interception_text
         )values
         <foreach collection="list" item="item" separator=",">
             (
             #{item.id},
             #{item.interceptionType},
-            #{item.interceptionId}
+            #{item.interceptionId},
+            #{item.interceptionText}
             )
         </foreach>
     </insert>
@@ -157,13 +176,15 @@
         INSERT INTO interception_records(
         id,
         interception_type,
-        interception_id
+        interception_id,
+        interception_text
         )values
         <foreach collection="list" item="item" separator=",">
             (
             #{item.id},
             #{item.interceptionType},
-            #{item.interceptionId}
+            #{item.interceptionId},
+            #{item.interceptionText}
             )
         </foreach>
         on DUPLICATE key update
@@ -204,6 +225,9 @@
             </if>
             <if test="bean.interceptionId != null">
                 interception_id = #{bean.interceptionId},
+            </if>
+            <if test="bean.interceptionText != null">
+                interception_text = #{bean.interceptionText},
             </if>
         </set>
         where id=#{id}

@@ -6,6 +6,7 @@ import com.aba1.entity.constants.Constants;
 import com.aba1.entity.dto.TokenUserInfoDto;
 import com.aba1.entity.enums.DateTimePatternEnum;
 import com.aba1.entity.enums.UserActionTypeEnum;
+import com.aba1.exception.BusinessException;
 import com.aba1.entity.po.PostImage;
 import com.aba1.entity.po.PostInfo;
 import com.aba1.entity.po.UserAction;
@@ -115,31 +116,36 @@ public class PostInfoController extends ABaseController {
             @RequestParam(value = "keepImageIds", required = false) List<Integer> keepImageIds,
             @RequestParam(value = "files", required = false) MultipartFile[] files) throws IOException {
 
-        // 更新帖子基本信息
-        postInfoService.updatePostInfoByPostId(bean, postId);
+        try {
+            // 更新帖子基本信息
+            postInfoService.updatePostInfoByPostId(bean, postId);
 
-        // 获取当前所有图片
-        List<PostImage> currentImages = postImageService.getPostImageListByPostId(postId);
+            // 获取当前所有图片
+            List<PostImage> currentImages = postImageService.getPostImageListByPostId(postId);
 
-        // 删除未保留的图片
-        for (PostImage image : currentImages) {
-            if (keepImageIds == null || !keepImageIds.contains(image.getImageId())) {
-                deleteUploadFile(image.getImagePath());
-                postImageService.deletePostImageByImageId(image.getImageId());
+            // 删除未保留的图片
+            for (PostImage image : currentImages) {
+                if (keepImageIds == null || !keepImageIds.contains(image.getImageId())) {
+                    deleteUploadFile(image.getImagePath());
+                    postImageService.deletePostImageByImageId(image.getImageId());
+                }
             }
-        }
 
-        // 添加新上传的图片
-        if (files != null && files.length > 0) {
-            List<String> newImagePaths = new ArrayList<>();
-            for (MultipartFile file : files) {
-                String path = saveUploadFile(file);
-                newImagePaths.add(path);
+            // 添加新上传的图片
+            if (files != null && files.length > 0) {
+                List<String> newImagePaths = new ArrayList<>();
+                for (MultipartFile file : files) {
+                    String path = saveUploadFile(file);
+                    newImagePaths.add(path);
+                }
+                postInfoService.addPostImages(postId, newImagePaths);
             }
-            postInfoService.addPostImages(postId, newImagePaths);
-        }
 
-        return getSuccessResponseVO(null);
+            return getSuccessResponseVO(null);
+        } catch (BusinessException e) {
+            // 捕获敏感词等业务异常，返回明确的错误信息
+            return getBusinessErrorResponseVO(e, null);
+        }
     }
 
     /**
@@ -172,31 +178,36 @@ public class PostInfoController extends ABaseController {
             @RequestParam(value = "tags", required = false) String tags,
             MultipartFile[] files) throws IOException {
 
-        PostInfo post = new PostInfo();
-        post.setTitle(title);
-        post.setContent(content);
-        post.setCategoryId(categoryId);
-        post.setTags(tags);
-        post.setUserId(getTokenUserInfoDto().getUserId());
-        post.setPostTime(new Date());
-        post.setLikeCount(0);
-        post.setCommentCount(0);
-        post.setCollectCount(0);
-        post.setIpAddress(getTokenUserInfoDto().getIpAddress());
-        postInfoService.add(post);
-        Integer newPostId = post.getPostId();
+        try {
+            PostInfo post = new PostInfo();
+            post.setTitle(title);
+            post.setContent(content);
+            post.setCategoryId(categoryId);
+            post.setTags(tags);
+            post.setUserId(getTokenUserInfoDto().getUserId());
+            post.setPostTime(new Date());
+            post.setLikeCount(0);
+            post.setCommentCount(0);
+            post.setCollectCount(0);
+            post.setIpAddress(getTokenUserInfoDto().getIpAddress());
+            postInfoService.add(post);
+            Integer newPostId = post.getPostId();
 
-        if (files != null && files.length > 0) {
-            List<String> imagePaths = new ArrayList<>();
-            for (MultipartFile file : files) {
-                String path = saveUploadFile(file);
-                imagePaths.add(path);
+            if (files != null && files.length > 0) {
+                List<String> imagePaths = new ArrayList<>();
+                for (MultipartFile file : files) {
+                    String path = saveUploadFile(file);
+                    imagePaths.add(path);
+                }
+
+                postInfoService.addPostImages(newPostId, imagePaths);
             }
 
-            postInfoService.addPostImages(newPostId, imagePaths);
+            return getSuccessResponseVO(null);
+        } catch (BusinessException e) {
+            // 捕获敏感词等业务异常，返回明确的错误信息
+            return getBusinessErrorResponseVO(e, null);
         }
-
-        return getSuccessResponseVO(null);
     }
 
     /**

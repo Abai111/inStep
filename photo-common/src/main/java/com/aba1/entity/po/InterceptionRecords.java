@@ -24,6 +24,22 @@ public class InterceptionRecords implements Serializable {
      */
     private Long interceptionId;
 
+    /**
+     * 拦截文本
+     */
+    private String interceptionText;
+
+    /**
+     * 拦截文本
+     */
+    public String getInterceptionText() {
+        return this.interceptionText;
+    }
+
+    public void setInterceptionText(String interceptionText) {
+        this.interceptionText = interceptionText;
+    }
+
     public Long getId() {
         return this.id;
     }

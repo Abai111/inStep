@@ -29,7 +29,10 @@ request.interceptors.response.use(
         if (res.status === 'success' || res.code === 200) {
             return res.data
         } else {
-            return Promise.reject(new Error(res.info || '请求失败'))
+            // 保留完整的响应数据，以便前端能够获取错误信息
+            const error = new Error(res.info || '请求失败')
+            error.response = response
+            return Promise.reject(error)
         }
     },
     error => {

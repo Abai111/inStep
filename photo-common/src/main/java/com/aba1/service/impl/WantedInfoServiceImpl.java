@@ -1,5 +1,7 @@
 package com.aba1.service.impl;
 
+import com.aba1.annotation.SensitiveCheck;
+import com.aba1.entity.enums.ContentTypeEnum;
 import com.aba1.entity.enums.PageSize;
 import com.aba1.entity.enums.WantedTypeEnum;
 import com.aba1.entity.po.WantedImage;
@@ -21,7 +23,6 @@ import org.springframework.web.multipart.MultipartFile;
 import javax.annotation.Resource;
 import java.util.ArrayList;
 import java.util.List;
-
 
 /**
  * 需求招募表 业务接口实现
@@ -81,6 +82,7 @@ public class WantedInfoServiceImpl implements WantedInfoService {
      * 新增
      */
     @Override
+    @SensitiveCheck(value = ContentTypeEnum.WANTED, fields = {"title", "content"})
     public Integer add(WantedInfo bean) {
         Integer result = this.wantedInfoMapper.insert(bean);
         if (result > 0) {
@@ -141,6 +143,7 @@ public class WantedInfoServiceImpl implements WantedInfoService {
      * 根据WantedId修改
      */
     @Override
+    @SensitiveCheck(value = ContentTypeEnum.WANTED, fields = {"title", "content"})
     public Integer updateWantedInfoByWantedId(WantedInfo bean, Integer wantedId) {
         Integer result = this.wantedInfoMapper.updateByWantedId(bean, wantedId);
         if (result > 0) {

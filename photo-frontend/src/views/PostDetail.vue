@@ -1,5 +1,17 @@
 <template>
   <div class="detail-wrapper">
+    <!-- 消息提示 Toast (模态框样式) -->
+    <transition name="toast-fade">
+      <div v-if="toast.visible" class="toast-overlay">
+        <div class="toast-content">
+          <div class="toast-icon">
+            <span>!</span>
+          </div>
+          <div class="toast-message">{{ toast.message }}</div>
+        </div>
+      </div>
+    </transition>
+
     <!-- 顶部固定栏：返回 + 分享 -->
     <div class="detail-top-bar">
       <button class="top-btn back-btn" @click="handleBack">
@@ -173,6 +185,20 @@ export default {
     const isPostLiked = ref(false) // 是否点赞帖子
     const isPostCollected = ref(false) // 是否收藏帖子
     const commentLikeMap = ref({}) // 评论点赞状态映射 { commentId: true/false }
+
+    // Toast 状态
+    const toast = ref({
+      visible: false,
+      message: ''
+    })
+
+    const showToast = (message) => {
+      toast.value.visible = true
+      toast.value.message = message
+      setTimeout(() => {
+        toast.value.visible = false
+      }, 3000)
+    }
 
     // 评论输入相关
     const commentInput = ref(null)
@@ -558,9 +584,12 @@ export default {
           if (detail.value?.postInfoVO) {
             detail.value.postInfoVO.commentCount++
           }
+          showToast('评论成功')
         }
       } catch (e) {
         console.error('发送评论失败:', e)
+        const errorMessage = e.response?.data?.info || e.message || '发送评论失败，请重试'
+        showToast(errorMessage)
       } finally {
         commentText.value = ''
         deactivateInput()
@@ -688,7 +717,8 @@ export default {
       replyToComment,
       cancelReply,
       replyTo,
-      parentComment
+      parentComment,
+      toast
     }
   }
 }
@@ -1331,13 +1361,76 @@ export default {
 
 @keyframes highlight-fade {
   0% {
-    background-color: rgba(24, 144, 255, 0.2);
+    background-color: rgba(255, 247, 230, 1);
   }
-  30% {
-    background-color: rgba(24, 144, 255, 0.2);
+  70% {
+    background-color: rgba(255, 247, 230, 0.8);
   }
   100% {
     background-color: transparent;
   }
+}
+
+/* Toast 弹窗样式 */
+.toast-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.5); /* 遮罩层 */
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 9999;
+}
+
+.toast-content {
+  background-color: white;
+  padding: 24px 32px;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 280px;
+  max-width: 80%;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.toast-icon {
+  width: 40px;
+  height: 40px;
+  background-color: #333;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+
+.toast-icon span {
+  color: white;
+  font-size: 24px;
+  font-weight: bold;
+  font-family: serif;
+}
+
+.toast-message {
+  color: #333;
+  font-size: 16px;
+  text-align: center;
+  line-height: 1.5;
+  font-weight: 500;
+}
+
+.toast-fade-enter-active,
+.toast-fade-leave-active {
+  transition: opacity 0.3s;
+}
+
+.toast-fade-enter-from,
+.toast-fade-leave-to {
+  opacity: 0;
 }
 </style>

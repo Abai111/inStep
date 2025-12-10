@@ -110,25 +110,71 @@
         <div v-if="currentTab === 'sensitive'" class="panel-content">
           <div class="panel-header">
             <h3>敏感词列表</h3>
-            <button class="action-btn">新增敏感词</button>
+            <button class="action-btn" @click="openSensitiveWordsDialog('add')">新增敏感词</button>
           </div>
           <div class="table-container">
-            <!-- 占位表格 -->
             <table class="data-table">
               <thead>
               <tr>
-                <th>ID</th>
                 <th>敏感词</th>
-                <th>创建时间</th>
-                <th>操作</th>
+                <th>级别</th>
+                <th>拦截次数</th>
+                <th>状态</th>
+                <th class="text-center">操作</th>
               </tr>
               </thead>
               <tbody>
-              <tr>
-                <td class="empty-text" colspan="4">暂无数据</td>
+              <tr v-for="item in sensitiveWordsList" :key="item.id">
+                <td>{{ item.word }}</td>
+                <td>{{ item.level }}</td>
+                <td>{{ item.interceptionQuantity }}</td>
+                <td>
+                  <label class="switch">
+                    <input :checked="item.sensitiveWordsStatus == 0" type="checkbox"
+                           @change="handleSensitiveStatusChange(item)">
+                    <span class="slider round"></span>
+                  </label>
+                </td>
+                <td class="text-center">
+                  <div class="action-buttons">
+                    <button class="action-icon-btn edit" title="编辑" @click="openSensitiveWordsDialog('edit', item)">
+                      <svg fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"
+                           stroke-width="2" viewBox="0 0 24 24" width="16" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                      </svg>
+                    </button>
+                    <button class="action-icon-btn delete" title="删除" @click="handleDeleteSensitiveWords(item.id)">
+                      <svg fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"
+                           stroke-width="2" viewBox="0 0 24 24" width="16" xmlns="http://www.w3.org/2000/svg">
+                        <polyline points="3 6 5 6 21 6"></polyline>
+                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                        <line x1="10" x2="10" y1="11" y2="17"></line>
+                        <line x1="14" x2="14" y1="11" y2="17"></line>
+                      </svg>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+              <tr v-if="sensitiveWordsList.length === 0">
+                <td class="empty-text" colspan="6">暂无数据</td>
               </tr>
               </tbody>
             </table>
+          </div>
+          <!-- 分页 -->
+          <div v-if="sensitiveWordsPage.totalCount > 0" class="pagination">
+            <button
+                :disabled="sensitiveWordsPage.pageNo <= 1"
+                @click="handleSensitivePageChange(sensitiveWordsPage.pageNo - 1)"
+            >上一页
+            </button>
+            <span>第 {{ sensitiveWordsPage.pageNo }} 页</span>
+            <button
+                :disabled="sensitiveWordsList.length < sensitiveWordsPage.pageSize"
+                @click="handleSensitivePageChange(sensitiveWordsPage.pageNo + 1)"
+            >下一页
+            </button>
           </div>
         </div>
 
@@ -383,6 +429,44 @@
       </div>
     </div>
 
+    <!-- 敏感词弹窗 -->
+    <div v-if="sensitiveWordsDialog.visible" class="modal-overlay" @click.self="sensitiveWordsDialog.visible = false">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3>{{ sensitiveWordsDialog.title }}</h3>
+          <span class="close-btn" @click="sensitiveWordsDialog.visible = false">&times;</span>
+        </div>
+        <div class="modal-body">
+          <div class="form-item">
+            <label>敏感词</label>
+            <input v-model="sensitiveWordsDialog.form.word" placeholder="请输入敏感词" type="text">
+          </div>
+          <div class="form-item">
+            <label>级别</label>
+            <input v-model="sensitiveWordsDialog.form.level" max="3" min="1" placeholder="请输入级别" type="number"
+                   @input="handleLevelInput">
+          </div>
+          <div class="form-item">
+            <label>状态</label>
+            <div class="status-switch-wrapper">
+              <label class="switch">
+                <input :checked="sensitiveWordsDialog.form.sensitiveWordsStatus == 0" type="checkbox"
+                       @change="toggleModalStatus">
+                <span class="slider round"></span>
+              </label>
+              <span class="status-text">{{
+                  sensitiveWordsDialog.form.sensitiveWordsStatus == 0 ? '生效' : '停用'
+                }}</span>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn-cancel" @click="sensitiveWordsDialog.visible = false">取消</button>
+          <button class="btn-confirm" @click="saveSensitiveWords">确定</button>
+        </div>
+      </div>
+    </div>
+
     <!-- 确认弹窗 -->
     <div v-if="confirmDialog.visible" class="modal-overlay" @click.self="confirmDialog.visible = false">
       <div class="modal-content confirm-modal">
@@ -413,7 +497,11 @@ import {
   logout,
   updateBaseConfigByConfigKey,
   updateCategory,
-  uploadFile
+  uploadFile,
+  loadSensitiveWordsList,
+  addSensitiveWords,
+  updateSensitiveWords,
+  deleteSensitiveWords
 } from '../api/admin'
 
 export default {
@@ -634,6 +722,113 @@ export default {
       }
     }
 
+    // --- 敏感词管理逻辑 ---
+    const sensitiveWordsList = ref([])
+    const sensitiveWordsPage = reactive({
+      pageNo: 1,
+      pageSize: 10,
+      totalCount: 0
+    })
+    const sensitiveWordsDialog = reactive({
+      visible: false,
+      title: '新增敏感词',
+      form: {
+        id: null,
+        word: '',
+        level: 3,
+        sensitiveWordsStatus: 0
+      }
+    })
+
+    const loadSensitiveWords = async () => {
+      try {
+        const res = await loadSensitiveWordsList({
+          pageNo: sensitiveWordsPage.pageNo,
+          pageSize: sensitiveWordsPage.pageSize
+        })
+        if (res) {
+          sensitiveWordsList.value = res.list || []
+          sensitiveWordsPage.totalCount = res.totalCount || 0
+        }
+      } catch (e) {
+        console.error('加载敏感词失败', e)
+        showToast('加载敏感词失败', 'error')
+      }
+    }
+
+    const handleSensitivePageChange = (newPage) => {
+      sensitiveWordsPage.pageNo = newPage
+      loadSensitiveWords()
+    }
+
+    const openSensitiveWordsDialog = (type, row = null) => {
+      sensitiveWordsDialog.visible = true
+      sensitiveWordsDialog.title = type === 'add' ? '新增敏感词' : '编辑敏感词'
+      if (type === 'edit' && row) {
+        sensitiveWordsDialog.form = {...row}
+      } else {
+        sensitiveWordsDialog.form = {id: null, word: '', level: 3, sensitiveWordsStatus: 0}
+      }
+    }
+
+    const toggleModalStatus = () => {
+      sensitiveWordsDialog.form.sensitiveWordsStatus = sensitiveWordsDialog.form.sensitiveWordsStatus === 0 ? 1 : 0
+    }
+
+    const handleLevelInput = (e) => {
+      let val = parseInt(e.target.value)
+      if (isNaN(val)) val = 1
+      if (val < 1) val = 1
+      if (val > 3) val = 3
+      sensitiveWordsDialog.form.level = val
+    }
+
+    const saveSensitiveWords = async () => {
+      try {
+        if (!sensitiveWordsDialog.form.word) {
+          showToast('请输入敏感词', 'error')
+          return
+        }
+        if (sensitiveWordsDialog.form.id) {
+          await updateSensitiveWords(sensitiveWordsDialog.form)
+          showToast('更新成功', 'success')
+        } else {
+          await addSensitiveWords(sensitiveWordsDialog.form)
+          showToast('新增成功', 'success')
+        }
+        sensitiveWordsDialog.visible = false
+        loadSensitiveWords()
+      } catch (e) {
+        console.error(e)
+        showToast(e.message || '保存失败', 'error')
+      }
+    }
+
+    const handleDeleteSensitiveWords = (id) => {
+      showConfirm('确定要删除该敏感词吗？', async () => {
+        try {
+          await deleteSensitiveWords(id)
+          showToast('删除成功', 'success')
+          loadSensitiveWords()
+        } catch (e) {
+          console.error(e)
+          showToast(e.message || '删除失败', 'error')
+        }
+      })
+    }
+
+    const handleSensitiveStatusChange = async (item) => {
+      const newStatus = item.sensitiveWordsStatus == 0 ? 1 : 0
+      try {
+        await updateSensitiveWords({...item, sensitiveWordsStatus: newStatus})
+        item.sensitiveWordsStatus = newStatus
+        showToast('状态更新成功', 'success')
+      } catch (e) {
+        console.error(e)
+        showToast('状态更新失败', 'error')
+      }
+    }
+
     onMounted(() => {
       // 检查是否登录
       const token = localStorage.getItem('adminToken')
@@ -648,6 +843,7 @@ export default {
       fetchFormulaParams()
       fetchBaseConfig()
       loadCategories() // 初始加载类别
+      loadSensitiveWords()
     })
 
     // 获取 Textarea 光标坐标的辅助函数
@@ -921,6 +1117,18 @@ export default {
     return {
       heatMenuOpen,
       toggleHeatMenu,
+      // Sensitive Words Exports
+      sensitiveWordsList,
+      sensitiveWordsPage,
+      sensitiveWordsDialog,
+      loadSensitiveWords,
+      handleSensitivePageChange,
+      openSensitiveWordsDialog,
+      saveSensitiveWords,
+      toggleModalStatus,
+      handleLevelInput,
+      handleDeleteSensitiveWords,
+      handleSensitiveStatusChange,
       currentTab,
       getPageTitle,
       handleLogout,
@@ -1216,7 +1424,7 @@ export default {
 .data-table th,
 .data-table td {
   padding: 12px 16px;
-  text-align: left;
+  text-align: center;
   border-bottom: 1px solid #e5e7eb;
 }
 
@@ -1225,6 +1433,7 @@ export default {
   font-weight: 600;
   color: #4b5563;
   font-size: 14px;
+  text-align: center;
 }
 
 .data-table th:nth-child(1),
@@ -1693,6 +1902,73 @@ export default {
   object-fit: cover;
 }
 
+/* Switch Styles */
+.switch {
+  position: relative;
+  display: inline-block;
+  width: 40px;
+  height: 20px;
+}
+
+.switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: #ccc;
+  -webkit-transition: .4s;
+  transition: .4s;
+}
+
+.slider:before {
+  position: absolute;
+  content: "";
+  height: 16px;
+  width: 16px;
+  left: 2px;
+  bottom: 2px;
+  background-color: white;
+  -webkit-transition: .4s;
+  transition: .4s;
+}
+
+input:checked + .slider {
+  background-color: #2196F3;
+}
+
+input:focus + .slider {
+  box-shadow: 0 0 1px #2196F3;
+}
+
+input:checked + .slider:before {
+  -webkit-transform: translateX(20px);
+  -ms-transform: translateX(20px);
+  transform: translateX(20px);
+}
+
+/* Rounded sliders */
+.slider.round {
+  border-radius: 20px;
+}
+
+.slider.round:before {
+  border-radius: 50%;
+}
+
+.action-buttons {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+
 .remove-img {
   position: absolute;
   top: 0;
@@ -1723,5 +1999,20 @@ export default {
   cursor: pointer;
   width: 100%;
   height: 100%;
+}
+
+.text-center {
+  text-align: center !important;
+}
+
+.status-switch-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.status-text {
+  font-size: 14px;
+  color: #666;
 }
 </style>

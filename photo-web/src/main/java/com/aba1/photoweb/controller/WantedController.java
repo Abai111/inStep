@@ -4,6 +4,7 @@ import com.aba1.entity.config.AppConfig;
 import com.aba1.entity.constants.Constants;
 import com.aba1.entity.enums.DateTimePatternEnum;
 import com.aba1.entity.po.WantedImage;
+import com.aba1.exception.BusinessException;
 import com.aba1.entity.po.WantedInfo;
 import com.aba1.entity.query.WantedInfoQuery;
 import com.aba1.entity.vo.PaginationResultVO;
@@ -58,33 +59,38 @@ public class WantedController extends ABaseController {
             @RequestParam(value = "tags", required = false) String tags,
             @RequestParam(value = "files", required = false) MultipartFile[] files) throws IOException {
 
-        WantedInfo wanted = new WantedInfo();
-        wanted.setTitle(title);
-        wanted.setContent(content);
-        wanted.setCategoryId(categoryId);
-        wanted.setNeedType(needType);
-        wanted.setWantedType(wantedType);
-        wanted.setMoney(money > 0 ? money : 0);
-        wanted.setTags(tags);
-        wanted.setStatus(0);
-        wanted.setUserId(getTokenUserInfoDto().getUserId());
-        wanted.setIpAddress(getTokenUserInfoDto().getIpAddress());
-        wanted.setCreateTime(new Date());
-        wantedService.check(wanted, files);
-        wantedService.add(wanted);
-        Integer newWantedId = wanted.getWantedId();
+        try {
+            WantedInfo wanted = new WantedInfo();
+            wanted.setTitle(title);
+            wanted.setContent(content);
+            wanted.setCategoryId(categoryId);
+            wanted.setNeedType(needType);
+            wanted.setWantedType(wantedType);
+            wanted.setMoney(money > 0 ? money : 0);
+            wanted.setTags(tags);
+            wanted.setStatus(0);
+            wanted.setUserId(getTokenUserInfoDto().getUserId());
+            wanted.setIpAddress(getTokenUserInfoDto().getIpAddress());
+            wanted.setCreateTime(new Date());
+            wantedService.check(wanted, files);
+            wantedService.add(wanted);
+            Integer newWantedId = wanted.getWantedId();
 
-        if (files != null && files.length > 0) {
-            List<String> imagePaths = new ArrayList<>();
-            for (MultipartFile file : files) {
-                String path = saveUploadFile(file);
-                imagePaths.add(path);
+            if (files != null && files.length > 0) {
+                List<String> imagePaths = new ArrayList<>();
+                for (MultipartFile file : files) {
+                    String path = saveUploadFile(file);
+                    imagePaths.add(path);
+                }
+
+                wantedService.addWantedImages(newWantedId, imagePaths);
             }
 
-            wantedService.addWantedImages(newWantedId, imagePaths);
+            return getSuccessResponseVO(null);
+        } catch (BusinessException e) {
+            // 捕获敏感词等业务异常，返回明确的错误信息
+            return getBusinessErrorResponseVO(e, null);
         }
-
-        return getSuccessResponseVO(null);
     }
 
     /**
@@ -121,32 +127,37 @@ public class WantedController extends ABaseController {
             @RequestParam(value = "keepImageIds", required = false) List<Integer> keepImageIds,
             @RequestParam(value = "files", required = false) MultipartFile[] files) throws IOException {
 
-        // 更新招募基本信息
-        wantedService.updateWantedInfoByWantedId(bean, wantedId);
+        try {
+            // 更新招募基本信息
+            wantedService.updateWantedInfoByWantedId(bean, wantedId);
 
-        // 获取当前所有图片
-        List<WantedImage> currentImages = wantedImageService.getWantedImageListByWantedId(wantedId);
+            // 获取当前所有图片
+            List<WantedImage> currentImages = wantedImageService.getWantedImageListByWantedId(wantedId);
 
-        // 删除未保留的图片
-        for (WantedImage image : currentImages) {
-            if (keepImageIds == null || !keepImageIds.contains(image.getImageId())) {
-                deleteUploadFile(image.getImagePath());
-                wantedImageService.deleteWantedImageByImageId(image.getImageId());
-            }
-        }
-
-        // 添加新上传的图片
-        if (files != null && files.length > 0) {
-            List<String> newImagePaths = new ArrayList<>();
-            for (MultipartFile file : files) {
-                String path = saveUploadFile(file);
-                newImagePaths.add(path);
+            // 删除未保留的图片
+            for (WantedImage image : currentImages) {
+                if (keepImageIds == null || !keepImageIds.contains(image.getImageId())) {
+                    deleteUploadFile(image.getImagePath());
+                    wantedImageService.deleteWantedImageByImageId(image.getImageId());
+                }
             }
 
-            wantedService.addWantedImages(wantedId, newImagePaths);
-        }
+            // 添加新上传的图片
+            if (files != null && files.length > 0) {
+                List<String> newImagePaths = new ArrayList<>();
+                for (MultipartFile file : files) {
+                    String path = saveUploadFile(file);
+                    newImagePaths.add(path);
+                }
 
-        return getSuccessResponseVO(null);
+                wantedService.addWantedImages(wantedId, newImagePaths);
+            }
+
+            return getSuccessResponseVO(null);
+        } catch (BusinessException e) {
+            // 捕获敏感词等业务异常，返回明确的错误信息
+            return getBusinessErrorResponseVO(e, null);
+        }
     }
 
     /**
