@@ -210,6 +210,28 @@ public class SystemNotificationHelper {
     }
 
     /**
+     * 发送敏感词警告通知
+     *
+     * @param userId 用户ID
+     */
+    public void sendSensitiveWordWarning(Integer userId) {
+        try {
+            if (userId == null) {
+                log.warn("发送敏感词警告失败，用户ID为空");
+                return;
+            }
+
+            String content = "您发布的内容含有敏感词，可能会导致限流";
+            // senderId 设为 0 表示系统消息
+            createAndSendNotification(0, userId, NotificationTypeEnum.SYSTEM,
+                    content, null, null);
+            log.info("已向用户 {} 发送敏感词警告通知", userId);
+        } catch (Exception e) {
+            log.error("发送敏感词警告失败", e);
+        }
+    }
+
+    /**
      * 创建并发送通知
      *
      * @param senderId         发送者ID

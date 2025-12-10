@@ -112,6 +112,12 @@
             <h3>敏感词列表</h3>
             <button class="action-btn" @click="openSensitiveWordsDialog('add')">新增敏感词</button>
           </div>
+          <div class="tips-box">
+            <span class="tip-label">级别说明：</span>
+            <span class="tip-item"><span class="badge warn">1级</span> 警告(允许发布但记录)</span>
+            <span class="tip-item"><span class="badge replace">2级</span> 替换(将敏感词替换为*)</span>
+            <span class="tip-item"><span class="badge forbid">3级</span> 禁止(禁止发布内容)</span>
+          </div>
           <div class="table-container">
             <table class="data-table">
               <thead>
@@ -171,7 +177,7 @@
             </button>
             <span>第 {{ sensitiveWordsPage.pageNo }} 页</span>
             <button
-                :disabled="sensitiveWordsList.length < sensitiveWordsPage.pageSize"
+                :disabled="sensitiveWordsPage.pageNo * sensitiveWordsPage.pageSize >= sensitiveWordsPage.totalCount"
                 @click="handleSensitivePageChange(sensitiveWordsPage.pageNo + 1)"
             >下一页
             </button>
@@ -230,7 +236,7 @@
             </button>
             <span>第 {{ categoryPage.pageNo }} 页</span>
             <button
-                :disabled="categoryList.length < categoryPage.pageSize"
+                :disabled="categoryPage.pageNo * categoryPage.pageSize >= categoryPage.totalCount"
                 @click="handleCategoryPageChange(categoryPage.pageNo + 1)"
             >下一页
             </button>
@@ -443,8 +449,11 @@
           </div>
           <div class="form-item">
             <label>级别</label>
-            <input v-model="sensitiveWordsDialog.form.level" max="3" min="1" placeholder="请输入级别" type="number"
-                   @input="handleLevelInput">
+            <div class="input-with-tip">
+              <input v-model="sensitiveWordsDialog.form.level" max="3" min="1" placeholder="请输入级别" type="number"
+                     @input="handleLevelInput">
+              <div class="field-tip">1:警告 2:替换 3:禁止</div>
+            </div>
           </div>
           <div class="form-item">
             <label>状态</label>
@@ -490,18 +499,18 @@
 import {computed, onMounted, reactive, ref} from 'vue'
 import {
   addCategory,
+  addSensitiveWords,
   deleteCategory,
+  deleteSensitiveWords,
   getBaseConfigByConfigKey,
   loadCategoryList,
   loadFormulaParams,
+  loadSensitiveWordsList,
   logout,
   updateBaseConfigByConfigKey,
   updateCategory,
-  uploadFile,
-  loadSensitiveWordsList,
-  addSensitiveWords,
   updateSensitiveWords,
-  deleteSensitiveWords
+  uploadFile
 } from '../api/admin'
 
 export default {
@@ -726,7 +735,7 @@ export default {
     const sensitiveWordsList = ref([])
     const sensitiveWordsPage = reactive({
       pageNo: 1,
-      pageSize: 10,
+      pageSize: 7,
       totalCount: 0
     })
     const sensitiveWordsDialog = reactive({
@@ -1371,7 +1380,9 @@ export default {
 .content-body {
   flex: 1;
   padding: 24px;
-  overflow-y: auto;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
 }
 
 .panel-content {
@@ -1379,7 +1390,11 @@ export default {
   border-radius: 8px;
   padding: 24px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-  min-height: 100%;
+  min-height: 100%; /* 这里 min-height: 100% 可能与 flex 冲突，但作为 flex item 应该会被 flex: 1 覆盖 */
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
 
 .panel-header {
@@ -1413,7 +1428,9 @@ export default {
 /* 表格样式 */
 .table-container {
   width: 100%;
-  overflow-x: auto;
+  flex: 1;
+  overflow: auto;
+  min-height: 0;
 }
 
 .data-table {
@@ -1656,6 +1673,10 @@ export default {
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: 24px;
   margin-bottom: 24px;
+  flex: 1;
+  overflow-y: auto;
+  min-height: 0;
+  align-content: start;
 }
 
 .category-card {
@@ -1860,11 +1881,14 @@ export default {
 }
 
 .pagination {
-  margin-top: 20px;
+  margin-top: auto;
+  padding-top: 20px;
   display: flex;
   justify-content: flex-end;
   align-items: center;
   gap: 12px;
+  flex-shrink: 0;
+  border-top: 1px solid #f9fafb;
 }
 
 .pagination button {
@@ -2014,5 +2038,67 @@ input:checked + .slider:before {
 .status-text {
   font-size: 14px;
   color: #666;
+}
+
+/* 提示框样式 */
+.tips-box {
+  background-color: #f8f9fa;
+  border: 1px solid #e9ecef;
+  border-radius: 4px;
+  padding: 10px 15px;
+  margin-bottom: 15px;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  font-size: 13px;
+  color: #666;
+}
+
+.tip-label {
+  font-weight: 600;
+  color: #333;
+}
+
+.tip-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.badge {
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 12px;
+  color: #fff;
+}
+
+.badge.warn {
+  background-color: #e6a23c;
+}
+
+.badge.replace {
+  background-color: #409eff;
+}
+
+.badge.forbid {
+  background-color: #f56c6c;
+}
+
+/* 弹窗中的输入提示 */
+.input-with-tip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.input-with-tip input {
+  flex: 1;
+}
+
+.field-tip {
+  font-size: 12px;
+  color: #999;
+  white-space: nowrap;
 }
 </style>

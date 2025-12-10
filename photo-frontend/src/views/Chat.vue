@@ -984,6 +984,14 @@ export default {
 
         console.log('[Chat] 解析到的通知列表，数量:', list.length)
         console.log('[Chat] 通知详情:', list)
+
+        // 处理系统消息头像
+        list.forEach(item => {
+          if (item.notificationType === 1) {
+            item.senderAvatar = 'image/avatar/system.jpg'
+          }
+        })
+        
         systemNotifications.value = list
 
         // 更新分页信息
@@ -1036,6 +1044,13 @@ export default {
         }
 
         if (list.length > 0) {
+          // 处理系统消息头像
+          list.forEach(item => {
+            if (item.notificationType === 1) {
+              item.senderAvatar = 'image/avatar/system.jpg'
+            }
+          })
+
           // 追加到现有列表
           systemNotifications.value = [...systemNotifications.value, ...list]
           notificationPageInfo.value.pageNo = nextPage

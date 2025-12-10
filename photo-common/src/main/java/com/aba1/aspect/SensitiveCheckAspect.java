@@ -5,6 +5,7 @@ import com.aba1.entity.dto.SensitiveCheckResult;
 import com.aba1.entity.enums.ContentTypeEnum;
 import com.aba1.exception.BusinessException;
 import com.aba1.service.SensitiveWordCheckService;
+import com.aba1.service.impl.SystemNotificationHelper;
 import com.aba1.strategy.SensitiveWordHandler;
 import com.aba1.strategy.SensitiveWordHandlerFactory;
 import org.aspectj.lang.ProceedingJoinPoint;
@@ -33,6 +34,9 @@ public class SensitiveCheckAspect {
 
     @Resource
     private SensitiveWordHandlerFactory handlerFactory;
+
+    @Resource
+    private SystemNotificationHelper systemNotificationHelper;
 
     @Around("@annotation(com.aba1.annotation.SensitiveCheck)")
     public Object around(ProceedingJoinPoint joinPoint) throws Throwable {
@@ -116,6 +120,14 @@ public class SensitiveCheckAspect {
                 // 增加敏感词拦截次数
                 for (String word : overallResult.getDetectedWords()) {
                     sensitiveWordCheckService.incrementInterceptionCount(word);
+                }
+
+                // 只在1级和2级时发送系统消息通知（3级会直接禁止发布，前端有错误提示，无需通知）
+                if (overallResult.getMaxLevel() < 3) {
+                    Integer userId = getUserId(targetObject);
+                    if (userId != null) {
+                        systemNotificationHelper.sendSensitiveWordWarning(userId);
+                    }
                 }
 
                 logger.info("检测到敏感词 [{}] 在 {} 中, 级别: {}",
@@ -202,6 +214,26 @@ public class SensitiveCheckAspect {
             }
         } catch (Exception e) {
             logger.warn("无法获取内容ID", e);
+        }
+        return null;
+    }
+
+    /**
+     * 获取用户ID
+     */
+    private Integer getUserId(Object obj) {
+        try {
+            Class<?> clazz = obj.getClass();
+            Field field = clazz.getDeclaredField("userId");
+            field.setAccessible(true);
+            Object value = field.get(obj);
+            if (value instanceof Integer) {
+                return (Integer) value;
+            } else if (value instanceof Long) {
+                return ((Long) value).intValue();
+            }
+        } catch (Exception e) {
+            logger.warn("无法获取用户ID", e);
         }
         return null;
     }
