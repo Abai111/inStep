@@ -1,0 +1,292 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aba1.mappers.SensitiveWordsMapper">
+
+    <!--实体映射-->
+    <resultMap id="base_result_map" type="com.aba1.entity.po.SensitiveWords">
+        <!--敏感词ID-->
+        <result column="id" property="id"/>
+        <!--敏感词-->
+        <result column="word" property="word"/>
+        <!--级别-->
+        <result column="level" property="level"/>
+        <!--拦截次数-->
+        <result column="interception_quantity" property="interceptionQuantity"/>
+        <!--状态（0 生效，1 停用）-->
+        <result column="sensitive_words_status" property="sensitiveWordsStatus"/>
+    </resultMap>
+
+
+    <!-- 通用查询结果列-->
+    <sql id="base_column_list">
+        s
+        .
+        id
+        ,s.word,s.level,s.interception_quantity,s.sensitive_words_status
+
+    </sql>
+
+    <sql id="base_condition_filed">
+        <if test="query.id != null">
+            and s.id = #{query.id}
+        </if>
+        <if test="query.word != null and query.word!=''">
+            and s.word = #{query.word}
+        </if>
+        <if test="query.level != null">
+            and s.level = #{query.level}
+        </if>
+        <if test="query.interceptionQuantity != null">
+            and s.interception_quantity = #{query.interceptionQuantity}
+        </if>
+        <if test="query.sensitiveWordsStatus != null and query.sensitiveWordsStatus!=''">
+            and s.sensitive_words_status = #{query.sensitiveWordsStatus}
+        </if>
+    </sql>
+    <!-- 通用条件列-->
+    <sql id="base_condition">
+        <where>
+            <include refid="base_condition_filed"/>
+        </where>
+    </sql>
+
+    <!-- 通用查询条件列-->
+    <sql id="query_condition">
+        <where>
+            <include refid="base_condition_filed"/>
+            <if test="query.wordFuzzy!= null  and query.wordFuzzy!=''">
+                and s.word like concat('%', #{query.wordFuzzy}, '%')
+            </if>
+            <if test="query.sensitiveWordsStatusFuzzy!= null  and query.sensitiveWordsStatusFuzzy!=''">
+                and s.sensitive_words_status like concat('%', #{query.sensitiveWordsStatusFuzzy}, '%')
+            </if>
+        </where>
+    </sql>
+
+    <!-- 查询集合-->
+    <select id="selectList" resultMap="base_result_map">
+        SELECT
+        <include refid="base_column_list"/>
+        FROM sensitive_words s
+        <include refid="query_condition"/>
+        <if test="query.orderBy!=null">
+            order by ${query.orderBy}
+        </if>
+        <if test="query.simplePage!=null">
+            limit #{query.simplePage.start},#{query.simplePage.end}
+        </if>
+    </select>
+
+    <!-- 查询数量-->
+    <select id="selectCount" resultType="java.lang.Integer">
+        SELECT count(1) FROM sensitive_words s
+        <include refid="query_condition"/>
+    </select>
+
+    <!-- 插入 （匹配有值的字段）-->
+    <insert id="insert" parameterType="com.aba1.entity.po.SensitiveWords">
+        INSERT INTO sensitive_words
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="bean.id != null">
+                id,
+            </if>
+            <if test="bean.word != null">
+                word,
+            </if>
+            <if test="bean.level != null">
+                level,
+            </if>
+            <if test="bean.interceptionQuantity != null">
+                interception_quantity,
+            </if>
+            <if test="bean.sensitiveWordsStatus != null">
+                sensitive_words_status,
+            </if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="bean.id!=null">
+                #{bean.id},
+            </if>
+            <if test="bean.word!=null">
+                #{bean.word},
+            </if>
+            <if test="bean.level!=null">
+                #{bean.level},
+            </if>
+            <if test="bean.interceptionQuantity!=null">
+                #{bean.interceptionQuantity},
+            </if>
+            <if test="bean.sensitiveWordsStatus!=null">
+                #{bean.sensitiveWordsStatus},
+            </if>
+        </trim>
+    </insert>
+
+    <!-- 插入或者更新 （匹配有值的字段）-->
+    <insert id="insertOrUpdate" parameterType="com.aba1.entity.po.SensitiveWords">
+        INSERT INTO sensitive_words
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="bean.id != null">
+                id,
+            </if>
+            <if test="bean.word != null">
+                word,
+            </if>
+            <if test="bean.level != null">
+                level,
+            </if>
+            <if test="bean.interceptionQuantity != null">
+                interception_quantity,
+            </if>
+            <if test="bean.sensitiveWordsStatus != null">
+                sensitive_words_status,
+            </if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="bean.id!=null">
+                #{bean.id},
+            </if>
+            <if test="bean.word!=null">
+                #{bean.word},
+            </if>
+            <if test="bean.level!=null">
+                #{bean.level},
+            </if>
+            <if test="bean.interceptionQuantity!=null">
+                #{bean.interceptionQuantity},
+            </if>
+            <if test="bean.sensitiveWordsStatus!=null">
+                #{bean.sensitiveWordsStatus},
+            </if>
+        </trim>
+        on DUPLICATE key update
+        <trim prefix="" suffix="" suffixOverrides=",">
+            <if test="bean.id!=null">
+                id = VALUES(id),
+            </if>
+            <if test="bean.word!=null">
+                word = VALUES(word),
+            </if>
+            <if test="bean.level!=null">
+                level = VALUES(level),
+            </if>
+            <if test="bean.interceptionQuantity!=null">
+                interception_quantity = VALUES(interception_quantity),
+            </if>
+            <if test="bean.sensitiveWordsStatus!=null">
+                sensitive_words_status = VALUES(sensitive_words_status),
+            </if>
+        </trim>
+    </insert>
+
+    <!-- 添加 （批量插入）-->
+    <insert id="insertBatch" parameterType="com.aba1.entity.po.SensitiveWords">
+        INSERT INTO sensitive_words(
+        id,
+        word,
+        level,
+        interception_quantity,
+        sensitive_words_status
+        )values
+        <foreach collection="list" item="item" separator=",">
+            (
+            #{item.id},
+            #{item.word},
+            #{item.level},
+            #{item.interceptionQuantity},
+            #{item.sensitiveWordsStatus}
+            )
+        </foreach>
+    </insert>
+
+    <!-- 批量新增修改 （批量插入）-->
+    <insert id="insertOrUpdateBatch" parameterType="com.aba1.entity.po.SensitiveWords">
+        INSERT INTO sensitive_words(
+        id,
+        word,
+        level,
+        interception_quantity,
+        sensitive_words_status
+        )values
+        <foreach collection="list" item="item" separator=",">
+            (
+            #{item.id},
+            #{item.word},
+            #{item.level},
+            #{item.interceptionQuantity},
+            #{item.sensitiveWordsStatus}
+            )
+        </foreach>
+        on DUPLICATE key update
+        id = VALUES(id),
+        word = VALUES(word),
+        level = VALUES(level),
+        interception_quantity = VALUES(interception_quantity),
+        sensitive_words_status = VALUES(sensitive_words_status)
+    </insert>
+
+    <!--多条件修改-->
+    <update id="updateByParam" parameterType="com.aba1.entity.query.SensitiveWordsQuery">
+        UPDATE sensitive_words s
+        <set>
+            <if test="bean.id != null">
+                id = #{bean.id},
+            </if>
+            <if test="bean.word != null">
+                word = #{bean.word},
+            </if>
+            <if test="bean.level != null">
+                level = #{bean.level},
+            </if>
+            <if test="bean.interceptionQuantity != null">
+                interception_quantity = #{bean.interceptionQuantity},
+            </if>
+            <if test="bean.sensitiveWordsStatus != null">
+                sensitive_words_status = #{bean.sensitiveWordsStatus},
+            </if>
+        </set>
+        <include refid="query_condition"/>
+    </update>
+
+    <!--多条件删除-->
+    <delete id="deleteByParam">
+        delete s from sensitive_words s
+        <include refid="query_condition"/>
+    </delete>
+
+    <!-- 根据Id修改-->
+    <update id="updateById" parameterType="com.aba1.entity.po.SensitiveWords">
+        UPDATE sensitive_words
+        <set>
+            <if test="bean.word != null">
+                word = #{bean.word},
+            </if>
+            <if test="bean.level != null">
+                level = #{bean.level},
+            </if>
+            <if test="bean.interceptionQuantity != null">
+                interception_quantity = #{bean.interceptionQuantity},
+            </if>
+            <if test="bean.sensitiveWordsStatus != null">
+                sensitive_words_status = #{bean.sensitiveWordsStatus},
+            </if>
+        </set>
+        where id=#{id}
+    </update>
+
+    <!-- 根据Id删除-->
+    <delete id="deleteById">
+        delete
+        from sensitive_words
+        where id = #{id}
+    </delete>
+
+    <!-- 根据PrimaryKey获取对象-->
+    <select id="selectById" resultMap="base_result_map">
+        select
+        <include refid="base_column_list"/>
+        from sensitive_words s where id=#{id}
+    </select>
+
+</mapper>
