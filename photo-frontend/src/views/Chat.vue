@@ -126,7 +126,7 @@
         <!-- 聊天窗口 -->
         <section class="dialog">
           <div class="dialog-header">
-            <div class="dialog-title">{{ activeSession ? activeSession.name : '请选择会话' }}</div>
+            <div class="dialog-title">{{ getDialogTitle() }}</div>
             <!-- 招募信息卡片 -->
             <div v-if="activeWantedInfo" class="wanted-card" @click="goToWantedDetail">
               <img v-if="activeWantedInfo.wantedImagesPath && activeWantedInfo.wantedImagesPath.length > 0"
@@ -144,11 +144,13 @@
             </div>
           </div>
           <div ref="dialogBodyRef" class="dialog-body" @scroll="handleDialogScroll">
-            <div v-if="loadingMessages || loadingNotifications" class="dialog-status">消息加载中...</div>
+            <div v-if="loadingMessages || (loadingNotifications && !systemNotifications.length)" class="dialog-status">
+              消息加载中...
+            </div>
             <div v-else-if="messageError" class="dialog-status error">{{ messageError }}</div>
             <!-- 系统消息列表 - 优先判断 -->
             <template v-else-if="activeSessionId === 'system-notification'">
-              <div v-if="!systemNotifications.length" class="dialog-empty">暂无系统消息</div>
+              <div v-if="!systemNotifications.length && !loadingNotifications" class="dialog-empty">暂无系统消息</div>
               <div v-else class="notification-list">
                 <div
                     v-for="notification in systemNotifications"
@@ -166,6 +168,8 @@
                     <div class="notification-time">{{ formatNotificationTime(notification.sendTime) }}</div>
                   </div>
                   <div v-if="notification.readStatus === 0" class="notification-unread-dot"></div>
+                </div>
+                <div v-if="loadingNotifications && systemNotifications.length" class="dialog-status small">加载更多...
                 </div>
               </div>
             </template>
@@ -351,6 +355,12 @@ export default {
     const loadingNotifications = ref(false)
     const latestNotificationMsg = ref('暂无消息') // 最新系统消息内容
     const latestNotificationTime = ref('') // 最新系统消息时间
+    const notificationPageInfo = ref({
+      pageNo: 1,
+      pageSize: 20,
+      pageTotal: 1,
+      totalCount: 0
+    })
 
     // 先定义 activeSessionId，避免在 ensureSessionFromProps 中提前访问
     const activeSessionId = ref(null)
@@ -647,6 +657,13 @@ export default {
       }
     }
 
+    // 获取对话框标题
+    const getDialogTitle = () => {
+      if (activeSessionId.value === 'system-notification') {
+        return '系统消息'
+      }
+      return activeSession.value ? activeSession.value.name : '请选择会话'
+    }
 
     const formatTime = (time) => {
       if (!time) return ''
@@ -902,6 +919,17 @@ export default {
     const handleDialogScroll = () => {
       const container = dialogBodyRef.value
       if (!container) return
+
+      // 系统消息会话：向下滚动到底部时加载更多
+      if (activeSessionId.value === 'system-notification') {
+        const scrollBottom = container.scrollHeight - container.scrollTop - container.clientHeight
+        if (scrollBottom < 50) { // 距离底部50px时触发
+          loadMoreNotifications()
+        }
+        return
+      }
+
+      // 普通聊天会话：向上滚动到顶部时加载更多
       if (container.scrollTop > 20) return
       if (loadingMessages.value) return
       const session = activeSession.value
@@ -914,13 +942,13 @@ export default {
       loadMoreMessages(session)
     }
 
-    // 加载系统通知
+    // 加载系统通知（第一页）
     const loadSystemNotifications = async () => {
       loadingNotifications.value = true
       try {
         const res = await loadNotifications({
           pageNo: 1,
-          pageSize: 100,
+          pageSize: notificationPageInfo.value.pageSize,
           readStatus: null, // 加载所有通知
           notificationType: null
         })
@@ -928,12 +956,16 @@ export default {
 
         // 处理多种可能的数据结构
         let list = []
+        let totalCount = 0
+        let pageTotal = 1
 
         if (res) {
           // 情况1: {code: 200, data: {list: [...]}}
           if (res.code === 200 && res.data) {
             if (Array.isArray(res.data.list)) {
               list = res.data.list
+              totalCount = res.data.totalCount || 0
+              pageTotal = res.data.pageTotal || 1
             } else if (Array.isArray(res.data)) {
               list = res.data
             }
@@ -941,6 +973,8 @@ export default {
           // 情况2: 直接是分页对象 {totalCount, pageSize, list: [...]}
           else if (res.list && Array.isArray(res.list)) {
             list = res.list
+            totalCount = res.totalCount || 0
+            pageTotal = res.pageTotal || 1
           }
           // 情况3: 直接是数组 [...]
           else if (Array.isArray(res)) {
@@ -952,10 +986,63 @@ export default {
         console.log('[Chat] 通知详情:', list)
         systemNotifications.value = list
 
+        // 更新分页信息
+        notificationPageInfo.value.pageNo = 1
+        notificationPageInfo.value.totalCount = totalCount
+        notificationPageInfo.value.pageTotal = pageTotal
+
         // 刷新未读数量
         loadNotificationUnreadCount()
       } catch (e) {
         console.error('[Chat] 加载系统通知失败:', e)
+      } finally {
+        loadingNotifications.value = false
+      }
+    }
+
+    // 加载更多系统通知
+    const loadMoreNotifications = async () => {
+      if (loadingNotifications.value) return
+      const {pageNo, pageTotal} = notificationPageInfo.value
+      if (pageNo >= pageTotal) {
+        console.log('[Chat] 已加载所有系统通知')
+        return
+      }
+
+      loadingNotifications.value = true
+      try {
+        const nextPage = pageNo + 1
+        const res = await loadNotifications({
+          pageNo: nextPage,
+          pageSize: notificationPageInfo.value.pageSize,
+          readStatus: null,
+          notificationType: null
+        })
+        console.log('[Chat] 加载更多通知，第', nextPage, '页，返回:', res)
+
+        let list = []
+        if (res) {
+          if (res.code === 200 && res.data) {
+            if (Array.isArray(res.data.list)) {
+              list = res.data.list
+            } else if (Array.isArray(res.data)) {
+              list = res.data
+            }
+          } else if (res.list && Array.isArray(res.list)) {
+            list = res.list
+          } else if (Array.isArray(res)) {
+            list = res
+          }
+        }
+
+        if (list.length > 0) {
+          // 追加到现有列表
+          systemNotifications.value = [...systemNotifications.value, ...list]
+          notificationPageInfo.value.pageNo = nextPage
+          console.log('[Chat] 已加载更多通知，当前总数:', systemNotifications.value.length)
+        }
+      } catch (e) {
+        console.error('[Chat] 加载更多通知失败:', e)
       } finally {
         loadingNotifications.value = false
       }
@@ -971,7 +1058,11 @@ export default {
         await loadSystemNotifications()
         console.log('[Chat] 通知加载完成，systemNotifications.value.length =', systemNotifications.value.length)
         console.log('[Chat] activeSessionId.value =', activeSessionId.value)
-        scrollToBottom()
+        // 系统消息不需要滚动到底部，从顶部开始显示
+        nextTick(() => {
+          const el = dialogBodyRef.value
+          if (el) el.scrollTop = 0
+        })
         return
       }
       
@@ -1320,7 +1411,7 @@ export default {
         loadNotificationUnreadCount()
         // 刷新最新消息预览
         loadLatestNotification()
-        // 如果当前正在查看系统消息会话，刷新列表
+        // 如果当前正在查看系统消息会话，重新加载第一页（这样新消息会显示在顶部）
         if (activeSessionId.value === 'system-notification') {
           loadSystemNotifications()
         }
@@ -1506,6 +1597,7 @@ export default {
       currentUser,
       getAvatarUrl,
       getImageUrl,
+      getDialogTitle,
       handleAvatarError,
       handleImageError,
       activeWantedInfo,
@@ -2052,6 +2144,22 @@ export default {
   padding: 40px 0;
   text-align: center;
   color: #999;
+}
+
+.dialog-status {
+  text-align: center;
+  color: #999;
+  font-size: 13px;
+  padding: 10px 0;
+}
+
+.dialog-status.small {
+  font-size: 12px;
+  padding: 5px 0;
+}
+
+.dialog-status.error {
+  color: #ff4d4f;
 }
 
 /* 系统通知列表样式 */

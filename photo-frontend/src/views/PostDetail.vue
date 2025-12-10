@@ -2,7 +2,7 @@
   <div class="detail-wrapper">
     <!-- 顶部固定栏：返回 + 分享 -->
     <div class="detail-top-bar">
-      <button class="top-btn back-btn" @click="$emit('back')">
+      <button class="top-btn back-btn" @click="handleBack">
         <span>‹</span>
         <span>返回</span>
       </button>
@@ -74,8 +74,8 @@
             <div class="c-content" @click="replyToComment(parent)">{{ parent.content }}</div>
 
             <div v-if="parent.children && parent.children.length" class="child-list">
-              <div v-for="child in parent.children" :key="child.commentId" class="child-item"
-                   @click="replyToComment(child, parent)">
+              <div v-for="child in parent.children" :key="child.commentId" :data-comment-id="child.commentId"
+                   class="child-item" @click="replyToComment(child, parent)">
                 <span class="child-name">{{ child.nickName }}</span>
                 <span v-if="child.replyNickName" class="child-reply"> 回复 {{ child.replyNickName }}</span>
                 <span class="child-reply">：</span>
@@ -151,7 +151,7 @@ export default {
   props: {
     postId: {type: Number, required: true}
   },
-  setup(props) {
+  setup(props, {emit}) {
     const detail = ref(null)
     const images = ref([])
     const currentIndex = ref(0)
@@ -315,10 +315,38 @@ export default {
 
           // 解析评论的点赞状态
           parseCommentActions(data.userActionList || [])
+
+          // 尝试定位评论
+          if (isRefresh) {
+            checkAndScrollToComment()
+          }
         }
       } finally {
         commentLoading.value = false
       }
+    }
+
+    // 检查并滚动到目标评论
+    const checkAndScrollToComment = () => {
+      const hash = window.location.hash
+      if (!hash || !hash.startsWith('#comment-')) return
+
+      const targetId = hash.replace('#comment-', '')
+      if (!targetId) return
+
+      // 使用 setTimeout 确保 DOM 已更新
+      setTimeout(() => {
+        const el = document.querySelector(`[data-comment-id="${targetId}"]`)
+        if (el) {
+          el.scrollIntoView({behavior: 'smooth', block: 'center'})
+          // 添加高亮样式
+          el.classList.add('highlight-comment')
+          // 2秒后移除高亮
+          setTimeout(() => el.classList.remove('highlight-comment'), 2000)
+        } else {
+          console.log('未找到目标评论元素:', targetId)
+        }
+      }, 500)
     }
 
     const loadMoreComments = () => {
@@ -601,7 +629,22 @@ export default {
       commentInput.value.style.height = newHeight + 'px'
     }
 
+    // 返回处理
+    const handleBack = () => {
+      // 检查 URL 是否包含 postId 参数
+      const params = new URLSearchParams(window.location.search)
+      if (params.get('postId')) {
+        // 如果 URL 中包含 postId，说明是通过直接访问 URL 进入的详情页（如从通知跳转）
+        // 此时应该返回上一页（如系统消息列表）
+        window.history.back()
+      } else {
+        // 否则是在当前页面内打开的详情，触发 back 事件关闭详情
+        emit('back')
+      }
+    }
+
     return {
+      handleBack,
       detail,
       images,
       currentIndex,
@@ -1278,6 +1321,23 @@ export default {
   to {
     transform: translateX(0);
     opacity: 1;
+  }
+}
+
+/* 评论高亮动画 */
+.highlight-comment {
+  animation: highlight-fade 2s ease-out;
+}
+
+@keyframes highlight-fade {
+  0% {
+    background-color: rgba(24, 144, 255, 0.2);
+  }
+  30% {
+    background-color: rgba(24, 144, 255, 0.2);
+  }
+  100% {
+    background-color: transparent;
   }
 }
 </style>

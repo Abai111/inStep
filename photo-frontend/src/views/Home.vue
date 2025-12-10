@@ -1137,7 +1137,21 @@ export default {
       }
     }
 
+    const handlePopState = () => {
+      const params = new URLSearchParams(window.location.search)
+      const postId = params.get('postId')
+
+      if (postId) {
+        detailPostId.value = Number(postId)
+      } else {
+        if (detailPostId.value) {
+          closeDetail()
+        }
+      }
+    }
+
     onMounted(async () => {
+      window.addEventListener('popstate', handlePopState)
       loadCategoryList()
 
       // 根据 URL 决定默认模块和是否直接进入帖子详情
@@ -1187,6 +1201,7 @@ export default {
     })
 
     onUnmounted(() => {
+      window.removeEventListener('popstate', handlePopState)
       const container = contentMainRef.value
       if (container) {
         container.removeEventListener('scroll', handleScroll)
