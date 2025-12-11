@@ -39,7 +39,10 @@ public class RedisComponent {
      * 保存用户token信息
      */
     public void saveTokenInfo(TokenUserInfoDto tokenUserInfoDto) {
-        String token = UUID.randomUUID().toString();
+        String token = tokenUserInfoDto.getToken();
+        if (token == null) {
+            token = UUID.randomUUID().toString();
+        }
         tokenUserInfoDto.setExpireAt(System.currentTimeMillis() + Constants.REDIS_KEY_EXPIRES_DAY * 7);
         tokenUserInfoDto.setToken(token);
         redisUtils.setex(Constants.REDIS_KEY_TOKEN_WEB + token, tokenUserInfoDto, Constants.REDIS_KEY_EXPIRES_DAY * 7);
