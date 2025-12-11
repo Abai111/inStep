@@ -915,7 +915,7 @@ export default {
       } else {
         // 首次进入时加载
         if (wantedList.value.length === 0) {
-          loadWantedList(true)
+          loadWantedList(1)
         } else {
           const el = contentMainRef.value
           if (el) {
