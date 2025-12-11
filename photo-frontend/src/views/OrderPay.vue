@@ -85,11 +85,18 @@
         <button class="back-home-btn" @click="goBack">返回</button>
       </div>
     </div>
+
+    <!-- Toast 提示框 -->
+    <transition name="fade">
+      <div v-if="toast.visible" class="toast-mask">
+        <div class="toast-box">{{ toast.message }}</div>
+      </div>
+    </transition>
   </div>
 </template>
 
 <script>
-import {onMounted, ref} from 'vue'
+import {onMounted, onUnmounted, reactive, ref} from 'vue'
 import {createAlipayOrder, getOrderDetail} from '../api/order'
 import {findWantedInfoByWantedId} from '../api/wanted'
 
@@ -108,6 +115,19 @@ export default {
     const selectedMethod = ref('alipay')
     const paying = ref(false)
 
+    // Toast 提示框
+    const toast = reactive({visible: false, message: ''})
+    let toastTimer = null
+    const showToast = (msg, duration = 2000) => {
+      toast.message = msg
+      toast.visible = true
+      if (toastTimer) clearTimeout(toastTimer)
+      toastTimer = setTimeout(() => {
+        toast.visible = false
+        toast.message = ''
+      }, duration)
+    }
+
     const loadOrderInfo = async () => {
       try {
         const res = await getOrderDetail(orderId.value)
@@ -122,24 +142,20 @@ export default {
           }
         }
       } catch (e) {
-        alert('加载订单信息失败：' + (e.message || '未知错误'))
+        showToast('加载订单信息失败：' + (e.message || '未知错误'))
       }
     }
 
     const handlePay = async () => {
       if (!selectedMethod.value) {
-        alert('请选择支付方式')
+        showToast('请选择支付方式')
         return
       }
 
       // 0元订单特殊提示
       const money = wantedInfo.value?.money || 0
-      const confirmMsg = money === 0
-          ? '这是一个0元互勉订单，确认继续吗？'
-          : `确认支付 ¥${money} 吗？`
-
-      if (!confirm(confirmMsg)) {
-        return
+      if (money === 0) {
+        showToast('正在处理0元互勉订单...')
       }
 
       paying.value = true
@@ -150,7 +166,7 @@ export default {
           if (payFormHtml) {
             // 检查是否是0元订单
             if (payFormHtml === 'FREE_ORDER') {
-              alert('0元订单已自动完成支付！')
+              showToast('0元订单已自动完成支付！', 3000)
               // 刷新订单信息
               await loadOrderInfo()
               paying.value = false
@@ -164,16 +180,16 @@ export default {
             // 自动提交表单跳转到支付宝
             document.forms[0].submit()
           } else {
-            alert('创建支付订单失败')
+            showToast('创建支付订单失败')
             paying.value = false
           }
         } else {
           // 其他支付方式（暂未开通）
-          alert('该支付方式暂未开通')
+          showToast('该支付方式暂未开通')
           paying.value = false
         }
       } catch (e) {
-        alert('支付失败：' + (e.message || '未知错误'))
+        showToast('支付失败：' + (e.message || '未知错误'))
         paying.value = false
       }
     }
@@ -208,14 +224,32 @@ export default {
       // 检查是否是从支付宝返回
       const urlParams = new URLSearchParams(window.location.search)
       const paySuccess = urlParams.get('success')
+      const payError = urlParams.get('error')
 
       if (paySuccess === 'true') {
-        alert('支付成功！订单状态已更新')
+        showToast('支付成功！订单状态已更新', 3000)
         // 清除URL参数，替换当前历史记录（不增加新记录）
+        window.history.replaceState({}, '', window.location.pathname)
+      } else if (payError) {
+        // 处理错误信息
+        const errorMessages = {
+          'verify_failed': '支付验证失败，请联系客服',
+          'exception': '支付处理异常，请稍后重试'
+        }
+        showToast(errorMessages[payError] || '支付失败', 3000)
+        // 清除URL参数
         window.history.replaceState({}, '', window.location.pathname)
       }
       
       loadOrderInfo()
+    })
+
+    onUnmounted(() => {
+      // 清理定时器，防止内存泄漏
+      if (toastTimer) {
+        clearTimeout(toastTimer)
+        toastTimer = null
+      }
     })
 
     return {
@@ -223,6 +257,8 @@ export default {
       wantedInfo,
       selectedMethod,
       paying,
+      toast,
+      showToast,
       handlePay,
       formatTime,
       goBack,
@@ -482,5 +518,56 @@ export default {
 
 .back-home-btn:hover {
   background: #555;
+}
+
+/* Toast 提示框样式 */
+.toast-mask {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  pointer-events: none;
+}
+
+.toast-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 200px;
+  padding: 16px 24px;
+  background: rgba(0, 0, 0, 0.85);
+  color: #fff;
+  border-radius: 8px;
+  font-size: 15px;
+  line-height: 1.5;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+}
+
+.toast-box::before {
+  content: '!';
+  width: 28px;
+  height: 28px;
+  background: #fff;
+  color: #333;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  font-size: 18px;
+}
+
+/* Fade 过渡动画 */
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.3s ease;
+}
+
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
 }
 </style>

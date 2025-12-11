@@ -96,15 +96,17 @@ public class AlipayController {
                 logger.error("支付返回签名验证失败，请检查支付宝公钥配置");
                 logger.error("订单号：{}", params.get("out_trade_no"));
                 logger.error("交易状态：{}", params.get("trade_status"));
+                String outTradeNo = params.get("out_trade_no");
                 return "<!DOCTYPE html><html><head><meta charset='UTF-8'><title>支付失败</title></head><body>" +
-                        "<script>alert('支付验证失败');window.location.href='http://localhost:3000/';</script>" +
-                        "<p>支付验证失败</p></body></html>";
+                        "<script>window.location.replace('http://localhost:3000/orderPay?orderId=" + outTradeNo + "&error=verify_failed');</script>" +
+                        "<p>支付验证失败，正在返回...</p></body></html>";
             }
         } catch (Exception e) {
             logger.error("处理支付返回异常", e);
+            String outTradeNo = params.get("out_trade_no");
             return "<!DOCTYPE html><html><head><meta charset='UTF-8'><title>支付异常</title></head><body>" +
-                    "<script>alert('支付处理异常');window.location.href='http://localhost:3000/';</script>" +
-                    "<p>支付处理异常</p></body></html>";
+                    "<script>window.location.replace('http://localhost:3000/orderPay?orderId=" + outTradeNo + "&error=exception');</script>" +
+                    "<p>支付处理异常，正在返回...</p></body></html>";
         }
     }
 }

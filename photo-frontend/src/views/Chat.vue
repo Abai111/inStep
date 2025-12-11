@@ -253,11 +253,18 @@
         </section>
       </main>
     </div>
+
+    <!-- Toast 提示框 -->
+    <transition name="fade">
+      <div v-if="toast.visible" class="toast-mask">
+        <div class="toast-box">{{ toast.message }}</div>
+      </div>
+    </transition>
   </div>
 </template>
 
 <script>
-import {computed, nextTick, onMounted, onUnmounted, ref, watch} from 'vue'
+import {computed, nextTick, onMounted, onUnmounted, reactive, ref, watch} from 'vue'
 import {
   confirmCooperation as confirmCooperationApi,
   getHistoryMessages,
@@ -347,6 +354,19 @@ export default {
     const sessionsError = ref('')
     const loadingMessages = ref(false)
     const messageError = ref('')
+
+    // Toast 提示框
+    const toast = reactive({visible: false, message: ''})
+    let toastTimer = null
+    const showToast = (msg, duration = 2000) => {
+      toast.message = msg
+      toast.visible = true
+      if (toastTimer) clearTimeout(toastTimer)
+      toastTimer = setTimeout(() => {
+        toast.visible = false
+        toast.message = ''
+      }, duration)
+    }
     const sending = ref(false)
     const imageInputRef = ref(null)
 
@@ -1392,14 +1412,14 @@ export default {
         // 提示用户前往支付
         console.log('确认合作返回数据:', res)
         if (res && res.orderId) {
-          const goToPay = confirm('合作已建立！订单已生成，是否立即前往支付？')
-          if (goToPay) {
-            // 跳转到支付页面
+          showToast('合作已建立！订单已生成，3秒后自动跳转到支付页面...', 3000)
+          // 3秒后自动跳转到支付页面
+          setTimeout(() => {
             window.location.href = `/orderPay?orderId=${res.orderId}`
-          }
+          }, 3000)
         } else {
           console.error('返回数据中没有orderId:', res)
-          alert('订单创建成功，但无法获取订单ID')
+          showToast('订单创建成功，但无法获取订单ID', 3000)
         }
       } catch (e) {
         // 如果失败，恢复handled状态
@@ -1606,6 +1626,11 @@ export default {
         }
         wsRef.value = null
       }
+      // 清理 Toast 定时器
+      if (toastTimer) {
+        clearTimeout(toastTimer)
+        toastTimer = null
+      }
     })
 
     return {
@@ -1659,7 +1684,10 @@ export default {
       canShowCooperationBtn,
       sendCooperationInvite,
       handleAcceptCooperation,
-      handleDialogScroll
+      handleDialogScroll,
+      // Toast
+      toast,
+      showToast
     }
   }
 }
@@ -2451,5 +2479,56 @@ export default {
   padding: 4px 12px;
   background: #f0f0f0;
   border-radius: 12px;
+}
+
+/* Toast 提示框样式 */
+.toast-mask {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  pointer-events: none;
+}
+
+.toast-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 200px;
+  padding: 16px 24px;
+  background: rgba(0, 0, 0, 0.85);
+  color: #fff;
+  border-radius: 8px;
+  font-size: 15px;
+  line-height: 1.5;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+}
+
+.toast-box::before {
+  content: '!';
+  width: 28px;
+  height: 28px;
+  background: #fff;
+  color: #333;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  font-size: 18px;
+}
+
+/* Fade 过渡动画 */
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.3s ease;
+}
+
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
 }
 </style>
