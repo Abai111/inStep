@@ -1287,8 +1287,7 @@ export default {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.3);
-  z-index: 2000;
+  z-index: 9999;
   pointer-events: none;
 }
 
@@ -1296,12 +1295,14 @@ export default {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
-  padding: 24px 40px;
-  background: #fff;
-  border-radius: 12px;
+  gap: 8px;
+  min-width: 200px;
+  padding: 16px 24px;
+  background: rgba(0, 0, 0, 0.85);
+  border-radius: 8px;
   font-size: 15px;
-  color: #333;
+  color: #fff;
+  line-height: 1.5;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
 }
 
@@ -1312,10 +1313,10 @@ export default {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #333;
-  color: #fff;
+  background: #fff;
+  color: #333;
   border-radius: 50%;
-  font-size: 16px;
+  font-size: 18px;
   font-weight: bold;
 }
 
