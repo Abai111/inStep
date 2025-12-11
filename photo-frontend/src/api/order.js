@@ -43,3 +43,14 @@ export function completeOrder(orderId) {
         params: {orderId}
     })
 }
+
+/**
+ * 创建支付宝支付订单
+ */
+export function createAlipayOrder(orderId) {
+    return request({
+        url: '/web/orderInfo/createAlipayOrder',
+        method: 'post',
+        params: {orderId}
+    })
+}

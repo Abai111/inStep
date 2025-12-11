@@ -10,19 +10,19 @@ public interface OrderInfoMapper<T, P> extends BaseMapper<T, P> {
     /**
      * 根据OrderId更新
      */
-    Integer updateByOrderId(@Param("bean") T t, @Param("orderId") Integer orderId);
+    Integer updateByOrderId(@Param("bean") T t, @Param("orderId") Long orderId);
 
 
     /**
      * 根据OrderId删除
      */
-    Integer deleteByOrderId(@Param("orderId") Integer orderId);
+    Integer deleteByOrderId(@Param("orderId") Long orderId);
 
 
     /**
      * 根据OrderId获取对象
      */
-    T selectByOrderId(@Param("orderId") Integer orderId);
+    T selectByOrderId(@Param("orderId") Long orderId);
 
 
 }

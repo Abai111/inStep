@@ -44,6 +44,7 @@
         <QLExpress.version>4.0.4</QLExpress.version>
         <netty.version>4.1.50.Final</netty.version>
         <rabbit.version>5.25.0</rabbit.version>
+        <alipay.version>4.9.28.ALL</alipay.version>
     </properties>
 
     <dependencyManagement>
@@ -142,6 +143,12 @@
                 <groupId>org.glassfish</groupId>
                 <artifactId>jakarta.json</artifactId>
                 <version>2.0.1</version>
+            </dependency>
+
+            <dependency>
+                <groupId>com.alipay.sdk</groupId>
+                <artifactId>alipay-sdk-java</artifactId>
+                <version>${alipay.version}</version>
             </dependency>
 
 

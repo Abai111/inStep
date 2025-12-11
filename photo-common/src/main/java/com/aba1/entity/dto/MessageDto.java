@@ -86,7 +86,7 @@ public class MessageDto implements Serializable {
     /**
      * 订单ID（合作确认后生成的订单）
      */
-    private Integer orderId;
+    private Long orderId;
 
     /**
      * 通知类型（用于系统通知）：1-系统消息 2-点赞 3-收藏 4-评论 5-关注 6-回复

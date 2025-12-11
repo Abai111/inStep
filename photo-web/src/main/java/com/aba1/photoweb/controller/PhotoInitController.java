@@ -84,7 +84,7 @@ public class PhotoInitController extends ABaseController {
      * @param file    底片文件
      */
     @RequestMapping("/uploadPhotoInit")
-    public ResponseVO uploadPhotoInit(@RequestParam("orderId") Integer orderId,
+    public ResponseVO uploadPhotoInit(@RequestParam("orderId") Long orderId,
                                       @RequestParam("file") MultipartFile file) {
         // 验证订单状态
         OrderInfo orderInfo = orderInfoService.getOrderInfoByOrderId(orderId);
@@ -131,7 +131,7 @@ public class PhotoInitController extends ABaseController {
      * 获取订单的所有底片（模特和摄影师都可以查看）
      */
     @RequestMapping("/getPhotoInitsByOrderId")
-    public ResponseVO getPhotoInitsByOrderId(@RequestParam("orderId") Integer orderId) {
+    public ResponseVO getPhotoInitsByOrderId(@RequestParam("orderId") Long orderId) {
         // 验证订单存在
         OrderInfo orderInfo = orderInfoService.getOrderInfoByOrderId(orderId);
         if (orderInfo == null) {
@@ -157,7 +157,7 @@ public class PhotoInitController extends ABaseController {
      * 模特选择底片
      */
     @RequestMapping("/selectPhotoInits")
-    public ResponseVO selectPhotoInits(@RequestParam("orderId") Integer orderId,
+    public ResponseVO selectPhotoInits(@RequestParam("orderId") Long orderId,
                                        @RequestBody List<Integer> photoIds) {
         // 验证订单
         OrderInfo orderInfo = orderInfoService.getOrderInfoByOrderId(orderId);

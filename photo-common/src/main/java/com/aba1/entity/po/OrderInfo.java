@@ -18,7 +18,7 @@ public class OrderInfo implements Serializable {
     /**
      * 订单id
      */
-    private Integer orderId;
+    private Long orderId;
 
     /**
      * 发布者id
@@ -57,11 +57,11 @@ public class OrderInfo implements Serializable {
      */
     private Double money;
 
-    public Integer getOrderId() {
+    public Long getOrderId() {
         return this.orderId;
     }
 
-    public void setOrderId(Integer orderId) {
+    public void setOrderId(Long orderId) {
         this.orderId = orderId;
     }
 

@@ -26,6 +26,12 @@
           <span class="label">创建时间：</span>
           <span class="value">{{ formatTime(orderInfo.createTime) }}</span>
         </div>
+        <div class="order-item">
+          <span class="label">订单状态：</span>
+          <span :class="'status-' + orderInfo.orderStatus" class="value status">
+            {{ getOrderStatusText(orderInfo.orderStatus) }}
+          </span>
+        </div>
       </div>
 
       <!-- 支付金额 -->
@@ -60,7 +66,7 @@
       </div>
 
       <!-- 支付按钮 -->
-      <div class="pay-actions">
+      <div v-if="orderInfo && orderInfo.orderStatus === 0" class="pay-actions">
         <button
             :disabled="paying || !selectedMethod"
             class="pay-btn"
@@ -68,16 +74,23 @@
           {{ paying ? '支付中...' : '确认支付' }}
         </button>
         <div class="pay-tips">
-          *本次为模拟支付，实际项目将接入支付宝沙箱环境
+          *本次使用支付宝沙箱环境进行支付
         </div>
+      </div>
+
+      <!-- 已支付提示 -->
+      <div v-else-if="orderInfo && orderInfo.orderStatus > 0" class="paid-notice">
+        <div class="paid-icon">✓</div>
+        <div class="paid-text">订单已支付</div>
+        <button class="back-home-btn" @click="goBack">返回</button>
       </div>
     </div>
   </div>
 </template>
 
 <script>
-import {ref, onMounted} from 'vue'
-import {payOrder, getOrderDetail} from '../api/order'
+import {onMounted, ref} from 'vue'
+import {createAlipayOrder, getOrderDetail} from '../api/order'
 import {findWantedInfoByWantedId} from '../api/wanted'
 
 export default {
@@ -119,19 +132,48 @@ export default {
         return
       }
 
-      if (!confirm(`确认支付 ¥${wantedInfo.value?.money || 0} 吗？`)) {
+      // 0元订单特殊提示
+      const money = wantedInfo.value?.money || 0
+      const confirmMsg = money === 0
+          ? '这是一个0元互勉订单，确认继续吗？'
+          : `确认支付 ¥${money} 吗？`
+
+      if (!confirm(confirmMsg)) {
         return
       }
 
       paying.value = true
       try {
-        await payOrder(orderId.value)
-        alert('支付成功！')
-        // 跳转到订单详情页
-        window.location.href = `/orderDetail?orderId=${orderId.value}`
+        if (selectedMethod.value === 'alipay') {
+          // 调用支付宝支付
+          const payFormHtml = await createAlipayOrder(orderId.value)
+          if (payFormHtml) {
+            // 检查是否是0元订单
+            if (payFormHtml === 'FREE_ORDER') {
+              alert('0元订单已自动完成支付！')
+              // 刷新订单信息
+              await loadOrderInfo()
+              paying.value = false
+              return
+            }
+
+            // 创建一个临时div来显示支付表单
+            const div = document.createElement('div')
+            div.innerHTML = payFormHtml
+            document.body.appendChild(div)
+            // 自动提交表单跳转到支付宝
+            document.forms[0].submit()
+          } else {
+            alert('创建支付订单失败')
+            paying.value = false
+          }
+        } else {
+          // 其他支付方式（暂未开通）
+          alert('该支付方式暂未开通')
+          paying.value = false
+        }
       } catch (e) {
         alert('支付失败：' + (e.message || '未知错误'))
-      } finally {
         paying.value = false
       }
     }
@@ -143,10 +185,36 @@ export default {
     }
 
     const goBack = () => {
-      window.history.back()
+      // 如果订单已支付，直接跳转到首页，避免回退到支付宝页面
+      if (orderInfo.value && orderInfo.value.orderStatus > 0) {
+        window.location.href = '/'
+      } else {
+        // 未支付订单，正常返回上一页
+        window.history.back()
+      }
+    }
+
+    const getOrderStatusText = (status) => {
+      const statusMap = {
+        0: '待付款',
+        1: '待拍摄',
+        2: '拍摄中',
+        3: '已完成'
+      }
+      return statusMap[status] || '未知状态'
     }
 
     onMounted(() => {
+      // 检查是否是从支付宝返回
+      const urlParams = new URLSearchParams(window.location.search)
+      const paySuccess = urlParams.get('success')
+
+      if (paySuccess === 'true') {
+        alert('支付成功！订单状态已更新')
+        // 清除URL参数，替换当前历史记录（不增加新记录）
+        window.history.replaceState({}, '', window.location.pathname)
+      }
+      
       loadOrderInfo()
     })
 
@@ -157,7 +225,8 @@ export default {
       paying,
       handlePay,
       formatTime,
-      goBack
+      goBack,
+      getOrderStatusText
     }
   }
 }
@@ -348,5 +417,70 @@ export default {
   font-size: 12px;
   color: #999;
   margin-top: 15px;
+}
+
+/* 订单状态样式 */
+.status {
+  font-weight: 500;
+}
+
+.status-0 {
+  color: #ff9800;
+}
+
+.status-1 {
+  color: #2196f3;
+}
+
+.status-2 {
+  color: #9c27b0;
+}
+
+.status-3 {
+  color: #4caf50;
+}
+
+/* 已支付提示样式 */
+.paid-notice {
+  background: #fff;
+  padding: 40px 20px;
+  border-radius: 8px;
+  text-align: center;
+  margin-top: 30px;
+}
+
+.paid-icon {
+  width: 60px;
+  height: 60px;
+  background: #4caf50;
+  color: #fff;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 36px;
+  margin: 0 auto 20px;
+}
+
+.paid-text {
+  font-size: 18px;
+  color: #333;
+  margin-bottom: 30px;
+  font-weight: 500;
+}
+
+.back-home-btn {
+  padding: 12px 40px;
+  background: #333;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-size: 15px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.back-home-btn:hover {
+  background: #555;
 }
 </style>

@@ -15,7 +15,7 @@ public class PhotoInitQuery extends BaseParam {
     /**
      * 订单id
      */
-    private Integer orderId;
+    private Long orderId;
 
     /**
      * 底片文件路径
@@ -37,11 +37,11 @@ public class PhotoInitQuery extends BaseParam {
         this.photoId = photoId;
     }
 
-    public Integer getOrderId() {
+    public Long getOrderId() {
         return this.orderId;
     }
 
-    public void setOrderId(Integer orderId) {
+    public void setOrderId(Long orderId) {
         this.orderId = orderId;
     }
 

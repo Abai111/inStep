@@ -1,19 +1,18 @@
 package com.aba1.service.impl;
 
-import java.util.List;
-
-import javax.annotation.Resource;
-
-import org.springframework.stereotype.Service;
-
 import com.aba1.entity.enums.PageSize;
-import com.aba1.entity.query.OrderInfoQuery;
 import com.aba1.entity.po.OrderInfo;
-import com.aba1.entity.vo.PaginationResultVO;
+import com.aba1.entity.query.OrderInfoQuery;
 import com.aba1.entity.query.SimplePage;
+import com.aba1.entity.vo.PaginationResultVO;
 import com.aba1.mappers.OrderInfoMapper;
 import com.aba1.service.OrderInfoService;
 import com.aba1.utils.StringTools;
+import org.springframework.stereotype.Service;
+
+import javax.annotation.Resource;
+import java.util.List;
+import java.util.Random;
 
 
 /**
@@ -61,6 +60,11 @@ public class OrderInfoServiceImpl implements OrderInfoService {
      */
     @Override
     public Integer add(OrderInfo bean) {
+        // 使用时间戳作为订单号（13位）+ 3位随机数 = 16位Long
+        long timestamp = System.currentTimeMillis();
+        int random = new Random().nextInt(1000);  // 0-999
+        Long orderId = timestamp * 1000 + random;
+        bean.setOrderId(orderId);
         return this.orderInfoMapper.insert(bean);
     }
 
@@ -108,7 +112,7 @@ public class OrderInfoServiceImpl implements OrderInfoService {
      * 根据OrderId获取对象
      */
     @Override
-    public OrderInfo getOrderInfoByOrderId(Integer orderId) {
+    public OrderInfo getOrderInfoByOrderId(Long orderId) {
         return this.orderInfoMapper.selectByOrderId(orderId);
     }
 
@@ -116,7 +120,7 @@ public class OrderInfoServiceImpl implements OrderInfoService {
      * 根据OrderId修改
      */
     @Override
-    public Integer updateOrderInfoByOrderId(OrderInfo bean, Integer orderId) {
+    public Integer updateOrderInfoByOrderId(OrderInfo bean, Long orderId) {
         return this.orderInfoMapper.updateByOrderId(bean, orderId);
     }
 
@@ -124,7 +128,7 @@ public class OrderInfoServiceImpl implements OrderInfoService {
      * 根据OrderId删除
      */
     @Override
-    public Integer deleteOrderInfoByOrderId(Integer orderId) {
+    public Integer deleteOrderInfoByOrderId(Long orderId) {
         return this.orderInfoMapper.deleteByOrderId(orderId);
     }
 }

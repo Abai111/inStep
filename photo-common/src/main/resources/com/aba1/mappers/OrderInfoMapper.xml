@@ -91,11 +91,11 @@
 
     <!-- 插入 （匹配有值的字段）-->
     <insert id="insert" parameterType="com.aba1.entity.po.OrderInfo">
-        <selectKey keyProperty="bean.orderId" resultType="Integer" order="AFTER">
-            SELECT LAST_INSERT_ID()
-        </selectKey>
         INSERT INTO order_info
         <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="bean.orderId != null">
+                order_id,
+            </if>
             <if test="bean.postId != null">
                 post_id,
             </if>
@@ -113,6 +113,9 @@
             </if>
         </trim>
         <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="bean.orderId!=null">
+                #{bean.orderId},
+            </if>
             <if test="bean.postId!=null">
                 #{bean.postId},
             </if>

@@ -1,10 +1,10 @@
 package com.aba1.service;
 
-import java.util.List;
-
-import com.aba1.entity.query.OrderInfoQuery;
 import com.aba1.entity.po.OrderInfo;
+import com.aba1.entity.query.OrderInfoQuery;
 import com.aba1.entity.vo.PaginationResultVO;
+
+import java.util.List;
 
 
 /**
@@ -55,18 +55,18 @@ public interface OrderInfoService {
     /**
      * 根据OrderId查询对象
      */
-    OrderInfo getOrderInfoByOrderId(Integer orderId);
+    OrderInfo getOrderInfoByOrderId(Long orderId);
 
 
     /**
      * 根据OrderId修改
      */
-    Integer updateOrderInfoByOrderId(OrderInfo bean, Integer orderId);
+    Integer updateOrderInfoByOrderId(OrderInfo bean, Long orderId);
 
 
     /**
      * 根据OrderId删除
      */
-    Integer deleteOrderInfoByOrderId(Integer orderId);
+    Integer deleteOrderInfoByOrderId(Long orderId);
 
 }

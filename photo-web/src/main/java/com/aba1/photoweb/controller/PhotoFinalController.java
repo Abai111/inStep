@@ -98,7 +98,7 @@ public class PhotoFinalController extends ABaseController {
      * 上传成片（摄影师）
      */
     @RequestMapping("/uploadPhotoFinal")
-    public ResponseVO uploadPhotoFinal(@RequestParam("orderId") Integer orderId,
+    public ResponseVO uploadPhotoFinal(@RequestParam("orderId") Long orderId,
                                        @RequestParam("file") MultipartFile file) {
         OrderInfo orderInfo = orderInfoService.getOrderInfoByOrderId(orderId);
         if (orderInfo == null) {
@@ -134,7 +134,7 @@ public class PhotoFinalController extends ABaseController {
      * 获取订单的所有成片
      */
     @RequestMapping("/getPhotoFinalsByOrderId")
-    public ResponseVO getPhotoFinalsByOrderId(@RequestParam("orderId") Integer orderId) {
+    public ResponseVO getPhotoFinalsByOrderId(@RequestParam("orderId") Long orderId) {
         OrderInfo orderInfo = orderInfoService.getOrderInfoByOrderId(orderId);
         if (orderInfo == null) {
             return getServerErrorResponseVO("订单不存在");
