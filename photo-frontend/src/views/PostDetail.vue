@@ -167,7 +167,7 @@ export default {
     const detail = ref(null)
     const images = ref([])
     const currentIndex = ref(0)
-    const tags = computed(() => (detail.value?.postInfoVO?.tags || '').split('，').filter(t => t.trim()))
+    const tags = computed(() => (detail.value?.postInfoVO?.tags || '').split(/[，,]/).filter(t => t.trim()))
 
     const commentTotal = ref(0)
     const comments = ref([])
@@ -916,14 +916,27 @@ export default {
   margin-bottom: 8px;
 }
 
+.meta-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
 .category {
-  color: #666;
+  color: #4A90E2;
   font-size: 14px;
+  font-weight: 500;
+  background: #E8F4FD;
+  padding: 4px 10px;
+  border-radius: 4px;
+  border: 1px solid #B3D9F2;
 }
 
 .tags {
   display: flex;
   gap: 6px;
+  flex-wrap: wrap;
 }
 
 .tag {

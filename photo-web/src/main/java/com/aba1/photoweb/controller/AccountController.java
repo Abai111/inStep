@@ -33,11 +33,11 @@ public class AccountController extends ABaseController {
      * 获取手机验证码
      */
     @RequestMapping("/getCode")
-    public ResponseVO getCode(@NotEmpty String phone) {
+    public ResponseVO getCode(@NotEmpty String phone) throws Exception {
         CheckUtils.checkPhone(phone);
         redisComponent.saveMessageCode(
                 phone,
-                //SendSms.getMessageCode(phone)
+                //new  SendSms().getMessageCode(phone)
                 //todo 测试用
                 "123123"
         );

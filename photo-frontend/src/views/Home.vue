@@ -234,16 +234,8 @@
             </div>
           </div>
           <div v-if="wantedLoading" class="loading">加载中...</div>
-          <div v-else-if="wantedList.length > 0" class="pagination">
-            <button :disabled="wantedPageNo <= 1" class="page-btn" @click="handleWantedPageChange(wantedPageNo - 1)">
-              上一页
-            </button>
-            <span class="page-info">{{ wantedPageNo }} / {{ wantedPageTotal }}</span>
-            <button :disabled="wantedPageNo >= wantedPageTotal" class="page-btn"
-                    @click="handleWantedPageChange(wantedPageNo + 1)">下一页
-            </button>
-          </div>
-          <div v-else class="no-more">暂无数据</div>
+          <div v-if="!wantedLoading && wantedNoMore && wantedList.length > 0" class="no-more">没有更多了</div>
+          <div v-if="!wantedLoading && wantedList.length === 0" class="no-more">暂无数据</div>
         </template>
         <template v-else>
           <!-- 搜索结果模式 - 标签和退出按钮合并 -->
@@ -396,14 +388,7 @@
             </div>
             <div v-if="isSearchMode ? searchLoading : loading" class="loading">加载中...</div>
             <div v-if="isSearchMode && searchNoMore" class="no-more">没有更多了</div>
-
-            <div v-if="!isSearchMode && !loading && postList.length > 0" class="pagination">
-              <button :disabled="pageNo <= 1" class="page-btn" @click="handlePostPageChange(pageNo - 1)">上一页</button>
-              <span class="page-info">{{ pageNo }} / {{ postPageTotal }}</span>
-              <button :disabled="pageNo >= postPageTotal" class="page-btn" @click="handlePostPageChange(pageNo + 1)">
-                下一页
-              </button>
-            </div>
+            <div v-if="!isSearchMode && !loading && noMore && postList.length > 0" class="no-more">没有更多了</div>
             <div v-if="!isSearchMode && !loading && postList.length === 0" class="no-more">暂无数据</div>
           </div>
         </template>
@@ -565,7 +550,8 @@ export default {
     // 解析tags
     const getTags = (tags) => {
       if (!tags) return []
-      return tags.split('，').filter(tag => tag.trim())
+      // 同时支持中文逗号和英文逗号分隔
+      return tags.split(/[，,]/).filter(tag => tag.trim())
     }
 
     // 获取图片网格类名
@@ -742,7 +728,14 @@ export default {
         if (res && res.list) {
           categoryList.value = res.list
           categoryPageNo.value = res.pageNo || page
-          categoryTotalCount.value = res.totalCount || res.pageTotal || 0
+          // 计算总页数：如果后端返回pageTotal则使用，否则根据totalCount计算
+          if (res.pageTotal) {
+            categoryTotalCount.value = res.pageTotal
+          } else if (res.totalCount) {
+            categoryTotalCount.value = Math.ceil(res.totalCount / categoryPageSize.value)
+          } else {
+            categoryTotalCount.value = 1
+          }
         }
       } catch (error) {
         console.error('加载分类失败:', error)
@@ -760,7 +753,8 @@ export default {
     }
 
     // 加载帖子列表
-    const loadPostList = async (page = 1) => {
+    const loadPostList = async (page = 1, append = false) => {
+      if (loading.value) return
       loading.value = true
       try {
         const params = {
@@ -787,26 +781,58 @@ export default {
         }
 
         if (res && res.list) {
-          postList.value = res.list
+          if (append) {
+            postList.value = [...postList.value, ...res.list]
+          } else {
+            postList.value = res.list
+          }
           pageNo.value = res.pageNo || page
           postPageTotal.value = res.pageTotal || 0
+          // 检查是否还有更多数据
+          noMore.value = pageNo.value >= postPageTotal.value
         } else {
-          postList.value = []
+          if (!append) {
+            postList.value = []
+          }
           postPageTotal.value = 0
+          noMore.value = true
         }
       } catch (error) {
         console.error('加载帖子失败:', error)
       } finally {
         loading.value = false
-        if (contentMainRef.value) {
+        if (!append && contentMainRef.value) {
           contentMainRef.value.scrollTo({top: 0, behavior: 'auto'})
         }
       }
     }
 
-    const handlePostPageChange = (page) => {
-      if (page < 1 || page > postPageTotal.value || page === pageNo.value) return
-      loadPostList(page)
+    // 滚动加载更多帖子
+    const loadMorePosts = () => {
+      if (loading.value || noMore.value) return
+      const nextPage = pageNo.value + 1
+      if (nextPage > postPageTotal.value) {
+        noMore.value = true
+        return
+      }
+      loadPostList(nextPage, true)
+    }
+
+    // 处理滚动事件
+    const handleScroll = (e) => {
+      if (detailPostId.value || isSearchMode.value) return
+      const container = e.target
+      const scrollTop = container.scrollTop
+      const scrollHeight = container.scrollHeight
+      const clientHeight = container.clientHeight
+      // 距离底部100px时触发加载
+      if (scrollTop + clientHeight >= scrollHeight - 100) {
+        if (wantedMode.value) {
+          loadMoreWanted()
+        } else {
+          loadMorePosts()
+        }
+      }
     }
 
     // 切换标签
@@ -953,7 +979,8 @@ export default {
       return '随便看看'
     })
 
-    const loadWantedList = async (page = 1) => {
+    const loadWantedList = async (page = 1, append = false) => {
+      if (wantedLoading.value) return
       wantedLoading.value = true
       try {
         const params = {
@@ -977,24 +1004,39 @@ export default {
 
         const res = await findWantedListByParam(params)
         if (res && res.list) {
-          wantedList.value = res.list
+          if (append) {
+            wantedList.value = [...wantedList.value, ...res.list]
+          } else {
+            wantedList.value = res.list
+          }
           wantedPageNo.value = res.pageNo || page
           wantedPageTotal.value = res.pageTotal || 0
+          // 检查是否还有更多数据
+          wantedNoMore.value = wantedPageNo.value >= wantedPageTotal.value
         } else {
-          wantedList.value = []
+          if (!append) {
+            wantedList.value = []
+          }
           wantedPageTotal.value = 0
+          wantedNoMore.value = true
         }
       } finally {
         wantedLoading.value = false
-        if (contentMainRef.value) {
+        if (!append && contentMainRef.value) {
           contentMainRef.value.scrollTo({top: 0, behavior: 'auto'})
         }
       }
     }
 
-    const handleWantedPageChange = (page) => {
-      if (page < 1 || page > wantedPageTotal.value || page === wantedPageNo.value) return
-      loadWantedList(page)
+    // 滚动加载更多合作招募
+    const loadMoreWanted = () => {
+      if (wantedLoading.value || wantedNoMore.value) return
+      const nextPage = wantedPageNo.value + 1
+      if (nextPage > wantedPageTotal.value) {
+        wantedNoMore.value = true
+        return
+      }
+      loadWantedList(nextPage, true)
     }
 
     const closeUserMenu = () => {
@@ -1212,9 +1254,9 @@ export default {
 
       nextTick(() => {
         const container = contentMainRef.value
-        // if (container) {
-        //   container.addEventListener('scroll', handleScroll)
-        // }
+        if (container) {
+          container.addEventListener('scroll', handleScroll)
+        }
         document.addEventListener('click', closeUserMenu)
         document.addEventListener('click', closeSearchDrawer)
       })
@@ -1223,9 +1265,9 @@ export default {
     onUnmounted(() => {
       window.removeEventListener('popstate', handlePopState)
       const container = contentMainRef.value
-      // if (container) {
-      //   container.removeEventListener('scroll', handleScroll)
-      // }
+      if (container) {
+        container.removeEventListener('scroll', handleScroll)
+      }
       if (codeTimer) {
         clearInterval(codeTimer)
         codeTimer = null
@@ -1269,8 +1311,6 @@ export default {
       openWantedDetail,
       switchWantedType,
       switchNeedType,
-      handlePostPageChange,
-      handleWantedPageChange,
       postPageTotal,
       wantedPageTotal,
       pageNo,
@@ -1323,7 +1363,8 @@ export default {
       searchLoading,
       searchNoMore,
       exitSearchMode,
-      switchSearchType
+      switchSearchType,
+      handleFollowUser
     }
   }
 }

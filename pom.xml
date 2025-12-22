@@ -45,6 +45,7 @@
         <netty.version>4.1.50.Final</netty.version>
         <rabbit.version>5.25.0</rabbit.version>
         <alipay.version>4.9.28.ALL</alipay.version>
+        <alimessage.version>2.0.0</alimessage.version>
     </properties>
 
     <dependencyManagement>
@@ -188,6 +189,12 @@
                 <groupId>com.rabbitmq</groupId>
                 <artifactId>amqp-client</artifactId>
                 <version>${rabbit.version}</version>
+            </dependency>
+
+            <dependency>
+                <groupId>com.aliyun</groupId>
+                <artifactId>dypnsapi20170525</artifactId>
+                <version>${alimessage.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>

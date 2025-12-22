@@ -643,7 +643,7 @@ export default {
     const getAvatarUrl = (avatar) => avatar ? `/web/file/getResource/${avatar}` : '/web/file/getResource/image/avatar/default.jpg'
     const handleAvatarError = (e) => e.target.src = '/web/file/getResource/image/avatar/default.jpg'
     const handleImageError = (e) => e.target.src = '' // Simple fallback
-    const getTags = (tags) => tags ? tags.split('，').filter(t => t.trim()) : []
+    const getTags = (tags) => tags ? tags.split(/[，,]/).filter(t => t.trim()) : []
     const getImageGridClass = (n) => n === 1 ? 'image-grid-1' : (n === 2 ? 'image-grid-2' : 'image-grid-3')
 
     const loadData = async () => {

@@ -188,6 +188,7 @@ public class UserActionServiceImpl implements UserActionService {
         }
         // 查询数据库中的用户操作记录
         UserAction dbUserAction = this.getUserActionByPostIdAndCommentIdAndActionTypeAndUserId(bean.getPostId(), bean.getCommentId() == null ? 0 : bean.getCommentId(), bean.getActionType(), bean.getUserId());
+        Integer changeCount;
         switch (userActionTypeEnum) {
             // 帖子点赞，收藏
             case POST_LIKE:
@@ -206,7 +207,7 @@ public class UserActionServiceImpl implements UserActionService {
                     }
                 }
                 // 更新帖子的点赞数或收藏数
-                Integer changeCount = dbUserAction == null ? 1 : -1;
+                changeCount = dbUserAction == null ? 1 : -1;
                 postInfoMapper.updateCountInfo(bean.getPostId(), userActionTypeEnum.getFieldName(), changeCount);
                 //TODO 更新elasticsearch收藏数量
                 break;
