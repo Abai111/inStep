@@ -7,6 +7,7 @@ import com.aba1.entity.vo.RegisterLoginByCodeVO;
 import com.aba1.entity.vo.ResponseVO;
 import com.aba1.service.UserInfoService;
 import com.aba1.utils.CheckUtils;
+import com.aba1.utils.SendSms;
 import com.aba1.utils.StringTools;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -37,9 +38,9 @@ public class AccountController extends ABaseController {
         CheckUtils.checkPhone(phone);
         redisComponent.saveMessageCode(
                 phone,
-                //new  SendSms().getMessageCode(phone)
+                new SendSms().getMessageCode(phone)
                 //todo 测试用
-                "123123"
+                //"123123"
         );
         return getSuccessResponseVO(null);
     }

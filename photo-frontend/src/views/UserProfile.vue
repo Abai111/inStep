@@ -67,10 +67,39 @@
             <span class="nav-text">创作者中心</span>
           </a>
         </nav>
-        <button class="publish-btn">
+        <button class="publish-btn" @click="goPublish">
           <span class="publish-icon">+</span>
           <span>发布内容</span>
         </button>
+
+        <!-- 今日待办 -->
+        <div v-if="currentUser" class="todo-panel">
+          <div class="todo-header">
+            <span class="todo-title"> 今日待办</span>
+            <span v-if="pendingOrders.length > 0" class="todo-count">{{ pendingOrders.length }}</span>
+          </div>
+          <div class="todo-list">
+            <div v-if="pendingOrders.length === 0" class="todo-empty">暂无待办订单</div>
+            <div
+                v-for="order in pendingOrders.slice(0, 5)"
+                :key="order.orderId"
+                class="todo-item"
+                @click="openOrderDetail(order.orderId)"
+            >
+              <div class="todo-item-header">
+                <span :class="['todo-status', 'status-' + order.orderStatus]">
+                  {{ getOrderStatusText(order.orderStatus) }}
+                </span>
+                <span class="todo-time">{{ formatTodoTime(order.createTime) }}</span>
+              </div>
+              <div class="todo-item-title">{{ order.wantedTitle || '约拍服务' }}</div>
+              <div class="todo-item-role">{{ getOrderRole(order) }}</div>
+            </div>
+            <div v-if="pendingOrders.length > 5" class="todo-more" @click="goToMyOrders">
+              查看更多 ({{ pendingOrders.length - 5 }}+)
+            </div>
+          </div>
+        </div>
       </aside>
 
       <!-- 中间内容区 -->
@@ -296,9 +325,7 @@
                 <div class="order-info">
                   <div class="order-title">{{ order.wantedTitle || '约拍服务' }}</div>
                   <div class="order-detail-row">
-                    <span class="order-role">{{
-                        order.postId === currentUser.userId ? '我是摄影师' : '我是模特'
-                      }}</span>
+                    <span class="order-role">{{ getOrderRole(order) }}</span>
                     <span class="order-money">¥{{ order.money || 0 }}</span>
                   </div>
                 </div>
@@ -371,7 +398,6 @@ import {
   cancelFocus,
   focusUser,
   getUserInfo,
-  isFocus,
   loadFansList,
   loadFocusList,
   loadUserCollection,
@@ -380,7 +406,7 @@ import {
 } from '../api/userCenter'
 import {getPostList} from '../api/post'
 import {findWantedListByParam} from '../api/wanted'
-import {getMyOrders} from '../api/order'
+import {getMyOrders, getPendingOrders} from '../api/order'
 
 export default {
   name: 'UserProfile',
@@ -416,6 +442,9 @@ export default {
     const orderNoMore = ref(false)
     const loading = ref(false)
     const scrollAreaRef = ref(null)
+
+    // 待办订单
+    const pendingOrders = ref([])
 
     const isOwner = computed(() => currentUser.value && currentUser.value.userId === props.userId)
     const isFocused = ref(false)
@@ -734,6 +763,32 @@ export default {
       return statusMap[status] || '未知'
     }
 
+    // 根据订单信息判断当前用户的身份
+    const getOrderRole = (order) => {
+      if (!order || !currentUser.value) return '未知'
+      const userId = currentUser.value.userId
+
+      // needType: 0=需要模特（摄影发布），1=需要摄影（模特发布）
+      if (order.needType === 0) {
+        // 需要模特的招募：postId是摄影师，receiverId是模特
+        if (order.postId === userId) {
+          return '我是摄影师'
+        } else if (order.receiverId === userId) {
+          return '我是模特'
+        }
+      } else if (order.needType === 1) {
+        // 需要摄影的招募：postId是模特，receiverId是摄影师
+        if (order.postId === userId) {
+          return '我是模特'
+        } else if (order.receiverId === userId) {
+          return '我是摄影师'
+        }
+      }
+
+      // 兼容旧数据：如果没有needType字段，使用原来的逻辑
+      return order.postId === userId ? '我是摄影师' : '我是模特'
+    }
+
     const formatTime = (time) => {
       if (!time) return ''
       const date = new Date(time)
@@ -786,8 +841,48 @@ export default {
     }
     const openWantedDetail = (id) => window.open(`/?wantedId=${id}`, '_blank')
 
+    // 加载待办订单
+    const loadPendingOrders = async () => {
+      if (!currentUser.value) return
+      try {
+        const res = await getPendingOrders()
+        if (res && Array.isArray(res)) {
+          pendingOrders.value = res
+        } else {
+          pendingOrders.value = []
+        }
+      } catch (e) {
+        console.error('加载待办订单失败:', e)
+        pendingOrders.value = []
+      }
+    }
+
+    // 格式化待办时间
+    const formatTodoTime = (time) => {
+      if (!time) return ''
+      const date = new Date(time)
+      const now = new Date()
+      const diff = now - date
+      const hours = Math.floor(diff / (1000 * 60 * 60))
+      const days = Math.floor(hours / 24)
+
+      if (days > 0) return `${days}天前`
+      if (hours > 0) return `${hours}小时前`
+      const minutes = Math.floor(diff / (1000 * 60))
+      if (minutes > 0) return `${minutes}分钟前`
+      return '刚刚'
+    }
+
+    // 跳转到我的订单
+    const goToMyOrders = () => {
+      if (currentUser.value) {
+        window.location.href = `/?userId=${currentUser.value.userId}`
+      }
+    }
+
     onMounted(() => {
       document.addEventListener('click', closeUserMenu)
+      loadPendingOrders()
     })
     onUnmounted(() => {
       document.removeEventListener('click', closeUserMenu)
@@ -797,7 +892,7 @@ export default {
       currentUser, userInfo, stats, activeTab, postList, collectionList, wantedList, orderList, loading,
       getAvatarUrl, getImageUrl, handleAvatarError, handleImageError, getTags, getImageGridClass,
       switchTab, openCollectionList, userMenuOpen, toggleUserMenu, handleLogout,
-      orderNoMore, getOrderStatusText, formatTime, openOrderDetail,
+      orderNoMore, getOrderStatusText, getOrderRole, formatTime, openOrderDetail,
       goHomeLogin,
       goHomeCommunity,
       goHomeWanted,
@@ -832,7 +927,11 @@ export default {
       scrollAreaRef,
       handleMainScroll,
       postNoMore,
-      wantedNoMore
+      wantedNoMore,
+      // 待办订单
+      pendingOrders,
+      formatTodoTime,
+      goToMyOrders
     }
   }
 }
@@ -1333,6 +1432,125 @@ export default {
   font-weight: bold;
 }
 
+/* 待办面板样式 */
+.todo-panel {
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid #f0f0f0;
+}
+
+.todo-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.todo-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #333;
+}
+
+.todo-count {
+  background: #ff4d4f;
+  color: #fff;
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  min-width: 20px;
+  text-align: center;
+}
+
+.todo-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.todo-empty {
+  text-align: center;
+  padding: 20px 0;
+  color: #999;
+  font-size: 13px;
+}
+
+.todo-item {
+  padding: 10px 12px;
+  background: #f7f7f7;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.todo-item:hover {
+  background: #f0f0f0;
+  transform: translateX(2px);
+}
+
+.todo-item-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.todo-status {
+  font-size: 12px;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+
+.todo-status.status-0 {
+  background: #fff1f0;
+  color: #ff4d4f;
+}
+
+.todo-status.status-1 {
+  background: #e6f7ff;
+  color: #1890ff;
+}
+
+.todo-status.status-2 {
+  background: #f6ffed;
+  color: #52c41a;
+}
+
+.todo-time {
+  font-size: 11px;
+  color: #999;
+}
+
+.todo-item-title {
+  font-size: 13px;
+  color: #333;
+  font-weight: 500;
+  margin-bottom: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.todo-item-role {
+  font-size: 12px;
+  color: #666;
+}
+
+.todo-more {
+  text-align: center;
+  padding: 8px;
+  color: #1890ff;
+  font-size: 12px;
+  cursor: pointer;
+  border-radius: 4px;
+  transition: all 0.2s;
+}
+
+.todo-more:hover {
+  background: #f0f5ff;
+}
+
 .content-main {
   flex: 1;
   background-color: #fff;
@@ -1487,28 +1705,44 @@ export default {
 }
 
 .post-images {
-  display: grid;
+  display: flex;
   gap: 8px;
   margin-bottom: 12px;
 }
 
-.image-grid-1 {
-  grid-template-columns: 1fr;
-  max-width: 400px;
+/* 单张图片：保持原比例，不拉伸 */
+.post-images.image-grid-1 .post-image-wrapper {
+  flex: none;
+  width: auto;
+  max-width: 100%;
 }
 
-.image-grid-2 {
-  grid-template-columns: repeat(2, 1fr);
+.post-images.image-grid-1 .post-image {
+  height: 214px;
+  width: auto;
+  object-fit: contain;
 }
 
-.image-grid-3 {
-  grid-template-columns: repeat(3, 1fr);
+/* 两张图片：保持原比例，不拉伸 */
+.post-images.image-grid-2 .post-image-wrapper {
+  flex: none;
+  width: auto;
+  max-width: calc(50% - 4px);
 }
 
+.post-images.image-grid-2 .post-image {
+  height: 214px;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+/* 三张及以上：平分宽度 */
 .post-image-wrapper {
   position: relative;
-  width: 100%;
-  aspect-ratio: 1;
+  height: 214px;
+  flex: 1;
+  min-width: 0;
   border-radius: 6px;
   overflow: hidden;
 }

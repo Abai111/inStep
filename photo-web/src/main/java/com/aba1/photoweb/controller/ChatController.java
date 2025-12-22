@@ -404,13 +404,24 @@ public class ChatController extends ABaseController {
         updateWanted.setStatus(1);  // 1表示招募完毕
         wantedInfoService.updateWantedInfoByWantedId(updateWanted, wantedId);
 
+        // 根据招募类型决定消息内容
+        // needType: 0=需要模特（摄影发布，模特付款），1=需要摄影（模特发布，模特付款）
+        String messageContent;
+        if (wantedInfo.getNeedType() != null && wantedInfo.getNeedType() == 0) {
+            // needType=0：摄影发布需要模特，模特同意后会自动跳转支付
+            messageContent = "我已与你建立合作";
+        } else {
+            // needType=1：模特发布需要摄影，摄影同意后，模特需要点击"去支付"按钮
+            messageContent = "我已接受合作，请你尽快支付订单";
+        }
+
         // 创建合作确认消息
         ChatMessage chatMessage = new ChatMessage();
         chatMessage.setSessionId(sessionId);
         chatMessage.setSenderId(senderId);
         chatMessage.setReceiverId(receiverId);
         chatMessage.setContentType(ChatMessageTypeEnum.COOPERATION_CONFIRM.getType());
-        chatMessage.setContent("我已与你建立合作");
+        chatMessage.setContent(messageContent);
         chatMessage.setSendTime(new Date());
         chatMessage.setReadStatus(ReadStatusEnum.UNREAD.getValue());
         chatMessage.setMessageStatus(1);
@@ -424,10 +435,18 @@ public class ChatController extends ABaseController {
         // 转换为MessageDto并发送
         MessageDto messageDto = convertToMessageDto(chatMessage);
         messageDto.setWantedId(wantedId);
-        messageDto.setOrderId(orderInfo.getOrderId());
+        // 只在needType=1时附带orderId（模特发布需要摄影，摄影同意后模特需要支付）
+        if (wantedInfo.getNeedType() != null && wantedInfo.getNeedType() == 1) {
+            messageDto.setOrderId(orderInfo.getOrderId());
+        }
         messageHandler.sendMessage(messageDto);
 
-        return getSuccessResponseVO(messageDto);
+        // 返回给前端的数据
+        MessageDto responseDto = convertToMessageDto(chatMessage);
+        responseDto.setWantedId(wantedId);
+        // 两种情况都需要返回orderId供前端使用
+        responseDto.setOrderId(orderInfo.getOrderId());
+        return getSuccessResponseVO(responseDto);
     }
 
     /**

@@ -65,6 +65,35 @@
           <span class="publish-icon">+</span>
           <span>发布内容</span>
         </button>
+
+        <!-- 今日待办 -->
+        <div v-if="currentUser" class="todo-panel">
+          <div class="todo-header">
+            <span class="todo-title">📋 今日待办</span>
+            <span v-if="pendingOrders.length > 0" class="todo-count">{{ pendingOrders.length }}</span>
+          </div>
+          <div class="todo-list">
+            <div v-if="pendingOrders.length === 0" class="todo-empty">暂无待办订单</div>
+            <div
+                v-for="order in pendingOrders.slice(0, 5)"
+                :key="order.orderId"
+                class="todo-item"
+                @click="goToOrderDetail(order.orderId)"
+            >
+              <div class="todo-item-header">
+                <span :class="['todo-status', 'status-' + order.orderStatus]">
+                  {{ getOrderStatusText(order.orderStatus) }}
+                </span>
+                <span class="todo-time">{{ formatTodoTime(order.createTime) }}</span>
+              </div>
+              <div class="todo-item-title">{{ order.wantedTitle || '约拍服务' }}</div>
+              <div class="todo-item-role">{{ getOrderRole(order) }}</div>
+            </div>
+            <div v-if="pendingOrders.length > 5" class="todo-more" @click="goToMyOrders">
+              查看更多 ({{ pendingOrders.length - 5 }}+)
+            </div>
+          </div>
+        </div>
       </aside>
 
       <!-- 中间内容区 -->
@@ -143,6 +172,7 @@ import {deletePost} from '../api/post'
 import {deleteWanted} from '../api/wanted'
 import {logout} from '../api/account'
 import {loadUserContentList} from '../api/userCenter'
+import {getPendingOrders} from '../api/order'
 
 export default {
   name: 'CreatorCenter',
@@ -160,6 +190,9 @@ export default {
     const loading = ref(false)
     const pageNo = ref(1)
     const noMore = ref(false)
+
+    // 待办订单
+    const pendingOrders = ref([])
 
     // Toast 提示
     const toast = reactive({visible: false, message: ''})
@@ -363,9 +396,80 @@ export default {
       }
     }
 
+    // 加载待办订单
+    const loadPendingOrders = async () => {
+      if (!currentUser.value) return
+      try {
+        const res = await getPendingOrders()
+        if (res && Array.isArray(res)) {
+          pendingOrders.value = res
+        } else {
+          pendingOrders.value = []
+        }
+      } catch (e) {
+        console.error('加载待办订单失败:', e)
+        pendingOrders.value = []
+      }
+    }
+
+    // 订单状态文本
+    const getOrderStatusText = (status) => {
+      const statusMap = {
+        0: '待付款',
+        1: '待拍摄',
+        2: '已拍摄',
+        3: '已完成',
+        4: '已取消'
+      }
+      return statusMap[status] || '未知'
+    }
+
+    // 判断订单中的角色
+    const getOrderRole = (order) => {
+      if (!order || !currentUser.value) return ''
+      const userId = currentUser.value.userId
+
+      if (order.needType === 0) {
+        return order.postId === userId ? '摄影师' : '模特'
+      } else if (order.needType === 1) {
+        return order.postId === userId ? '模特' : '摄影师'
+      }
+
+      return order.postId === userId ? '摄影师' : '模特'
+    }
+
+    // 格式化待办时间
+    const formatTodoTime = (time) => {
+      if (!time) return ''
+      const date = new Date(time)
+      const now = new Date()
+      const diff = now - date
+      const hours = Math.floor(diff / (1000 * 60 * 60))
+      const days = Math.floor(hours / 24)
+
+      if (days > 0) return `${days}天前`
+      if (hours > 0) return `${hours}小时前`
+      const minutes = Math.floor(diff / (1000 * 60))
+      if (minutes > 0) return `${minutes}分钟前`
+      return '刚刚'
+    }
+
+    // 跳转到订单详情
+    const goToOrderDetail = (orderId) => {
+      window.location.href = `/orderDetail?orderId=${orderId}`
+    }
+
+    // 跳转到我的订单
+    const goToMyOrders = () => {
+      if (currentUser.value) {
+        window.location.href = `/?userId=${currentUser.value.userId}`
+      }
+    }
+
     onMounted(() => {
       document.addEventListener('click', closeUserMenu)
       loadData()
+      loadPendingOrders()
     })
     onUnmounted(() => {
       document.removeEventListener('click', closeUserMenu)
@@ -387,8 +491,16 @@ export default {
       toast,
       showToast,
       confirmModal,
+      showConfirm,
       cancelDelete,
       confirmDelete,
+      // 待办订单
+      pendingOrders,
+      getOrderStatusText,
+      getOrderRole,
+      formatTodoTime,
+      goToOrderDetail,
+      goToMyOrders,
       getAvatarUrl,
       getImageUrl,
       getItemImage,
@@ -641,6 +753,125 @@ export default {
 .publish-icon {
   font-size: 18px;
   font-weight: bold;
+}
+
+/* 待办面板样式 */
+.todo-panel {
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid #f0f0f0;
+}
+
+.todo-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.todo-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #333;
+}
+
+.todo-count {
+  background: #ff4d4f;
+  color: #fff;
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  min-width: 20px;
+  text-align: center;
+}
+
+.todo-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.todo-empty {
+  text-align: center;
+  padding: 20px 0;
+  color: #999;
+  font-size: 13px;
+}
+
+.todo-item {
+  padding: 10px 12px;
+  background: #f7f7f7;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.todo-item:hover {
+  background: #f0f0f0;
+  transform: translateX(2px);
+}
+
+.todo-item-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.todo-status {
+  font-size: 12px;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+
+.todo-status.status-0 {
+  background: #fff1f0;
+  color: #ff4d4f;
+}
+
+.todo-status.status-1 {
+  background: #e6f7ff;
+  color: #1890ff;
+}
+
+.todo-status.status-2 {
+  background: #f6ffed;
+  color: #52c41a;
+}
+
+.todo-time {
+  font-size: 11px;
+  color: #999;
+}
+
+.todo-item-title {
+  font-size: 13px;
+  color: #333;
+  font-weight: 500;
+  margin-bottom: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.todo-item-role {
+  font-size: 12px;
+  color: #666;
+}
+
+.todo-more {
+  text-align: center;
+  padding: 8px;
+  color: #1890ff;
+  font-size: 12px;
+  cursor: pointer;
+  border-radius: 4px;
+  transition: all 0.2s;
+}
+
+.todo-more:hover {
+  background: #f0f5ff;
 }
 
 /* Content Main */

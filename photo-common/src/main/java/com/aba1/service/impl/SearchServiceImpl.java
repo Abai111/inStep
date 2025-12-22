@@ -59,10 +59,18 @@ public class SearchServiceImpl implements SearchService {
     }
 
     @Override
-    public Map<String, Object> searchWanted(String keyword, Integer pageNo, Integer pageSize) {
+    public Map<String, Object> searchWanted(String keyword, Integer pageNo, Integer pageSize, Integer currentUserId) {
         incrementHotKeyword(keyword);
         Map<String, Object> result = new HashMap<>();
         List<WantedDocument> wanted = esSearchComponent.searchWanted(keyword, pageNo, pageSize);
+
+        // 排除当前用户的招募
+        if (currentUserId != null) {
+            wanted = wanted.stream()
+                    .filter(w -> !currentUserId.equals(w.getUserId()))
+                    .collect(java.util.stream.Collectors.toList());
+        }
+        
         result.put("list", wanted);
         result.put("total", wanted.size());
         return result;

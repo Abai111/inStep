@@ -1,6 +1,5 @@
 package com.aba1.photoweb.controller;
 
-import com.aba1.controller.ABaseController;
 import com.aba1.entity.po.OrderInfo;
 import com.aba1.entity.po.WantedInfo;
 import com.aba1.entity.query.OrderInfoQuery;
@@ -16,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import javax.annotation.Resource;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -76,7 +76,17 @@ public class OrderInfoController extends ABaseController {
      */
     @RequestMapping("/getOrderInfoByOrderId")
     public ResponseVO getOrderInfoByOrderId(Long orderId) {
-        return getSuccessResponseVO(orderInfoService.getOrderInfoByOrderId(orderId));
+        OrderInfo orderInfo = orderInfoService.getOrderInfoByOrderId(orderId);
+        if (orderInfo != null && orderInfo.getWantedId() != null) {
+            // 填充招募信息中的needType、money和title
+            WantedInfo wantedInfo = wantedInfoService.getWantedInfoByWantedId(orderInfo.getWantedId());
+            if (wantedInfo != null) {
+                orderInfo.setNeedType(wantedInfo.getNeedType());
+                orderInfo.setMoney(wantedInfo.getMoney());
+                orderInfo.setWantedTitle(wantedInfo.getTitle());
+            }
+        }
+        return getSuccessResponseVO(orderInfo);
     }
 
     /**
@@ -127,7 +137,6 @@ public class OrderInfoController extends ABaseController {
             return getServerErrorResponseVO("用户ID不能为空");
         }
 
-        OrderInfoQuery query = new OrderInfoQuery();
         // 查询用户作为发布者或接受者的所有订单
         List<OrderInfo> postOrders = orderInfoService.findListByParam(new OrderInfoQuery() {{
             setPostId(userId);
@@ -139,18 +148,67 @@ public class OrderInfoController extends ABaseController {
         // 合并两个列表
         postOrders.addAll(receiverOrders);
 
-        // 关联查询招募信息，填充价格和标题
+        // 关联查询招募信息，填充价格、标题和需求类型
         for (OrderInfo order : postOrders) {
             if (order.getWantedId() != null) {
                 WantedInfo wantedInfo = wantedInfoService.getWantedInfoByWantedId(order.getWantedId());
                 if (wantedInfo != null) {
                     order.setMoney(wantedInfo.getMoney());
                     order.setWantedTitle(wantedInfo.getTitle());
+                    order.setNeedType(wantedInfo.getNeedType());
                 }
             }
         }
 
         return getSuccessResponseVO(postOrders);
+    }
+
+    /**
+     * 获取待办订单（排除已完成和已取消）
+     */
+    @RequestMapping("/getPendingOrders")
+    public ResponseVO getPendingOrders() {
+        Integer userId = getTokenUserInfoDto().getUserId();
+        if (userId == null) {
+            return getServerErrorResponseVO("用户未登录");
+        }
+
+        // 查询用户相关的所有订单
+        List<OrderInfo> postOrders = orderInfoService.findListByParam(new OrderInfoQuery() {{
+            setPostId(userId);
+        }});
+        List<OrderInfo> receiverOrders = orderInfoService.findListByParam(new OrderInfoQuery() {{
+            setReceiverId(userId);
+        }});
+
+        // 合并订单
+        postOrders.addAll(receiverOrders);
+
+        // 保留待付款(0)、待拍摄(1)、已拍摄(2)的订单，排除已完成(3)和已取消(4)
+        List<OrderInfo> pendingOrders = new ArrayList<>();
+        for (OrderInfo order : postOrders) {
+            if (order.getOrderStatus() != null && order.getOrderStatus() >= 0 && order.getOrderStatus() <= 2) {
+                // 填充招募信息
+                if (order.getWantedId() != null) {
+                    WantedInfo wantedInfo = wantedInfoService.getWantedInfoByWantedId(order.getWantedId());
+                    if (wantedInfo != null) {
+                        order.setMoney(wantedInfo.getMoney());
+                        order.setWantedTitle(wantedInfo.getTitle());
+                        order.setNeedType(wantedInfo.getNeedType());
+                    }
+                }
+                pendingOrders.add(order);
+            }
+        }
+
+        // 按创建时间倒序排序（最新的在前）
+        pendingOrders.sort((o1, o2) -> {
+            if (o1.getCreateTime() == null) return 1;
+            if (o2.getCreateTime() == null) return -1;
+            return o2.getCreateTime().compareTo(o1.getCreateTime());
+        });
+
+        return getSuccessResponseVO(pendingOrders);
     }
 
     /**

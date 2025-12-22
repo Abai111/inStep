@@ -2,11 +2,13 @@ package com.aba1.photoweb.controller;
 
 import com.aba1.entity.po.OrderInfo;
 import com.aba1.entity.po.PhotoInit;
+import com.aba1.entity.po.WantedInfo;
 import com.aba1.entity.query.PhotoInitQuery;
 import com.aba1.entity.vo.ResponseVO;
 import com.aba1.photoweb.utils.FileUploadUtil;
 import com.aba1.service.OrderInfoService;
 import com.aba1.service.PhotoInitService;
+import com.aba1.service.WantedInfoService;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -29,6 +31,9 @@ public class PhotoInitController extends ABaseController {
 
     @Resource
     private OrderInfoService orderInfoService;
+
+    @Resource
+    private WantedInfoService wantedInfoService;
 
     @Resource
     private FileUploadUtil fileUploadUtil;
@@ -91,13 +96,35 @@ public class PhotoInitController extends ABaseController {
         if (orderInfo == null) {
             return getServerErrorResponseVO("订单不存在");
         }
+
+        // 填充needType字段
+        if (orderInfo.getWantedId() != null) {
+            WantedInfo wantedInfo = wantedInfoService.getWantedInfoByWantedId(orderInfo.getWantedId());
+            if (wantedInfo != null) {
+                orderInfo.setNeedType(wantedInfo.getNeedType());
+            }
+        }
         if (orderInfo.getOrderStatus() != 1 && orderInfo.getOrderStatus() != 2) {
             return getServerErrorResponseVO("订单状态不正确，只有待拍摄或已拍摄状态才能上传底片");
         }
 
-        // 验证当前用户是否是摄影师（发布者）
+        // 验证当前用户是否是摄影师
         Integer currentUserId = getTokenUserInfoDto().getUserId();
-        if (!currentUserId.equals(orderInfo.getPostId())) {
+        boolean isPhotographer = false;
+
+        // needType: 0=需要模特（摄影发布），1=需要摄影（模特发布）
+        if (orderInfo.getNeedType() != null && orderInfo.getNeedType() == 0) {
+            // needType=0：postId是摄影师
+            isPhotographer = currentUserId.equals(orderInfo.getPostId());
+        } else if (orderInfo.getNeedType() != null && orderInfo.getNeedType() == 1) {
+            // needType=1：receiverId是摄影师
+            isPhotographer = currentUserId.equals(orderInfo.getReceiverId());
+        } else {
+            // 兼容旧数据
+            isPhotographer = currentUserId.equals(orderInfo.getPostId());
+        }
+
+        if (!isPhotographer) {
             return getServerErrorResponseVO("只有摄影师可以上传底片");
         }
 
@@ -164,13 +191,35 @@ public class PhotoInitController extends ABaseController {
         if (orderInfo == null) {
             return getServerErrorResponseVO("订单不存在");
         }
+
+        // 填充needType字段
+        if (orderInfo.getWantedId() != null) {
+            WantedInfo wantedInfo = wantedInfoService.getWantedInfoByWantedId(orderInfo.getWantedId());
+            if (wantedInfo != null) {
+                orderInfo.setNeedType(wantedInfo.getNeedType());
+            }
+        }
         if (orderInfo.getOrderStatus() != 1 && orderInfo.getOrderStatus() != 2) {
             return getServerErrorResponseVO("订单状态不正确，只有待拍摄或已拍摄状态才能选择底片");
         }
 
-        // 验证当前用户是否是模特（接受者）
+        // 验证当前用户是否是模特
         Integer currentUserId = getTokenUserInfoDto().getUserId();
-        if (!currentUserId.equals(orderInfo.getReceiverId())) {
+        boolean isModel = false;
+
+        // needType: 0=需要模特（摄影发布），1=需要摄影（模特发布）
+        if (orderInfo.getNeedType() != null && orderInfo.getNeedType() == 0) {
+            // needType=0：receiverId是模特
+            isModel = currentUserId.equals(orderInfo.getReceiverId());
+        } else if (orderInfo.getNeedType() != null && orderInfo.getNeedType() == 1) {
+            // needType=1：postId是模特
+            isModel = currentUserId.equals(orderInfo.getPostId());
+        } else {
+            // 兼容旧数据
+            isModel = currentUserId.equals(orderInfo.getReceiverId());
+        }
+
+        if (!isModel) {
             return getServerErrorResponseVO("只有模特可以选择底片");
         }
 

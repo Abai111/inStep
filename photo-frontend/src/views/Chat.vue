@@ -207,7 +207,18 @@
                       <!-- 合作确认卡片消息 -->
                       <template v-else-if="m.isCooperationConfirm">
                         <div class="cooperation-card confirm">
-                          <div class="cooperation-card-text">我已与你建立合作</div>
+                          <div class="cooperation-card-text">{{
+                              m.raw.content || '我已接受合作，请你尽快支付订单'
+                            }}
+                          </div>
+                          <!-- 如果是对方发来的确认消息且包含orderId，显示去支付按钮 -->
+                          <div v-if="!m.mine && m.raw.orderId" class="cooperation-card-actions">
+                            <button
+                                class="cooperation-btn pay"
+                                @click="goToPay(m.raw.orderId)">
+                              去支付
+                            </button>
+                          </div>
                         </div>
                       </template>
                       <!-- 图片消息 -->
@@ -1381,6 +1392,7 @@ export default {
       // 获取招募发布者ID（即消息发送者）
       const publisherId = message.raw.senderId
       const wantedId = activeWantedInfo.value.wantedId
+      const needType = activeWantedInfo.value.needType // 0=需要模特, 1=需要摄影
 
       // 立即标记为已处理，防止重复点击
       message.handled = true
@@ -1409,17 +1421,25 @@ export default {
         cooperationSent.value = true // 标记已完成合作
         scrollToBottom()
 
-        // 提示用户前往支付
-        console.log('确认合作返回数据:', res)
-        if (res && res.orderId) {
-          showToast('合作已建立！订单已生成，3秒后自动跳转到支付页面...', 3000)
-          // 3秒后自动跳转到支付页面
-          setTimeout(() => {
-            window.location.href = `/orderPay?orderId=${res.orderId}`
-          }, 3000)
+        console.log('确认合作返回数据:', res, 'needType:', needType)
+
+        // 根据招募类型决定后续行为
+        if (needType === 0) {
+          // needType=0：需要模特的招募，摄影发布，模特同意后自动跳转支付
+          showToast('已同意合作，订单已生成，3秒后自动跳转支付页面...', 3000)
+          if (res && res.orderId) {
+            setTimeout(() => {
+              window.location.href = `/orderPay?orderId=${res.orderId}`
+            }, 3000)
+          } else {
+            console.error('返回数据中没有orderId:', res)
+          }
+        } else if (needType === 1) {
+          // needType=1：需要摄影的招募，模特发布，摄影同意后发消息，模特点"去支付"按钮
+          showToast('已同意合作，订单已生成', 2000)
         } else {
-          console.error('返回数据中没有orderId:', res)
-          showToast('订单创建成功，但无法获取订单ID', 3000)
+          // 未知类型，默认显示提示
+          showToast('已同意合作，订单已生成', 2000)
         }
       } catch (e) {
         // 如果失败，恢复handled状态
@@ -1428,6 +1448,15 @@ export default {
       } finally {
         sendingCooperation.value = false
       }
+    }
+
+    // 跳转到支付页面
+    const goToPay = (orderId) => {
+      if (!orderId) {
+        showToast('订单ID为空，无法跳转', 2000)
+        return
+      }
+      window.location.href = `/orderPay?orderId=${orderId}`
     }
 
     const wsRef = ref(null)
@@ -1684,6 +1713,7 @@ export default {
       canShowCooperationBtn,
       sendCooperationInvite,
       handleAcceptCooperation,
+      goToPay,
       handleDialogScroll,
       // Toast
       toast,
@@ -2471,6 +2501,15 @@ export default {
 .cooperation-btn.reject:disabled {
   cursor: not-allowed;
   opacity: 0.6;
+}
+
+.cooperation-btn.pay {
+  background: #ff4d4f;
+  color: #fff;
+}
+
+.cooperation-btn.pay:hover {
+  background: #ff7875;
 }
 
 .cooperation-card-status {

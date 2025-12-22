@@ -185,6 +185,35 @@
           <span class="publish-icon">+</span>
           <span>发布内容</span>
         </button>
+
+        <!-- 今日待办 -->
+        <div v-if="currentUser" class="todo-panel">
+          <div class="todo-header">
+            <span class="todo-title">📋 今日待办</span>
+            <span v-if="pendingOrders.length > 0" class="todo-count">{{ pendingOrders.length }}</span>
+          </div>
+          <div class="todo-list">
+            <div v-if="pendingOrders.length === 0" class="todo-empty">暂无待办订单</div>
+            <div
+                v-for="order in pendingOrders.slice(0, 5)"
+                :key="order.orderId"
+                class="todo-item"
+                @click="goToOrderDetail(order.orderId)"
+            >
+              <div class="todo-item-header">
+                <span :class="['todo-status', 'status-' + order.orderStatus]">
+                  {{ getOrderStatusText(order.orderStatus) }}
+                </span>
+                <span class="todo-time">{{ formatTodoTime(order.createTime) }}</span>
+              </div>
+              <div class="todo-item-title">{{ order.wantedTitle || '约拍服务' }}</div>
+              <div class="todo-item-role">{{ getOrderRole(order) }}</div>
+            </div>
+            <div v-if="pendingOrders.length > 5" class="todo-more" @click="goToMyOrders">
+              查看更多 ({{ pendingOrders.length - 5 }}+)
+            </div>
+          </div>
+        </div>
       </aside>
 
       <!-- 中间内容区 -->
@@ -446,6 +475,7 @@ import {autoLogin, getSmsCode as getSmsCodeApi, loginByPassword, logout, registe
 import {cancelFocus, focusUser, updateUserInfo} from '../api/userCenter'
 import {findWantedListByParam} from '../api/wanted'
 import {getHotKeywords, getSearchHistory, searchPosts, searchUsers, searchWanted} from '../api/search'
+import {getPendingOrders} from '../api/order'
 
 export default {
   name: 'Home',
@@ -523,6 +553,9 @@ export default {
     const searchLoading = ref(false)
     const searchNoMore = ref(false)
     const searchPageNo = ref(1)
+
+    // 待办订单
+    const pendingOrders = ref([])
 
     // 获取图片完整URL
     const getImageUrl = (path) => {
@@ -1199,6 +1232,76 @@ export default {
       }
     }
 
+    // 加载待办订单
+    const loadPendingOrders = async () => {
+      if (!currentUser.value) return
+      try {
+        const res = await getPendingOrders()
+        if (res && Array.isArray(res)) {
+          pendingOrders.value = res
+        } else {
+          pendingOrders.value = []
+        }
+      } catch (e) {
+        console.error('加载待办订单失败:', e)
+        pendingOrders.value = []
+      }
+    }
+
+    // 订单状态文本
+    const getOrderStatusText = (status) => {
+      const statusMap = {
+        0: '待付款',
+        1: '待拍摄',
+        2: '已拍摄',
+        3: '已完成',
+        4: '已取消'
+      }
+      return statusMap[status] || '未知'
+    }
+
+    // 判断订单中的角色
+    const getOrderRole = (order) => {
+      if (!order || !currentUser.value) return ''
+      const userId = currentUser.value.userId
+
+      if (order.needType === 0) {
+        return order.postId === userId ? '摄影师' : '模特'
+      } else if (order.needType === 1) {
+        return order.postId === userId ? '模特' : '摄影师'
+      }
+
+      return order.postId === userId ? '摄影师' : '模特'
+    }
+
+    // 格式化待办时间
+    const formatTodoTime = (time) => {
+      if (!time) return ''
+      const date = new Date(time)
+      const now = new Date()
+      const diff = now - date
+      const hours = Math.floor(diff / (1000 * 60 * 60))
+      const days = Math.floor(hours / 24)
+
+      if (days > 0) return `${days}天前`
+      if (hours > 0) return `${hours}小时前`
+      const minutes = Math.floor(diff / (1000 * 60))
+      if (minutes > 0) return `${minutes}分钟前`
+      return '刚刚'
+    }
+
+    // 跳转到订单详情
+    const goToOrderDetail = (orderId) => {
+      window.location.href = `/orderDetail?orderId=${orderId}`
+    }
+
+    // 跳转到我的订单
+    const goToMyOrders = () => {
+      if (currentUser.value) {
+        window.location.href = `/?userId=${currentUser.value.userId}`
+      }
+    }
+
     const handlePopState = () => {
       const params = new URLSearchParams(window.location.search)
       const postId = params.get('postId')
@@ -1216,11 +1319,22 @@ export default {
       window.addEventListener('popstate', handlePopState)
       loadCategoryList(1)
 
-      // 根据 URL 决定默认模块和是否直接进入帖子详情
+      // 立即从 localStorage 读取用户信息（避免招募列表加载时currentUser为null）
       try {
-        const params = new URLSearchParams(window.location.search)
-        const wantedModeQuery = params.get('wantedMode')
-        const postIdFromUrl = params.get('postId')
+        const savedUser = window.localStorage.getItem('tokenUserInfoDto')
+        if (savedUser) {
+          currentUser.value = JSON.parse(savedUser)
+        }
+      } catch (e) {
+        console.error('读取用户信息失败:', e)
+      }
+
+      // URL 参数解析
+      try {
+        const urlParams = new URLSearchParams(window.location.search)
+        const postIdFromUrl = urlParams.get('postId')
+        const userIdFromUrl = urlParams.get('userId')
+        const wantedModeQuery = urlParams.get('wantedMode')
 
         if (wantedModeQuery === '1') {
           wantedMode.value = true
@@ -1251,6 +1365,9 @@ export default {
       // 加载搜索历史和热词
       loadSearchHistory()
       loadHotKeywords()
+
+      // 加载待办订单
+      loadPendingOrders()
 
       nextTick(() => {
         const container = contentMainRef.value
@@ -1364,6 +1481,13 @@ export default {
       searchNoMore,
       exitSearchMode,
       switchSearchType,
+      // 待办订单
+      pendingOrders,
+      getOrderStatusText,
+      getOrderRole,
+      formatTodoTime,
+      goToOrderDetail,
+      goToMyOrders,
       handleFollowUser
     }
   }
@@ -1736,17 +1860,136 @@ export default {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  transition: opacity 0.2s;
+  transition: all 0.2s;
 }
 
 .publish-btn:hover {
-  opacity: 0.85;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
 
-
 .publish-icon {
-  font-size: 18px;
-  font-weight: bold;
+  font-size: 20px;
+  line-height: 1;
+}
+
+/* 待办面板样式 */
+.todo-panel {
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid #f0f0f0;
+}
+
+.todo-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.todo-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #333;
+}
+
+.todo-count {
+  background: #ff4d4f;
+  color: #fff;
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  min-width: 20px;
+  text-align: center;
+}
+
+.todo-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.todo-empty {
+  text-align: center;
+  padding: 20px 0;
+  color: #999;
+  font-size: 13px;
+}
+
+.todo-item {
+  padding: 10px 12px;
+  background: #f7f7f7;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.todo-item:hover {
+  background: #f0f0f0;
+  transform: translateX(2px);
+}
+
+.todo-item-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.todo-status {
+  font-size: 12px;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+
+.todo-status.status-0 {
+  background: #fff1f0;
+  color: #ff4d4f;
+}
+
+.todo-status.status-1 {
+  background: #e6f7ff;
+  color: #1890ff;
+}
+
+.todo-status.status-2 {
+  background: #f6ffed;
+  color: #52c41a;
+}
+
+.todo-time {
+  font-size: 11px;
+  color: #999;
+}
+
+.todo-item-title {
+  font-size: 13px;
+  color: #333;
+  font-weight: 500;
+  margin-bottom: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.todo-item-role {
+  font-size: 12px;
+  color: #666;
+}
+
+.todo-more {
+  text-align: center;
+  padding: 8px;
+  color: #1890ff;
+  font-size: 12px;
+  cursor: pointer;
+  border-radius: 4px;
+  transition: all 0.2s;
+}
+
+.todo-more:hover {
+  background: #f0f5ff;
 }
 
 .content-main {

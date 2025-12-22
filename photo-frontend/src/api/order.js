@@ -34,6 +34,16 @@ export function getMyOrders(userId) {
 }
 
 /**
+ * 获取待办订单列表（待付款、待拍摄）
+ */
+export function getPendingOrders() {
+    return request({
+        url: '/web/orderInfo/getPendingOrders',
+        method: 'get'
+    })
+}
+
+/**
  * 完成订单
  */
 export function completeOrder(orderId) {

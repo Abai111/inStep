@@ -182,15 +182,41 @@ export default {
     const uploading = ref(false)
     const uploadingFinal = ref(false)
 
-    // 判断当前用户角色
+    // 判断当前用户角色（根据needType正确判断）
     const isPhotographer = computed(() => {
       if (!orderInfo.value || !currentUser.value) return false
-      return orderInfo.value.postId === currentUser.value.userId
+      const userId = currentUser.value.userId
+      const order = orderInfo.value
+
+      // needType: 0=需要模特（摄影发布），1=需要摄影（模特发布）
+      if (order.needType === 0) {
+        // needType=0：postId是摄影师
+        return order.postId === userId
+      } else if (order.needType === 1) {
+        // needType=1：receiverId是摄影师
+        return order.receiverId === userId
+      }
+
+      // 兼容旧数据
+      return order.postId === userId
     })
 
     const isModel = computed(() => {
       if (!orderInfo.value || !currentUser.value) return false
-      return orderInfo.value.receiverId === currentUser.value.userId
+      const userId = currentUser.value.userId
+      const order = orderInfo.value
+
+      // needType: 0=需要模特（摄影发布），1=需要摄影（模特发布）
+      if (order.needType === 0) {
+        // needType=0：receiverId是模特
+        return order.receiverId === userId
+      } else if (order.needType === 1) {
+        // needType=1：postId是模特
+        return order.postId === userId
+      }
+
+      // 兼容旧数据
+      return order.receiverId === userId
     })
 
     // 是否有已选择的底片

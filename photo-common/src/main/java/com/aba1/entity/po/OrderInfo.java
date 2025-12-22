@@ -57,6 +57,12 @@ public class OrderInfo implements Serializable {
      */
     private Double money;
 
+    /**
+     * 需求对象类型（非持久化字段，来自WantedInfo）
+     * 0：需要模特，1：需要摄影
+     */
+    private Integer needType;
+
     public Long getOrderId() {
         return this.orderId;
     }
@@ -121,8 +127,16 @@ public class OrderInfo implements Serializable {
         this.money = money;
     }
 
+    public Integer getNeedType() {
+        return this.needType;
+    }
+
+    public void setNeedType(Integer needType) {
+        this.needType = needType;
+    }
+
     @Override
     public String toString() {
-        return "订单id:" + (orderId == null ? "空" : orderId) + "，发布者id:" + (postId == null ? "空" : postId) + "，接受者id:" + (receiverId == null ? "空" : receiverId) + "，需求id:" + (wantedId == null ? "空" : wantedId) + "，订单状态 0：待付款 1：待拍摄 2：已拍摄 3：已完成 4：已取消:" + (orderStatus == null ? "空" : orderStatus) + "，创建时间:" + (createTime == null ? "空" : DateUtil.format(createTime, DateTimePatternEnum.YYYY_MM_DD_HH_MM_SS.getPattern()));
+        return "订单id:" + (orderId == null ? "空" : orderId) + ", 发布者id:" + (postId == null ? "空" : postId) + ", 接受者id:" + (receiverId == null ? "空" : receiverId) + ", 需求id:" + (wantedId == null ? "空" : wantedId) + ", 订单状态 0：待付款 1：待拍摄 2：已拍摄 3：已完成 4：已取消:" + (orderStatus == null ? "空" : orderStatus) + ", 创建时间:" + (createTime == null ? "空" : DateUtil.format(createTime, DateTimePatternEnum.YYYY_MM_DD_HH_MM_SS.getPattern()));
     }
 }
