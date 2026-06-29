@@ -11,8 +11,8 @@ import org.springframework.stereotype.Component;
 @Component
 public class SendSms {
 
-    private static String accessKeyId = "LTAI5t6XcUKMqcMz536zq7Hs";
-    private static String accessKeySecret = "1xk3uky8fzYwoKSTEkV7KVNWhPZvSt";
+    private static String accessKeyId = "";
+    private static String accessKeySecret = "";
 
     public Client createClient() throws Exception {
         // 工程代码建议使用更安全的无 AK 方式，凭据配置方式请参见：https://help.aliyun.com/document_detail/378657.html。
